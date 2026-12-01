@@ -9,6 +9,7 @@
  * 
  * Environment Variables (Set in Cloudflare Dashboard -> Worker -> Settings -> Variables):
  *  - GEMINI_API_KEY   (Get free from https://aistudio.google.com/)
+ *  - GEMINI_MODEL     (Optional: defaults to gemini-2.0-flash)
  *  - YOUTUBE_API_KEY  (Optional: Google Cloud Console)
  *  - BRAVE_API_KEY    (Optional: https://brave.com/search/api/)
  */
@@ -86,6 +87,34 @@ export default {
         });
       }
 
+      // Handler for plain web results (fast, no AI call): ?type=web&q=...
+      if (type === "web") {
+        let results = [];
+        if (env.BRAVE_API_KEY) {
+          try {
+            const br = await fetch(
+              `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&safesearch=moderate`,
+              { headers: { "Accept": "application/json", "X-Subscription-Token": env.BRAVE_API_KEY } }
+            );
+            if (br.ok) {
+              const bd = await br.json();
+              const strip = (t) => (t || "").replace(/<[^>]*>/g, "");
+              results = (bd.web?.results || []).map((r) => ({
+                title: strip(r.title),
+                url: r.url,
+                snippet: strip(r.description),
+                age: r.age || "",
+              }));
+            }
+          } catch (e) {
+            console.error("Brave web error:", e);
+          }
+        }
+        return new Response(JSON.stringify({ results }), {
+          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" },
+        });
+      }
+
       // Step 1: Optional Web Grounding via Brave Search
       let webResults = [];
       let webContext = "";
@@ -127,14 +156,15 @@ export default {
       const systemPrompt = `You are RESearch Rawana AI, an ultra-fast, intelligent, comprehensive search engine assistant. Provide accurate, clear, well-structured answers with bullet points and key takeaways. ${langPrompt}`;
 
       if (env.GEMINI_API_KEY) {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${env.GEMINI_API_KEY}`;
+        const model = env.GEMINI_MODEL || "gemini-2.0-flash";
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
         const promptText = webContext 
           ? `${systemPrompt}\n\nWeb context:\n${webContext}\n\nUser Question: ${query}`
           : `${systemPrompt}\n\nUser Question: ${query}`;
 
         const gRes = await fetch(geminiUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
           body: JSON.stringify({
             contents: [{ parts: [{ text: promptText }] }],
             generationConfig: {

@@ -265,6 +265,82 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   .shorts-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== RESearch v4 redesign: results, trust badges, AI overview, home polish ===== */
+.rc{padding:14px 4px 16px;margin:0 0 4px;border-bottom:1px solid var(--bd)}
+.rc-src{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);min-width:0}
+.rc-src img{width:18px;height:18px;border-radius:50%;background:var(--card);flex:none}
+.rc-site{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rc-t{display:block;font-size:19px;line-height:1.3;color:var(--ac);text-decoration:none;margin:6px 0 4px;word-break:break-word}
+.rc-t:hover{text-decoration:underline}
+.rc-s{margin:0;color:var(--mu);font-size:14px;line-height:1.55}
+.tb{margin-left:auto;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid;white-space:nowrap;flex:none}
+.tb-safe{color:var(--ok);border-color:var(--ok)}
+.tb-check{color:var(--warn);border-color:var(--warn)}
+.tb-risk{color:var(--bad);border-color:var(--bad)}
+.aio{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:18px 20px;margin-bottom:18px;box-shadow:var(--sh)}
+.aio .aih b{font-size:15px;color:var(--ac)}
+.aio .thread{font-size:15px;line-height:1.65}
+.sbox:focus-within{border-color:var(--ac);box-shadow:0 6px 30px rgba(79,70,229,.18)}
+#home .btn{border-radius:999px;padding:10px 22px}
+#res .tabs{position:sticky;top:0;z-index:5;background:var(--bg)}
+.thread.clip{max-height:260px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+.more-btn{display:block;margin:10px auto 0;border:1px solid var(--bd);background:var(--bg);color:var(--ac);border-radius:999px;padding:6px 16px;cursor:pointer;font-size:13px}
+.more-btn[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 6px;border:1px solid var(--bd);border-radius:999px;font-size:12px;color:var(--fg);text-decoration:none;background:var(--bg)}
+.chip:hover{border-color:var(--ac)}
+.chip img{width:16px;height:16px;border-radius:50%}
+.rlist{margin-top:14px;border-top:1px solid var(--bd);padding-top:6px}
+
+/* ===== RESearch v10: Google CSE results styled to the RESearch theme ===== */
+.gsc-control-cse{background:transparent!important;border:0!important;padding:0!important;font-family:inherit!important;color:var(--fg)!important}
+.gsc-webResult.gsc-result,.gsc-result{background:transparent!important;border:0!important;border-bottom:1px solid var(--bd)!important;padding:14px 4px!important;margin:0!important}
+.gs-title,.gs-title a,.gs-title b{color:var(--ac)!important;font-size:19px!important;text-decoration:none!important;line-height:1.3!important}
+.gs-title a:hover{text-decoration:underline!important}
+.gs-snippet{color:var(--mu)!important;font-size:14px!important;line-height:1.55!important}
+.gsc-url-top,.gs-visibleUrl,.gs-visibleUrl-long{color:var(--mu)!important;font-size:13px!important}
+.gsc-cursor-page{color:var(--ac)!important;background:var(--card)!important;border-color:var(--bd)!important}
+.gsc-cursor-current-page{color:var(--fg)!important;background:var(--ac)!important;border-color:var(--ac)!important}
+.gsc-results .gsc-cursor-box{margin:14px 0!important}
+.gsc-adBlock,.gs-promotion{display:none!important}
+
+/* ===== Google CSE results: match RESearch theme (light/dark/custom) ===== */
+.gcse-searchresults-only .gsc-control-cse,.gcse-searchresults-only .gsc-control-wrapper-cse{background:transparent!important;border:0!important;padding:0!important;font-family:inherit!important}
+.gcse-searchresults-only .gsc-webResult .gsc-result,.gcse-searchresults-only .gsc-result{background:transparent!important;border:0!important;border-bottom:1px solid var(--bd)!important;padding:14px 4px!important;margin:0!important}
+.gcse-searchresults-only .gs-title,.gcse-searchresults-only .gs-title *{color:var(--ac)!important;font-size:19px!important;text-decoration:none!important}
+.gcse-searchresults-only .gs-title:hover{text-decoration:underline!important}
+.gcse-searchresults-only .gs-visibleUrl,.gcse-searchresults-only .gs-visibleUrl-short{color:var(--mu)!important;font-size:13px!important}
+.gcse-searchresults-only .gs-snippet{color:var(--mu)!important;font-size:14px!important;line-height:1.55!important}
+.gcse-searchresults-only .gsc-cursor-page{color:var(--ac)!important;background:transparent!important;border:1px solid var(--bd)!important;border-radius:999px!important}
+.gcse-searchresults-only .gsc-cursor-current-page{background:var(--ac)!important;color:#fff!important}
+.gcse-searchresults-only .gsc-adBlock,.gcse-searchresults-only .gs-promotion{display:none!important}
+.gcse-searchresults-only .gsc-results{background:transparent!important}
+.related{margin:22px 0 0;border-top:1px solid var(--bd);padding-top:14px}
+.rel-h{font-size:15px;font-weight:600;margin-bottom:10px}
+.rel-g{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.rel-g a{color:var(--fg);text-decoration:none;font-size:14px;padding:8px 14px;border:1px solid var(--bd);border-radius:999px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-g a:hover{border-color:var(--ac);color:var(--ac)}
+@media(max-width:560px){.rel-g{grid-template-columns:1fr}}
+.qlinks{margin:26px auto 0;max-width:720px;width:100%;text-align:left}
+.ql-h{font-size:13px;color:var(--mu);margin-bottom:8px;text-align:center}
+.ql-g{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ql-g a{color:var(--fg);text-decoration:none;font-size:13px;padding:6px 13px;border:1px solid var(--bd);border-radius:999px;background:var(--card)}
+.ql-g a:hover{border-color:var(--ac);color:var(--ac)}
+.recent{width:100%;max-width:720px;margin:20px auto 0;text-align:left}
+.rec-h{font-size:13px;color:var(--mu);margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.rec-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rec-chip{border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
+.rec-chip:hover{border-color:var(--ac);color:var(--ac)}
+.lnk{background:none;border:0;color:var(--ac);cursor:pointer;font-size:13px;padding:0}
+.rtools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.rtools-home{justify-content:center;margin-top:14px}
+.pill-btn{cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.rc-bm{margin-left:6px;background:none;border:0;color:var(--ac);font-size:18px;cursor:pointer;line-height:1;padding:2px 4px;flex:none}
+.hist-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd);align-items:center}
+.pwab{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:999px;box-shadow:var(--sh);padding:8px 10px 8px 16px;font-size:14px;color:var(--fg);max-width:94%}
+.pwab .btn{padding:6px 14px}
 </style></head><body>
 <div id="bg-wall"></div>
 <noscript><p style="padding:20px;text-align:center">RESearch needs JavaScript. Please enable it.</p></noscript>
@@ -278,6 +354,7 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   </div>
   <span class="pill" id="wx">⛅ Colombo …</span>
   <span class="pill hm" id="fx">USD/LKR …</span>
+  <span class="pill" id="svc" title="Setup status">⚪ Setup…</span>
   <button class="pill pill-btn" id="shB" title="Safe Shield – Spam & Virus Guard"><span class="shield-dot" id="shD"></span><span id="shT">Safe Shield</span></button>
  </div>
  <div class="row">
@@ -310,6 +387,9 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   <button class="ai" id="aiT" aria-pressed="true"><span id="aiL">AI Deep Search</span><i class="sw2 on"></i></button>
  </div><div id="ac"></div></div>
  <div class="row" style="margin-top:24px;justify-content:center"><button class="btn" id="go">RESearch</button><button class="btn" id="lucky">I'm Feeling Lucky</button></div>
+ <div id="recent" class="recent"></div>
+<div class="rtools rtools-home"><button class="pill pill-btn" data-act="saved">⭐ Saved</button><button class="pill pill-btn" data-act="history">🕘 History</button></div>
+<nav class="qlinks" aria-label="Quick sites"><div class="ql-h">Popular sites</div><div class="ql-g"><a href="https://www.youtube.com" target="_blank" rel="noopener">▶️ YouTube</a><a href="https://www.daraz.lk" target="_blank" rel="noopener">🛍️ Daraz</a><a href="https://ikman.lk" target="_blank" rel="noopener">🏷️ Ikman</a><a href="https://www.adaderana.lk" target="_blank" rel="noopener">📰 News</a><a href="https://www.doenets.lk" target="_blank" rel="noopener">🎓 Exam Results</a><a href="https://echem.lk" target="_blank" rel="noopener">📘 EChem</a><a href="https://ap.lk" target="_blank" rel="noopener">🎓 AP Classes</a><a href="https://rwphysics.com/classes-list/" target="_blank" rel="noopener">⚛️ RW Physics</a><a href="https://tbmaths.lk" target="_blank" rel="noopener">➗ TB Maths</a></div><div class="ql-h" style="margin-top:14px">Free resources</div><div class="ql-g"><a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a><a href="https://si.wikipedia.org" target="_blank" rel="noopener">සිංහල Wiki</a><a href="https://ta.wikipedia.org" target="_blank" rel="noopener">தமிழ் Wiki</a><a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a><a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a><a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a><a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a><a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a><a href="https://stackoverflow.com" target="_blank" rel="noopener">Stack Overflow</a><a href="https://github.com" target="_blank" rel="noopener">GitHub</a><a href="https://www.gov.lk" target="_blank" rel="noopener">gov.lk</a></div></nav>
  <div class="sc" id="sc"></div>
  <button class="disc-btn" onclick="document.getElementById('feed').scrollIntoView({behavior:'smooth'})" id="discBtn">↓ Discover</button>
 </main>
@@ -323,6 +403,7 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   <div class="logo" onclick="goHome()" style="transform:scale(.55);transform-origin:left;width:146px"><svg width="256" height="64" viewBox="0 0 256 64"><defs><linearGradient id="g1_res" x1="0" x2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset=".55" stop-color="#06b6d4"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><circle cx="30" cy="30" r="17" fill="none" stroke="url(#g1_res)" stroke-width="7"/><path d="M43 43l13 13" stroke="url(#g1_res)" stroke-width="8" stroke-linecap="round"/><text x="68" y="46" font-size="42" font-weight="800" font-family="system-ui,sans-serif" fill="url(#g1_res)" letter-spacing="-1">RESearch</text></svg></div>
   <div class="sbox" style="flex:1;min-width:220px"><input id="q2" class="fi" style="border:0;margin:0" aria-label="Search"><button class="ib clr-q" id="q2Clr" title="Clear search">✕</button><button class="ib" id="mic2">🎤</button><button class="ib" id="go2">🔍</button></div></div>
  <div class="tabs" id="tabs"></div>
+ <div class="rtools"><button class="pill pill-btn" data-act="newtab">⧉ New tab</button><button class="pill pill-btn" data-act="saved">⭐ Saved</button><button class="pill pill-btn" data-act="history">🕘 History</button></div>
  <div id="dym" class="dym-bar" style="display:none"><span class="dym-label">Did you mean:</span> <a href="#" id="dym-link" class="dym-link"><em></em></a></div>
  <div id="rb"></div>
 </section>
@@ -372,7 +453,7 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
 <script>
 /* ============ CONFIG ============ */
 const AI_WORKER_URL = "PASTE_WORKER_URL_HERE"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
-const GOOGLE_CX_ID = "";                       // Optional: Google Programmable Search ID (max 50 sites)
+const GOOGLE_CX_ID = "74cfd5fe20a2245ec";                       // Optional: Google Programmable Search ID (max 50 sites)
 const GOOGLE_SHEET_ID = "";                   // Google Sheet ID (from its URL). Share it: "Anyone with the link → Viewer". Tabs: Market, Gov, News, Notice
 const YOUTUBE_API_KEY = "";                   // Optional: Google Cloud YouTube Data API v3 key for in-page YouTube results
 const GA_MEASUREMENT_ID = "";                 // Optional: Google Analytics 4 ID (e.g. G-XXXXXXXXXX)
@@ -1189,9 +1270,52 @@ function navRel(){if($("#res").style.display==="block"&&Q)render();else{loadWx()
 $("#navRel")?.addEventListener("click",navRel);
 addEventListener("popstate",e=>{if(e.state&&typeof e.state.navIdx==="number")navApply(e.state.navIdx);});
 
+/* ===== Setup status pill: shows which services are connected ===== */
+(()=>{const el=document.getElementById("svc");if(!el)return;
+  const g=typeof GOOGLE_CX_ID==="string"&&GOOGLE_CX_ID.trim().length>0;
+  const w=typeof AI_WORKER_URL==="string"&&AI_WORKER_URL.trim().length>0&&!AI_WORKER_URL.includes("PASTE_");
+  el.textContent=`Google ${g?"✅":"⚪"} · Web/AI ${w?"✅":"⚪"}`;
+  el.title=(g&&w)?"Google + Web/AI connected":"Setup guide: SETUP.md (edit the CONFIG section in index.html)";
+  el.onclick=()=>alert(`Google Search: ${g?"connected":"not set (add GOOGLE_CX_ID)"}\nWeb + AI Worker: ${w?"connected":"not set (add AI_WORKER_URL)"}\n\nSee SETUP.md for steps.`);
+})();
+/* ===== Local features: recent searches, bookmarks, history, new tab, install banner ===== */
+const RS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function saveRecent(q){let a=RS.get("rs_recent",[]).filter(x=>x.q!==q);a.unshift({q,t:Date.now()});RS.set("rs_recent",a.slice(0,30));renderRecent();}
+function renderRecent(){const box=document.getElementById("recent");if(!box)return;const a=RS.get("rs_recent",[]).slice(0,8);
+  box.innerHTML=a.length?`<div class="rec-h">Recent searches <button class="lnk" id="recClr">Clear</button></div><div class="rec-chips">${a.map(x=>`<button class="rec-chip" data-q="${esc(x.q)}">${esc(x.q)}</button>`).join("")}</div>`:"";}
+function isBm(u){return RS.get("rs_bm",[]).some(x=>x.u===u)}
+function toggleBm(u,t){let a=RS.get("rs_bm",[]);const i=a.findIndex(x=>x.u===u);if(i>=0)a.splice(i,1);else a.unshift({u,t,ts:Date.now()});RS.set("rs_bm",a.slice(0,200));
+  document.querySelectorAll(".rc-bm").forEach(b=>{if(b.dataset.u===u)b.textContent=i>=0?"☆":"★"});}
+function openSaved(){const a=RS.get("rs_bm",[]);
+  openM("⭐ Saved",a.length?a.map(x=>`<div class="rc"><a class="rc-t" target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t||x.u)}</a><div class="mu">${esc(x.u)}</div></div>`).join(""):`<p class="mu">Nothing saved yet. Tap ☆ on any web result.</p>`);}
+function openHistory(){const a=RS.get("rs_recent",[]);
+  openM("🕘 History",a.length?a.map(x=>`<div class="hist-row"><button class="lnk" data-q="${esc(x.q)}">${esc(x.q)}</button><span class="mu">${new Date(x.t).toLocaleString()}</span></div>`).join("")+`<div style="margin-top:12px"><button class="btn" data-act="clear-history">Clear history</button></div>`:`<p class="mu">No history yet.</p>`);}
+document.addEventListener("click",e=>{
+  const bm=e.target.closest(".rc-bm");if(bm){e.preventDefault();toggleBm(bm.dataset.u,bm.dataset.t);return;}
+  const act=e.target.closest("[data-act]");if(act){const k=act.dataset.act;
+    if(k==="saved")return openSaved();
+    if(k==="history")return openHistory();
+    if(k==="clear-history"){RS.set("rs_recent",[]);renderRecent();closeM();return;}
+    if(k==="newtab"){const qq=(typeof Q==="string"&&Q)?Q:"";window.open(location.origin+location.pathname+(qq?"?q="+encodeURIComponent(qq):""),"_blank","noopener");return;}}
+  if(e.target.closest("#recClr")){RS.set("rs_recent",[]);renderRecent();return;}
+  const dq=e.target.closest("[data-q]");
+  if(dq&&!dq.matches("a[data-q]")&&(dq.closest("#recent")||dq.closest("#mbd"))){e.preventDefault();closeM();const v=dq.dataset.q;$("#q").value=v;$("#q2").value=v;doSearch(v);}
+});
+renderRecent();
+window.addEventListener("beforeinstallprompt",e=>{
+  window.__pwaEvt=e;
+  if(RS.get("rs_pwa_no",false)||document.getElementById("pwab"))return;
+  const b=document.createElement("div");b.id="pwab";b.className="pwab";
+  b.innerHTML=`<span>📲 RESearch app එක install කරන්න</span><button class="btn pri" id="pwaY">Install</button><button class="lnk" id="pwaN" aria-label="Dismiss">✕</button>`;
+  document.body.appendChild(b);
+  b.querySelector("#pwaY").onclick=async()=>{const ev=window.__pwaEvt;if(ev){ev.prompt();await ev.userChoice.catch(()=>{})}b.remove();};
+  b.querySelector("#pwaN").onclick=()=>{RS.set("rs_pwa_no",true);b.remove();};
+});
+/* ===== RESearch v4 shortcuts ===== */
+document.addEventListener("keydown",e=>{if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;const t=document.activeElement?.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;e.preventDefault();const r=$("#res");const f=r&&r.style.display!=="none"?$("#q2"):$("#q");f?.focus();});
 function goHome(){$("#res").style.display="none";$("#home").style.display="flex";$("#feed").style.display="";$("#q").value="";syncClearBtns();navPush({view:"home",q:"",tab:"all"});}
 function doSearch(q,startTab){
-  q=q.trim();if(!q)return;
+  q=q.trim();if(!q)return;saveRecent(q);
   if(SEC.on&&SEC.safeSearch&&isSpamQuery(q)){
     openM("🛡️ Safe Shield — Blocked Spam Query",`<p>SafeSearch blocked a potentially unsafe or spammy query to keep your device safe. You can adjust SafeSearch in <b>Safe Shield</b> settings.</p><button class="btn pri" onclick="closeM()">OK</button>`);
     return;
@@ -1412,18 +1536,31 @@ async function render(){
   if(TAB==="map"){b.innerHTML=`<iframe title="Map" style="width:100%;height:480px;border:0;border-radius:16px" loading="lazy" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed"></iframe><p><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(q)}">Open in OpenStreetMap</a></p>`;}
 }
 
+function trustOf(u){try{const x=new URL(u);if(x.protocol!=="https:")return["check","🟡 Check"];if(/\.(apk|exe|bat|msi|scr)$/i.test(x.pathname))return["risk","🔴 Risky"];if(/(wikipedia|wikimedia|gov\.lk|stackoverflow|openlibrary|github)\.(org|lk|com)$/i.test(x.hostname))return["safe","🟢 Safe"];return["check","🟡 Check"]}catch(e){return["risk","🔴 Risky"]}}
+function rcard(title,url,snip,site){const[c,l]=trustOf(url);let host=site;try{host=site||new URL(url).hostname.replace(/^www\./,"")}catch(e){}return `<article class="rc"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span><span class="tb tb-${c}" title="Safe Shield">${l}</span><button class="rc-bm" data-u="${esc(url)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(url)?"★":"☆"}</button></div><a class="rc-t" target="_blank" rel="noopener" href="${esc(url)}">${esc(title)}</a><p class="rc-s">${snip}</p></article>`}
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}}
 function aiCard(q){
-  const el=document.createElement("div");el.className="card";
-  el.innerHTML=`<div class="aih"><b>✨ AI Overview</b><span style="flex:1"></span><select class="ctl rl" aria-label="Response language">${aiOpt()}</select><button class="ib cp" title="Copy">📋</button><button class="ib sp" title="Read aloud">🔊</button></div><div class="thread"><div class="sk"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div></div><div class="fu"><input placeholder="Ask a follow-up…" aria-label="Follow-up"><button class="btn pri">Ask</button></div>`;
-  const th=el.querySelector(".thread"),rl=el.querySelector(".rl");let last="",ll=UL==="auto"?"auto":UL;rl.value=ll;
+  const el=document.createElement("div");el.className="card aio";
+  el.innerHTML=`<div class="aih"><b>✨ AI Overview</b><span style="flex:1"></span><select class="ctl rl" aria-label="Response language">${aiOpt()}</select><button class="ib cp" title="Copy">📋</button><button class="ib sp" title="Read aloud">🔊</button></div><div class="thread"><div class="sk"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div></div><button class="more-btn" hidden>පෙන්වන්න / Show more ↓</button><div class="chips" aria-label="Sources"></div><div class="fu"><input placeholder="Ask a follow-up…" aria-label="Follow-up"><button class="btn pri">Ask</button></div>`;
+  const th=el.querySelector(".thread"),rl=el.querySelector(".rl"),chips=el.querySelector(".chips"),more=el.querySelector(".more-btn");
+  let last="",ll=UL==="auto"?"auto":UL;rl.value=ll;
+  const fit=()=>{if(th.scrollHeight>260){th.classList.add("clip");more.hidden=false;more.textContent="පෙන්වන්න / Show more ↓"}else{th.classList.remove("clip");more.hidden=true}};
+  more.onclick=()=>{const c=th.classList.toggle("clip");more.textContent=c?"පෙන්වන්න / Show more ↓":"අඩු කරන්න / Show less ↑"};
   const run=async(question,first)=>{
     const lang=rl.value;if(!first)th.insertAdjacentHTML("beforeend",`<p class="q">${esc(question)}</p>`);
     const p=document.createElement("p");p.innerHTML='<span class="sk" style="display:block"></span>';th.appendChild(p);
-    const r=await ask(question,lang);if(first)th.querySelectorAll(".sk").forEach(s=>s.remove());last=r.text;
-    if(r.results?.length)th.insertAdjacentHTML("beforeend",r.results.slice(0,8).map(x=>`<div style="margin:8px 0"><a target="_blank" rel="noopener" href="${esc(x.url||x.link)}">${esc(x.title)}</a><div class="mu">${esc(x.snippet||"")}</div></div>`).join(""));
+    const r=await ask(question,lang);if(first){th.querySelectorAll(".sk").forEach(s=>s.remove());chips.innerHTML=""}
+    last=r.text;
     p.innerHTML=(r.img?`<img src="${esc(r.img)}" alt="" style="float:right;max-width:120px;border-radius:10px;margin:0 0 6px 10px">`:"")+esc(r.text)+(r.src?` <span class="mu">— ${esc(r.src)}${r.url?` · <a target="_blank" rel="noopener" href="${esc(r.url)}">source</a>`:""}</span>`:"");
+    const list=(r.results||[]).slice(0,8);
+    if(list.length){
+      const seen=new Set(),src=list.filter(x=>{const h=hostOf(x.url||x.link);if(!h||seen.has(h))return false;seen.add(h);return true}).slice(0,4);
+      chips.innerHTML=src.map(x=>{const h=hostOf(x.url||x.link);return `<a class="chip" target="_blank" rel="noopener" href="${esc(x.url||x.link)}"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=32">${esc(h)}</a>`}).join("");
+      th.insertAdjacentHTML("beforeend",`<div class="rlist">${list.map(x=>rcard(x.title||"",x.url||x.link,esc(x.snippet||""),null)).join("")}</div>`);
+    }
+    fit();
   };
-  run(q,true);rl.onchange=()=>{th.innerHTML="";run(q,true)};
+  run(q,true);rl.onchange=()=>{th.innerHTML="";chips.innerHTML="";run(q,true)};
   el.querySelector(".cp").onclick=()=>navigator.clipboard?.writeText(th.innerText);
   el.querySelector(".sp").onclick=()=>speak(last,rl.value==="auto"?detect(q):rl.value);
   const fi=el.querySelector(".fu input"),go=()=>{const v=fi.value.trim();if(v){fi.value="";run(v,false)}};
@@ -1434,15 +1571,28 @@ async function webRes(w,q){
   const k=Q,l=detect(q);
   const safeParam=SEC.safeSearch?"&safe=active":"";
   w.innerHTML=`<div class="card"><h3>Web</h3><div class="mu">Also search on: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a></div></div>`;
+  const webBox=document.createElement("div");w.appendChild(webBox);
+  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+    gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}`).then(d=>{
+      if(k!==Q)return;const rs=(d.results||[]).slice(0,10);
+      if(rs.length)webBox.innerHTML=rs.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),null)).join("");
+    }).catch(()=>{});
+  }
   w.onclick=e=>{const a=e.target.closest("a[data-q]");if(a){e.preventDefault();$("#q2").value=a.dataset.q;doSearch(a.dataset.q);}};
   if(GOOGLE_CX_ID){w.insertAdjacentHTML("beforeend",'<div class="gcse-searchresults-only" data-gname="lsr"></div>');const go=()=>window.google?.search?.cse?.element?.getElement("lsr")?.execute(q);if(window.__cse)go();else{const s=document.createElement("script");s.src="https://cse.google.com/cse.js?cx="+GOOGLE_CX_ID;s.async=true;s.onload=()=>{window.__cse=1;setTimeout(go,600)};document.head.appendChild(s)}}
+  if(GOOGLE_CX_ID)setTimeout(()=>{if(k===Q&&!w.querySelector(".gsc-control-cse, .gsc-result")){const n=document.createElement("div");n.className="card mu";n.textContent="Google results දැනට load වුණේ නැහැ. cx ID සහ 'Search the entire web' settings පරීක්ෂා කරන්න.";w.appendChild(n)}},5000);
   const ls=[...new Set([l,UL==="auto"?"":UL,"en"].filter(Boolean))].slice(0,3);
   const rs=await Promise.all(ls.map(async lg=>{const sq=(lg==="si"&&l==="en")?sing(q):q;try{const d=await gj(`https://${lg}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(sq)}&srlimit=6&srinfo=suggestion&format=json&origin=*`);return{lg,h:d.query.search||[],sg:d.query.searchinfo?.suggestion}}catch(e){return{lg,h:[]}}}));
   if(k!==Q)return;
-  const sg=rs.map(r=>r.sg).find(Boolean);
+  const noHits=rs.every(r=>!r.h.length);const sg=noHits?rs.map(r=>r.sg).find(Boolean):null;
   if(sg)w.insertAdjacentHTML("beforeend",`<div class="card">Did you mean: <a href="#" data-q="${esc(sg)}"><b>${esc(sg)}</b></a>?</div>`);
   const seen=new Set(),out=[];for(let n=0;n<6;n++)rs.forEach(r=>{const h=r.h[n];if(h&&!seen.has(h.title.toLowerCase())){seen.add(h.title.toLowerCase());out.push([r.lg,h])}});
-  w.insertAdjacentHTML("beforeend",out.slice(0,10).map(([lg,h])=>`<div class="card"><h3><a target="_blank" rel="noopener" href="https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}">${esc(h.title)}</a></h3><div class="mu">${lg}.wikipedia.org</div><div>${h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")}…</div></div>`).join("")||`<div class="card mu">No instant web cards found. Try the Google link above.</div>`);
+  w.insertAdjacentHTML("beforeend",out.slice(0,10).map(([lg,h])=>rcard(h.title,`https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}`,h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")+"…",`${lg}.wikipedia.org`)).join("")||`<div class="card mu">No instant web cards found. Try the Google link above.</div>`);
+  {const rb=document.createElement("div");rb.className="related";w.appendChild(rb);
+   gj(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=8&namespace=0&format=json&origin=*`).then(d=>{
+     if(k!==Q)return;const t=(d[1]||[]).filter(x=>x.toLowerCase()!==q.toLowerCase()).slice(0,8);
+     if(t.length)rb.innerHTML=`<div class="rel-h">Related searches</div><div class="rel-g">${t.map(x=>`<a href="#" data-q="${esc(x)}">${esc(x)}</a>`).join("")}</div>`;
+   }).catch(()=>{})}
   if(/\b(how|error|code|python|javascript|java|css|html|sql|react|node|linux|git|api|bug|install|exception)\b/i.test(q)){try{const d=await gj(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&site=stackoverflow&pagesize=4`);if(k!==Q||!d.items?.length)return;const dc=x=>new DOMParser().parseFromString(x,"text/html").body.textContent;w.insertAdjacentHTML("beforeend",`<div class="card"><h3>💻 Q&amp;A</h3>${d.items.map(i=>`<div style="margin:8px 0"><a target="_blank" rel="noopener" href="${esc(i.link)}">${esc(dc(i.title))}</a> <span class="mu">· ${i.answer_count} answers${i.is_answered?" ✓":""}</span></div>`).join("")}</div>`)}catch(e){}}
 }
 
