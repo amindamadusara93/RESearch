@@ -1,0 +1,60 @@
+{
+  "id": "./",
+  "name": "RESearch – Rawana AI Search",
+  "short_name": "RESearch",
+  "description": "Ultra-fast multilingual Rawana AI search engine with Safe Shield protection, custom & divine themes, and live tools.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "categories": ["utilities", "productivity", "search"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI Mode",
+      "short_name": "AI Search",
+      "description": "Open AI Deep Search",
+      "url": "./?tab=ai",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Safe Shield Scanner",
+      "short_name": "Safe Shield",
+      "description": "Scan suspicious links & spam",
+      "url": "./?tool=shield",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Theme Studio",
+      "short_name": "Themes",
+      "description": "BTS, Dark, Sakura & Custom Themes",
+      "url": "./?tool=themes",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
