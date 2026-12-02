@@ -1,17 +1,19 @@
-# Optional Google sign-in and quick theme settings
+# RESearch settings & account UI
 
-The account and settings controls are added by the service worker to `index.html`; existing search, AI, Safe Shield, and Theme Studio code remains untouched. The controls appear after the updated service worker takes control of a page (normally on the next visit/reload after deployment).
+The updated service worker injects the settings/account module into the existing single-file application; no existing search or Safe Shield source is replaced. The `res-v5` cache revision ensures the new service worker shell is fetched after deployment.
 
-## Google sign-in
+## Settings
 
-This UI delegates authentication to an already initialized Supabase or Firebase client. It does not collect Google passwords or create an authentication service by itself. Configure Google as an OAuth provider in your auth project, initialize the client before `auth-settings.js` runs, and expose it using one of these supported forms:
+The Settings gear now groups the existing language, service status, AI toggle, Safe Shield control, theme preset selector/Theme Studio, Saved, and History controls. Appearance offers Device (live `prefers-color-scheme`), Light, and Dark. The Free resources group and theme-specific tagline beneath the logo are removed from the rendered UI. Popular sites and bottom navigation remain in place.
 
-- Supabase: `window.RESEARCH_AUTH = { supabase: supabaseClient }` (or set `window.RESEARCH_SUPABASE_CLIENT`, `window.supabaseClient`, or `window.SUPABASE_CLIENT`). The client must support `auth.signInWithOAuth`, `auth.getSession`, `auth.onAuthStateChange`, and `auth.signOut`.
-- Firebase compat: initialize Firebase and enable Google sign-in; the global `firebase.auth()` client and `firebase.auth.GoogleAuthProvider` are detected.
-- Firebase modular/custom: `window.RESEARCH_AUTH = { firebaseAuth: auth, googleProvider }`, where `auth` provides `signInWithPopup`, `signOut`, and optionally `onAuthStateChanged`, and `googleProvider` is a configured Google provider.
+## Google account support
 
-For Supabase, allow the deployed site URL in the provider's redirect URL settings. If no client is configured, the sign-in menu displays a setup hint and the search app continues normally. Recent account chips contain only the account email/name/photo returned by the configured provider and are stored locally in the browser. Account switching asks Google to show its account chooser.
+The profile popover offers optional Gmail login hint, recent Google/Gmail accounts, Choose another account (`prompt=select_account`), profile avatar with initials fallback, locally editable display name, email, and sign-out. Authentication delegates to a configured Supabase or Firebase client. If none is available, the UI explains setup and leaves search operational. Recent account details and the display-name override are stored in localStorage on this browser.
 
-## Theme settings
+Supported client exposure:
 
-The gear offers Device, Light, and Dark theme modes. The selection is stored in `localStorage` (`research-theme-mode`); Device follows `prefers-color-scheme` changes live. A tiny synchronous bootstrap updates the existing theme key before page styles render to avoid a reload flash. The existing Theme Studio remains available.
+- Supabase: `window.RESEARCH_AUTH = { supabase: supabaseClient }` (or `RESEARCH_SUPABASE_CLIENT`, `supabaseClient`, `SUPABASE_CLIENT`). Configure the Google provider and redirect URL in Supabase.
+- Firebase compat: initialize Firebase and Google provider; `firebase.auth()` and `firebase.auth.GoogleAuthProvider` are detected.
+- Firebase modular/custom: `window.RESEARCH_AUTH = { firebaseAuth: auth, googleProvider }`.
+
+No provider configuration or credential is stored in this repository. Core search, AI search/toggle, Popular sites, mobile quick icons, and Safe Shield are kept intact.
