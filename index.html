@@ -341,7 +341,46 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
 .hist-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd);align-items:center}
 .pwab{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:999px;box-shadow:var(--sh);padding:8px 10px 8px 16px;font-size:14px;color:var(--fg);max-width:94%}
 .pwab .btn{padding:6px 14px}
-</style></head><body>
+.set-sec{margin-bottom:18px}
+.set-h{font-weight:600;margin-bottom:8px;color:var(--fg)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mu);font-size:14px}
+#ctlHide[hidden]{display:none}
+.no-motion *,.no-motion *::before,.no-motion *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+
+.set-wrap{display:grid;grid-template-columns:170px 1fr;gap:18px;min-height:320px}
+.set-nav{display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--bd);padding-right:10px}
+.set-tab{background:none;border:0;text-align:left;padding:9px 10px;border-radius:10px;color:var(--fg);cursor:pointer;font-size:14px}
+.set-tab:hover{background:var(--card)}
+.set-tab.on{background:var(--card);color:var(--ac);font-weight:600}
+.set-pane[hidden]{display:none}
+.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.th-sw{border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 8px;font-size:13px;cursor:pointer;text-align:left}
+.th-sw:hover{border-color:var(--ac)}
+.th-sw.on{border:2px solid var(--ac);color:var(--ac);font-weight:600}
+@media(max-width:600px){.set-wrap{grid-template-columns:1fr;gap:10px}.set-nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--bd);padding:0 0 8px}}
+
+</style>
+<link rel="stylesheet" href="style.css">
+<style>#ul,#th,#thBtn,#inst,#svc,#shB,.rtools-home,#recent{display:none!important}
+.sug-box{position:fixed;z-index:80;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:8px 0;max-height:320px;overflow:auto}
+.sug-box[hidden]{display:none}
+.sug-row{display:flex;gap:12px;align-items:center;padding:9px 18px;cursor:pointer;font-size:15px;color:var(--fg)}
+.sug-row:hover{background:var(--bg)}
+.sug-ic{opacity:.6}
+</style><style>#ul,#th,#thBtn,#inst,#svc,.rtools-home{display:none!important}
+.profile{position:fixed;width:280px;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px;z-index:70;display:flex;flex-direction:column;gap:8px}
+.pf-top{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+.pf-top img,.pf-init{width:44px;height:44px;border-radius:50%;flex:none}
+.pf-init{display:flex;align-items:center;justify-content:center;background:var(--ac);color:#fff;font-weight:700;font-size:18px}
+.pf-who{display:flex;flex-direction:column;min-width:0}
+.pf-who b{color:var(--fg);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-who span{color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-btn{background:none;border:0;text-align:left;padding:8px 6px;border-radius:8px;color:var(--fg);cursor:pointer;font-size:14px}
+.pf-btn:hover{background:var(--bg)}
+.pf-out{color:#dc2626}</style><style>.set-sec{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.sbtn-file{cursor:pointer;display:inline-flex;align-items:center}
+</style>
+</head><body>
 <div id="bg-wall"></div>
 <noscript><p style="padding:20px;text-align:center">RESearch needs JavaScript. Please enable it.</p></noscript>
 <!-- ===== CONFIG (script below): set AI_WORKER_URL, GOOGLE_CX_ID, affiliate IDs ===== -->
@@ -354,14 +393,18 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   </div>
   <span class="pill" id="wx">⛅ Colombo …</span>
   <span class="pill hm" id="fx">USD/LKR …</span>
-  <span class="pill" id="svc" title="Setup status">⚪ Setup…</span>
+  <span class="pill" id="svc" title="Setup status">Google ⚪ · Web/AI ⚪</span>
   <button class="pill pill-btn" id="shB" title="Safe Shield – Spam & Virus Guard"><span class="shield-dot" id="shD"></span><span id="shT">Safe Shield</span></button>
  </div>
  <div class="row">
+  <div id="ctlHide">
   <select class="ctl" id="ul" title="Language" aria-label="Language"></select>
   <select class="ctl" id="th" title="Theme" aria-label="Theme"></select>
   <button class="ib" id="thBtn" title="Theme Studio (BTS & Custom Themes)" aria-label="Theme Studio">🎨</button>
   <button class="ctl" id="inst" title="Create / Install App like Google App">📲 App</button>
+  </div>
+  <button class="ib" id="setB" data-act="settings" aria-label="Settings" title="Settings">⚙️</button>
+  <button class="pill pill-btn" id="authB" title="Login with Google" aria-label="Login">👤 Login</button>
   <button class="ib" id="ab" aria-label="Apps" title="Apps"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><g id="dots"></g></svg></button>
  </div>
 </div>
@@ -387,9 +430,8 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   <button class="ai" id="aiT" aria-pressed="true"><span id="aiL">AI Deep Search</span><i class="sw2 on"></i></button>
  </div><div id="ac"></div></div>
  <div class="row" style="margin-top:24px;justify-content:center"><button class="btn" id="go">RESearch</button><button class="btn" id="lucky">I'm Feeling Lucky</button></div>
- <div id="recent" class="recent"></div>
-<div class="rtools rtools-home"><button class="pill pill-btn" data-act="saved">⭐ Saved</button><button class="pill pill-btn" data-act="history">🕘 History</button></div>
-<nav class="qlinks" aria-label="Quick sites"><div class="ql-h">Popular sites</div><div class="ql-g"><a href="https://www.youtube.com" target="_blank" rel="noopener">▶️ YouTube</a><a href="https://www.daraz.lk" target="_blank" rel="noopener">🛍️ Daraz</a><a href="https://ikman.lk" target="_blank" rel="noopener">🏷️ Ikman</a><a href="https://www.adaderana.lk" target="_blank" rel="noopener">📰 News</a><a href="https://www.doenets.lk" target="_blank" rel="noopener">🎓 Exam Results</a><a href="https://echem.lk" target="_blank" rel="noopener">📘 EChem</a><a href="https://ap.lk" target="_blank" rel="noopener">🎓 AP Classes</a><a href="https://rwphysics.com/classes-list/" target="_blank" rel="noopener">⚛️ RW Physics</a><a href="https://tbmaths.lk" target="_blank" rel="noopener">➗ TB Maths</a></div><div class="ql-h" style="margin-top:14px">Free resources</div><div class="ql-g"><a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a><a href="https://si.wikipedia.org" target="_blank" rel="noopener">සිංහල Wiki</a><a href="https://ta.wikipedia.org" target="_blank" rel="noopener">தமிழ் Wiki</a><a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a><a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a><a href="https://www.gutenberg.org" target="_blank" rel="noopener">Project Gutenberg</a><a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a><a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a><a href="https://stackoverflow.com" target="_blank" rel="noopener">Stack Overflow</a><a href="https://github.com" target="_blank" rel="noopener">GitHub</a><a href="https://www.gov.lk" target="_blank" rel="noopener">gov.lk</a></div></nav>
+   <div id="recent" class="recent"></div>
+<nav class="qlinks" aria-label="Quick sites"><div class="ql-h">Popular sites</div><div class="ql-g"><a href="https://www.youtube.com" target="_blank" rel="noopener">▶️ YouTube</a><a href="https://www.daraz.lk" target="_blank" rel="noopener">🛍️ Daraz</a><a href="https://ikman.lk" target="_blank" rel="noopener">🏷️ Ikman</a><a href="https://www.adaderana.lk" target="_blank" rel="noopener">📰 News</a><a href="https://www.doenets.lk" target="_blank" rel="noopener">🎓 Exam Results</a><a href="https://echem.lk" target="_blank" rel="noopener">📘 EChem</a><a href="https://ap.lk" target="_blank" rel="noopener">🎓 AP Classes</a><a href="https://rwphysics.com/classes-list/" target="_blank" rel="noopener">⚛️ RW Physics</a><a href="https://tbmaths.lk" target="_blank" rel="noopener">➗ TB Maths</a></div></nav>
  <div class="sc" id="sc"></div>
  <button class="disc-btn" onclick="document.getElementById('feed').scrollIntoView({behavior:'smooth'})" id="discBtn">↓ Discover</button>
 </main>
@@ -450,6 +492,7 @@ footer{text-align:center;padding:24px 16px 86px;border-top:1px solid var(--bd);c
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 /* ============ CONFIG ============ */
 const AI_WORKER_URL = "PASTE_WORKER_URL_HERE"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
@@ -1146,6 +1189,14 @@ function makeThumbFallback(title){
   return"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><text x="160" y="96" text-anchor="middle" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="14" font-weight="600">${t2}</text></svg>`);
 }
 
+/* Video cards open the video on its own site in a new tab (embedded players are blocked on some videos) */
+function openVidOut(v){
+  let url=v&&v.url;
+  if(v&&v.provider==="yt"&&!url&&v.id) url="https://www.youtube.com/watch?v="+encodeURIComponent(v.id);
+  if(v&&v.provider==="dm"&&!url&&v.id) url="https://www.dailymotion.com/video/"+encodeURIComponent(v.id);
+  if(url&&(v.provider==="yt"||v.provider==="dm")){window.open(url,"_blank","noopener");return;}
+  playVidObj(v);
+}
 function playVidObj(v){
   const m=$("#vpm"),box=$("#vpm-box");if(!m||!box)return;
   $("#vpm-title").textContent=v.title||"Video Player";
@@ -1279,8 +1330,18 @@ addEventListener("popstate",e=>{if(e.state&&typeof e.state.navIdx==="number")nav
   el.onclick=()=>alert(`Google Search: ${g?"connected":"not set (add GOOGLE_CX_ID)"}\nWeb + AI Worker: ${w?"connected":"not set (add AI_WORKER_URL)"}\n\nSee SETUP.md for steps.`);
 })();
 /* ===== Local features: recent searches, bookmarks, history, new tab, install banner ===== */
-const RS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function saveRecent(q){let a=RS.get("rs_recent",[]).filter(x=>x.q!==q);a.unshift({q,t:Date.now()});RS.set("rs_recent",a.slice(0,30));renderRecent();}
+const RS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof scheduleSync==="function")scheduleSync(k)}};
+const PD={fs:"m",newtab:true,hist:true,motion:true,cnt:10,region:"all",safe:"moderate",info:true};
+function PF(){
+  const raw=Object.assign({},PD,RS.get("rs_prefs",{}));
+  const allowed={fs:["s","m","l"],region:["all","lk","in","us","gb","ae"],safe:["moderate","strict","off"],cnt:[5,10,20]};
+  for(const k in allowed){ if(!allowed[k].includes(raw[k])) raw[k]=PD[k]; }
+  ["newtab","hist","motion","info"].forEach(k=>{raw[k]=!!raw[k];});
+  return raw;
+}
+function setPref(k,v){const p=RS.get("rs_prefs",{});p[k]=v;RS.set("rs_prefs",p);applyPrefs()}
+function applyPrefs(){const p=PF(),h=document.documentElement;h.style.fontSize={s:"15px",m:"",l:"18px"}[p.fs]||"";h.classList.toggle("no-motion",!p.motion);document.body.classList.toggle("no-info",!p.info)}
+function saveRecent(q){if(!PF().hist)return;let a=RS.get("rs_recent",[]).filter(x=>x.q!==q);a.unshift({q,t:Date.now()});RS.set("rs_recent",a.slice(0,30));renderRecent();}
 function renderRecent(){const box=document.getElementById("recent");if(!box)return;const a=RS.get("rs_recent",[]).slice(0,8);
   box.innerHTML=a.length?`<div class="rec-h">Recent searches <button class="lnk" id="recClr">Clear</button></div><div class="rec-chips">${a.map(x=>`<button class="rec-chip" data-q="${esc(x.q)}">${esc(x.q)}</button>`).join("")}</div>`:"";}
 function isBm(u){return RS.get("rs_bm",[]).some(x=>x.u===u)}
@@ -1293,6 +1354,7 @@ function openHistory(){const a=RS.get("rs_recent",[]);
 document.addEventListener("click",e=>{
   const bm=e.target.closest(".rc-bm");if(bm){e.preventDefault();toggleBm(bm.dataset.u,bm.dataset.t);return;}
   const act=e.target.closest("[data-act]");if(act){const k=act.dataset.act;
+    if(k==="settings")return openSettings();
     if(k==="saved")return openSaved();
     if(k==="history")return openHistory();
     if(k==="clear-history"){RS.set("rs_recent",[]);renderRecent();closeM();return;}
@@ -1301,7 +1363,7 @@ document.addEventListener("click",e=>{
   const dq=e.target.closest("[data-q]");
   if(dq&&!dq.matches("a[data-q]")&&(dq.closest("#recent")||dq.closest("#mbd"))){e.preventDefault();closeM();const v=dq.dataset.q;$("#q").value=v;$("#q2").value=v;doSearch(v);}
 });
-renderRecent();
+renderRecent();applyPrefs();
 window.addEventListener("beforeinstallprompt",e=>{
   window.__pwaEvt=e;
   if(RS.get("rs_pwa_no",false)||document.getElementById("pwab"))return;
@@ -1311,6 +1373,122 @@ window.addEventListener("beforeinstallprompt",e=>{
   b.querySelector("#pwaY").onclick=async()=>{const ev=window.__pwaEvt;if(ev){ev.prompt();await ev.userChoice.catch(()=>{})}b.remove();};
   b.querySelector("#pwaN").onclick=()=>{RS.set("rs_pwa_no",true);b.remove();};
 });
+/* ===== Settings panel (gear icon): language, theme, shield, AI, app, data ===== */
+let SET_PANE="search";
+function openSettings(){
+  if(typeof populateThemes==="function")populateThemes();
+  const P=PF();
+  const cur=$("#th").value;
+  const swatches=[...$("#th").options].map(o=>`<button class="th-sw${o.value===cur?" on":""}" data-th="${esc(o.value)}" type="button">${esc(o.textContent.trim())}</button>`).join("");
+  const nav=[["search","🔎 Search"],["appearance","🎨 Appearance"],["account","👤 Account"],["privacy","🔒 Privacy & data"],["setup","🔧 Setup"]];
+  const pane=(id,html)=>`<div class="set-pane" data-pane="${id}"${SET_PANE===id?"":" hidden"}>${html}</div>`;
+  openM("⚙️ Settings",`
+   <div class="set-wrap">
+     <nav class="set-nav">${nav.map(([k,l])=>`<button type="button" class="set-tab${SET_PANE===k?" on":""}" data-pane-btn="${k}">${l}</button>`).join("")}</nav>
+     <div class="set-body">
+       ${pane("search",`
+         <div class="set-sec"><div class="set-h">Quick sites</div><div class="set-row"><span>Main page shortcuts add, edit or remove</span><button class="btn" id="sQs">✏️ Manage</button></div></div>
+         <div class="set-sec"><div class="set-h">Results per page</div><select class="ctl" id="pCnt"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></div>
+         <div class="set-sec"><div class="set-h">Region</div><select class="ctl" id="pRg"><option value="all">All regions</option><option value="lk">Sri Lanka</option><option value="in">India</option><option value="us">United States</option><option value="gb">United Kingdom</option><option value="ae">UAE</option></select></div>
+         <div class="set-sec"><div class="set-h">SafeSearch</div><select class="ctl" id="pSf"><option value="moderate">Moderate</option><option value="strict">Strict</option><option value="off">Off</option></select></div>
+         <div class="set-sec"><div class="set-row"><span>Open results in new tab</span><input type="checkbox" id="pNew"></div></div>
+         <div class="set-sec"><div class="set-h">AI Overview</div><div class="set-row"><span>${AIon?"On":"Off"}</span><button class="btn" id="sAi">${AIon?"Turn off":"Turn on"}</button></div></div>`)}
+       ${pane("appearance",`
+         <div class="set-sec"><div class="set-h">Language</div><select class="ctl" id="sLang" style="width:100%">${$("#ul").innerHTML}</select></div>
+         <div class="set-sec"><div class="set-h">Theme</div><div class="th-grid" id="thGrid">${swatches}</div>
+           <button class="btn" id="sStudio" style="margin-top:10px">Open Theme Studio</button></div>
+         <div class="set-sec"><div class="set-row"><span>Show weather &amp; currency on top bar</span><input type="checkbox" id="pInfo"></div></div>
+   <div class="set-sec"><div class="set-h">Font size</div><select class="ctl" id="pFs"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
+         <div class="set-sec"><div class="set-row"><span>Animations</span><input type="checkbox" id="pMo"></div></div>`)}
+       ${pane("account",`${typeof accountSection==="function"?accountSection():""}`)}
+       ${pane("privacy",`
+         <div class="set-sec"><div class="set-h">Safe Shield</div><div class="set-row"><span>${esc($("#shT")?.textContent||"Safe Shield")}</span><button class="btn" id="sShB">Open</button></div></div>
+         <div class="set-sec"><div class="set-row"><span>Save search history</span><input type="checkbox" id="pHist"></div></div>
+         <div class="set-sec"><div class="set-h">Saved &amp; history</div><div class="set-row"><button class="btn" data-act="saved">⭐ Saved</button><button class="btn" data-act="history">🕘 History</button></div></div>
+         <div class="set-sec"><div class="set-h">Backup</div><div class="set-row"><button class="btn" id="sExp">⬇️ Export</button><label class="btn sbtn-file">⬆️ Import<input type="file" id="sImp" accept="application/json" hidden></label><button class="btn" id="sRst">↺ Reset search settings</button></div></div>
+         <div class="set-sec"><div class="set-h">Clear data</div><div class="set-row"><button class="btn" id="sClrRec">Clear recent searches</button><button class="btn" id="sClrBm">Clear saved</button></div></div>
+         <div class="set-sec"><div class="set-h">App</div><button class="btn" id="sInst">Install / Create App</button></div>`)}
+       ${pane("setup",`
+         <div class="set-sec"><div class="set-row"><span>Google Search</span><span>${(typeof GOOGLE_CX_ID==="string"&&GOOGLE_CX_ID.trim())?"✅ Connected":"⚪ Not set"}</span></div>
+         <div class="set-row"><span>Web &amp; AI Worker</span><span>${(typeof AI_WORKER_URL==="string"&&AI_WORKER_URL.trim()&&!AI_WORKER_URL.includes("PASTE_"))?"✅ Connected":"⚪ Not set"}</span></div></div>`)}
+     </div>
+   </div>`,
+  ()=>{
+    if(typeof attachAccount==="function")attachAccount();
+    document.querySelectorAll("[data-pane-btn]").forEach(b=>b.onclick=()=>{SET_PANE=b.dataset.paneBtn;openSettings()});
+    document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{
+      $("#th").value=b.dataset.th;$("#th").dispatchEvent(new Event("change"));
+      document.querySelectorAll(".th-sw").forEach(x=>x.classList.toggle("on",x.dataset.th===b.dataset.th));
+    });
+    $("#sLang").value=$("#ul").value;
+    $("#sLang").onchange=e=>{$("#ul").value=e.target.value;$("#ul").dispatchEvent(new Event("change"))};
+    $("#sStudio").onclick=()=>{closeM();$("#thBtn").click()};
+    $("#sShB")&&($("#sShB").onclick=()=>{closeM();$("#shB").click()});
+    $("#sAi")&&($("#sAi").onclick=()=>{$("#aiT")?.click();openSettings()});
+    $("#sInst")&&($("#sInst").onclick=()=>{closeM();$("#inst").click()});
+    $("#pCnt").value=String(P.cnt);$("#pCnt").onchange=e=>setPref("cnt",+e.target.value);
+    $("#pRg").value=P.region;$("#pRg").onchange=e=>setPref("region",e.target.value);
+    $("#pSf").value=P.safe;$("#pSf").onchange=e=>setPref("safe",e.target.value);
+    $("#pNew").checked=!!P.newtab;$("#pNew").onchange=e=>setPref("newtab",e.target.checked);
+    $("#pHist").checked=!!P.hist;$("#pHist").onchange=e=>setPref("hist",e.target.checked);
+    $("#pFs").value=P.fs;$("#pFs").onchange=e=>setPref("fs",e.target.value);
+    $("#pInfo").checked=!!P.info;$("#pInfo").onchange=e=>setPref("info",e.target.checked);
+    $("#pMo").checked=!!P.motion;$("#pMo").onchange=e=>setPref("motion",e.target.checked);
+    $("#sQs").onclick=()=>{closeM();editSC()};
+    $("#sExp").onclick=exportSettings;
+    $("#sImp").onchange=e=>{if(e.target.files[0])importSettings(e.target.files[0]);e.target.value="";};
+    $("#sRst").onclick=resetSettings;
+    $("#sClrRec").onclick=()=>{RS.set("rs_recent",[]);renderRecent();$("#sClrRec").textContent="Cleared ✓"};
+    $("#sClrBm").onclick=()=>{RS.set("rs_bm",[]);document.querySelectorAll(".rc-bm").forEach(b=>b.textContent="☆");$("#sClrBm").textContent="Cleared ✓"};
+  });
+}
+
+document.getElementById("moreSites")?.addEventListener("click",()=>{const n=document.querySelector(".qlinks");if(!n)return;const open=n.classList.toggle("open");document.getElementById("moreSites").textContent=open?"Less sites ▴":"More sites ▾"});
+/* Backup: export, import and reset settings */
+function exportSettings(){
+  const data={v:1,prefs:RS.get("rs_prefs",{}),bookmarks:RS.get("rs_bm",[]),recent:RS.get("rs_recent",[])};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="research-settings.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function importSettings(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(d.v!==1) throw new Error("version");
+      RS.set("rs_prefs",(d.prefs&&typeof d.prefs==="object")?d.prefs:{});
+      if(Array.isArray(d.bookmarks)) RS.set("rs_bm",d.bookmarks.slice(0,200));
+      if(Array.isArray(d.recent)) RS.set("rs_recent",d.recent.slice(0,30));
+      applyPrefs();renderRecent();
+      alert("Settings import වුණා ✓");openSettings();
+    }catch(e){alert("File එක වලංගු නැහැ. RESearch හි export කළ JSON file එකක් තෝරන්න.");}
+  };
+  r.readAsText(file);
+}
+function resetSettings(){
+  if(!confirm("Search settings සියල්ල default වලට නැවත සකසන්නද? (Theme, bookmarks, history වෙනස් වෙන්නේ නැහැ)")) return;
+  RS.set("rs_prefs",{});applyPrefs();openSettings();
+}
+/* Google-style suggestions: recent searches open under the search box when it is clicked */
+(function(){
+  const box=document.createElement("div");box.id="sugBox";box.className="sug-box";box.hidden=true;
+  function items(term){const t=(term||"").trim().toLowerCase();return RS.get("rs_recent",[]).filter(x=>!t||x.q.toLowerCase().includes(t)).slice(0,8);}
+  function render(term){const list=items(term);
+    if(!list.length){box.hidden=true;return;}
+    box.innerHTML=list.map(x=>`<div class="sug-row" data-sq="${esc(x.q)}"><span class="sug-ic">🕘</span><span class="sug-t">${esc(x.q)}</span></div>`).join("");
+    box.hidden=false;}
+  function place(inp){const r=inp.getBoundingClientRect();box.style.left=r.left+"px";box.style.top=(r.bottom+6)+"px";box.style.width=r.width+"px";}
+  ["q","q2"].forEach(id=>{const inp=document.getElementById(id);if(!inp)return;
+    inp.addEventListener("focus",()=>{place(inp);render(inp.value);});
+    inp.addEventListener("input",()=>{place(inp);render(inp.value);});
+    inp.addEventListener("blur",()=>setTimeout(()=>{box.hidden=true;},150));
+    inp.addEventListener("keydown",e=>{if(e.key==="Escape")box.hidden=true;});
+  });
+  box.addEventListener("mousedown",e=>{const r=e.target.closest("[data-sq]");if(!r)return;e.preventDefault();
+    const v=r.dataset.sq;$("#q").value=v;const q2=document.getElementById("q2");if(q2)q2.value=v;box.hidden=true;doSearch(v);});
+  document.body.appendChild(box);
+})();
 /* ===== RESearch v4 shortcuts ===== */
 document.addEventListener("keydown",e=>{if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;const t=document.activeElement?.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;e.preventDefault();const r=$("#res");const f=r&&r.style.display!=="none"?$("#q2"):$("#q");f?.focus();});
 function goHome(){$("#res").style.display="none";$("#home").style.display="flex";$("#feed").style.display="";$("#q").value="";syncClearBtns();navPush({view:"home",q:"",tab:"all"});}
@@ -1407,7 +1585,7 @@ async function renderVideos(q){
 
   b.innerHTML=html;
   b.querySelectorAll("[data-vidx]").forEach(el=>{
-    el.onclick=e=>{e.preventDefault();const v=LAST_VIDS[+el.dataset.vidx];if(v)playVidObj(v);};
+    el.onclick=e=>{e.preventDefault();const v=LAST_VIDS[+el.dataset.vidx];if(v)openVidOut(v);};
   });
 }
 
@@ -1428,7 +1606,7 @@ async function renderShorts(q){
     return`<div class="short-card" data-vidx="${idx}"><img loading="lazy" class="short-img" src="${esc(v.thumb||fb)}" alt="${esc(v.title)}" onerror="this.onerror=null;this.src='${fb}'"><div class="short-overlay"><div class="short-title">${esc(v.title)}</div><div class="short-meta"><span>▶ ${esc(v.channel)}</span><span>·</span><span>${esc(v.duration||"Short")}</span></div></div></div>`;
   }).join("")}</div>`;
   b.querySelectorAll("[data-vidx]").forEach(el=>{
-    el.onclick=()=>{const v=LAST_VIDS[+el.dataset.vidx];if(v)playVidObj(v);};
+    el.onclick=()=>{const v=LAST_VIDS[+el.dataset.vidx];if(v)openVidOut(v);};
   });
 }
 
@@ -1537,7 +1715,7 @@ async function render(){
 }
 
 function trustOf(u){try{const x=new URL(u);if(x.protocol!=="https:")return["check","🟡 Check"];if(/\.(apk|exe|bat|msi|scr)$/i.test(x.pathname))return["risk","🔴 Risky"];if(/(wikipedia|wikimedia|gov\.lk|stackoverflow|openlibrary|github)\.(org|lk|com)$/i.test(x.hostname))return["safe","🟢 Safe"];return["check","🟡 Check"]}catch(e){return["risk","🔴 Risky"]}}
-function rcard(title,url,snip,site){const[c,l]=trustOf(url);let host=site;try{host=site||new URL(url).hostname.replace(/^www\./,"")}catch(e){}return `<article class="rc"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span><span class="tb tb-${c}" title="Safe Shield">${l}</span><button class="rc-bm" data-u="${esc(url)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(url)?"★":"☆"}</button></div><a class="rc-t" target="_blank" rel="noopener" href="${esc(url)}">${esc(title)}</a><p class="rc-s">${snip}</p></article>`}
+function rcard(title,url,snip,site){const[c,l]=trustOf(url);let host=site;try{host=site||new URL(url).hostname.replace(/^www\./,"")}catch(e){}return `<article class="rc"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span><span class="tb tb-${c}" title="Safe Shield">${l}</span><button class="rc-bm" data-u="${esc(url)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(url)?"★":"☆"}</button></div><a class="rc-t" ${PF().newtab?'target="_blank" rel="noopener"':''} href="${esc(url)}">${esc(title)}</a><p class="rc-s">${snip}</p></article>`}
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}}
 function aiCard(q){
   const el=document.createElement("div");el.className="card aio";
@@ -1573,8 +1751,8 @@ async function webRes(w,q){
   w.innerHTML=`<div class="card"><h3>Web</h3><div class="mu">Also search on: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a></div></div>`;
   const webBox=document.createElement("div");w.appendChild(webBox);
   if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
-    gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}`).then(d=>{
-      if(k!==Q)return;const rs=(d.results||[]).slice(0,10);
+    gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}&country=${encodeURIComponent(PF().region)}&safe=${encodeURIComponent(PF().safe)}`).then(d=>{
+      if(k!==Q)return;const rs=(d.results||[]).slice(0,PF().cnt);
       if(rs.length)webBox.innerHTML=rs.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),null)).join("");
     }).catch(()=>{});
   }
@@ -1587,7 +1765,7 @@ async function webRes(w,q){
   const noHits=rs.every(r=>!r.h.length);const sg=noHits?rs.map(r=>r.sg).find(Boolean):null;
   if(sg)w.insertAdjacentHTML("beforeend",`<div class="card">Did you mean: <a href="#" data-q="${esc(sg)}"><b>${esc(sg)}</b></a>?</div>`);
   const seen=new Set(),out=[];for(let n=0;n<6;n++)rs.forEach(r=>{const h=r.h[n];if(h&&!seen.has(h.title.toLowerCase())){seen.add(h.title.toLowerCase());out.push([r.lg,h])}});
-  w.insertAdjacentHTML("beforeend",out.slice(0,10).map(([lg,h])=>rcard(h.title,`https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}`,h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")+"…",`${lg}.wikipedia.org`)).join("")||`<div class="card mu">No instant web cards found. Try the Google link above.</div>`);
+  w.insertAdjacentHTML("beforeend",out.slice(0,PF().cnt).map(([lg,h])=>rcard(h.title,`https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}`,h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")+"…",`${lg}.wikipedia.org`)).join("")||`<div class="card mu">No instant web cards found. Try the Google link above.</div>`);
   {const rb=document.createElement("div");rb.className="related";w.appendChild(rb);
    gj(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=8&namespace=0&format=json&origin=*`).then(d=>{
      if(k!==Q)return;const t=(d[1]||[]).filter(x=>x.toLowerCase()!==q.toLowerCase()).slice(0,8);
@@ -1684,5 +1862,225 @@ document.querySelector("footer").onclick=e=>{const b=e.target.closest("button");
   else if(qP){$("#q").value=qP;doSearch(qP,tabP||"all");}
   else if(tabP==="ai"){$("#q").focus();}
 })();
+
+</script>
+<script>
+/* ===== RESearch accounts (Supabase + Google login) =====
+   Fill these two values from your Supabase project (Settings -> API).
+   Use the anon public key only. Never put the service_role key here. */
+const SUPA_URL = "https://YOUR-PROJECT-REF.supabase.co";
+const SUPA_KEY = "YOUR-ANON-PUBLIC-KEY";
+const SYNC_KEYS = ["rs_bm", "rs_recent", "rs_prefs"];
+/* Google Sign-In (Gmail) without a backend. Create a "Web application" OAuth Client ID in
+   Google Cloud and add your site URL under "Authorized JavaScript origins". */
+const GOOGLE_CLIENT_ID = "YOUR-CLIENT-ID.apps.googleusercontent.com";
+const GIS_SRC = "https://accounts.google.com/gsi/client";
+const USER_KEY = "rs_user";
+
+let sb = null, me = null, syncTimer = null;
+
+function gisConfigured() { return !!GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes("YOUR-CLIENT-ID"); }
+function decodeJwt(token) {
+  const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(decodeURIComponent(atob(p).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")));
+}
+function setLocalUser(u) {
+  me = u;
+  if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+  else localStorage.removeItem(USER_KEY);
+}
+function loadGis(cb) {
+  if (window.google?.accounts?.id) return cb();
+  const s = document.createElement("script");
+  s.src = GIS_SRC; s.async = true; s.onload = cb;
+  s.onerror = () => alert("Google login script load කරන්න බැරි වුණා. Internet connection එක බලන්න.");
+  document.head.appendChild(s);
+}
+function onGisCredential(resp) {
+  try {
+    const p = decodeJwt(resp.credential);
+    setLocalUser({ id: p.sub, email: p.email, user_metadata: { full_name: p.name, avatar_url: p.picture } });
+    if (typeof closeM === "function") closeM();
+    refreshAccountUI();
+  } catch (e) { alert("Login එක complete වුණේ නැහැ: " + e.message); }
+}
+function loginGis() {
+  if (!gisConfigured()) return alert("Google Client ID දාලා නැහැ. login.js හි GOOGLE_CLIENT_ID දාන්න.");
+  openM("👤 Login", `<p class="mu">Gmail account එකෙන් login වෙන්න:</p><div id="gisBtn" style="display:flex;justify-content:center;margin-top:12px"></div>`);
+  loadGis(() => {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGisCredential });
+    google.accounts.id.renderButton(document.getElementById("gisBtn"), { theme: "outline", size: "large", text: "continue_with", width: 260 });
+  });
+}
+
+function sbClient() {
+  if (sb) return sb;
+  if (!window.supabase || SUPA_URL.includes("YOUR-PROJECT-REF")) return null;
+  sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  return sb;
+}
+
+async function initAuth() {
+  const c = sbClient();
+  if (!c) {
+    try { me = JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch (e) { me = null; }
+    refreshAccountUI();
+    return;
+  }
+  const { data } = await c.auth.getSession();
+  me = data.session?.user || null;
+  c.auth.onAuthStateChange((_event, session) => {
+    me = session?.user || null;
+    if (me) pullAndMerge();
+    refreshAccountUI();
+  });
+  if (me) pullAndMerge();
+  refreshAccountUI();
+}
+
+async function loginGoogle() {
+  const c = sbClient();
+  if (!c) return loginGis();
+  const { error } = await c.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } }
+  });
+  if (error) alert("Login error: " + error.message);
+}
+
+async function logout() {
+  await sbClient()?.auth.signOut();
+  setLocalUser(null);
+  refreshAccountUI();
+}
+
+function mergeBy(local, remote, key) {
+  const m = new Map();
+  [...remote, ...local].forEach(x => m.set(x[key], x));
+  return [...m.values()];
+}
+
+async function pullAndMerge() {
+  const c = sbClient();
+  if (!c || !me) return;
+  const { data, error } = await c.from("user_data").select("key,value").eq("user_id", me.id);
+  if (error) { console.warn("Sync pull failed", error); return; }
+  const remote = Object.fromEntries((data || []).map(r => [r.key, r.value]));
+
+  const lb = JSON.parse(localStorage.getItem("rs_bm") || "[]");
+  localStorage.setItem("rs_bm", JSON.stringify(mergeBy(lb, remote.rs_bm || [], "u").slice(0, 200)));
+
+  const lr = JSON.parse(localStorage.getItem("rs_recent") || "[]");
+  const merged = mergeBy(lr, remote.rs_recent || [], "q").sort((a, b) => b.t - a.t).slice(0, 30);
+  localStorage.setItem("rs_recent", JSON.stringify(merged));
+
+  if (remote.rs_prefs) {
+    const lp = JSON.parse(localStorage.getItem("rs_prefs") || "{}");
+    localStorage.setItem("rs_prefs", JSON.stringify({ ...lp, ...remote.rs_prefs }));
+  }
+  await pushAll();
+  if (typeof renderRecent === "function") renderRecent();
+  if (typeof applyPrefs === "function") applyPrefs();
+}
+
+async function pushAll() {
+  const c = sbClient();
+  if (!c || !me) return;
+  const rows = SYNC_KEYS.map(k => ({
+    user_id: me.id,
+    key: k,
+    value: JSON.parse(localStorage.getItem(k) || "null"),
+    updated_at: new Date().toISOString()
+  }));
+  const { error } = await c.from("user_data").upsert(rows, { onConflict: "user_id,key" });
+  if (error) console.warn("Sync push failed", error);
+}
+
+/* Called by RS.set() whenever a synced key changes */
+function scheduleSync(k) {
+  if (!me || !SYNC_KEYS.includes(k)) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushAll, 800);
+}
+
+/* Settings → Account section */
+function accountSection() {
+  const configured = !!sbClient() || gisConfigured();
+  let body;
+  if (!configured) body = `<p class="mu">Login config තවම දාලා නැහැ (login.js).</p>`;
+  else if (me) body = `<div class="set-row"><span>${esc(me.email || "Signed in")}</span><button class="btn" id="aOut">Log out</button></div>
+     <button class="btn" id="aSync" style="margin-top:8px">Sync now</button>`;
+  else body = `<button class="btn pri" id="aGoogle">🔵 Continue with Google</button>`;
+  return `<div class="set-sec"><div class="set-h">👤 Account</div>${body}</div>`;
+}
+
+function attachAccount() {
+  const g = document.getElementById("aGoogle"), o = document.getElementById("aOut"), s = document.getElementById("aSync");
+  if (g) g.onclick = loginGoogle;
+  if (o) o.onclick = logout;
+  if (s) s.onclick = async () => { await pullAndMerge(); alert("Sync කරා ✓"); };
+}
+
+function refreshAccountUI() {
+  const b = document.getElementById("authB");
+  if (b) {
+    if (me) {
+      const who = (me.user_metadata?.full_name || me.email || "Account").split(" ")[0];
+      b.textContent = "👤 " + who;
+      b.title = me.email || "Signed in";
+    } else {
+      b.textContent = "👤 Login";
+      b.title = "Login with Google";
+    }
+  }
+  const t = document.getElementById("mt");
+  if (t && t.textContent.includes("Settings") && typeof openSettings === "function") openSettings();
+}
+
+/* Top-bar login button: Google login when signed out, Settings → Account when signed in */
+/* Profile card: opens under the top-bar button when signed in */
+function profileHTML() {
+  const md = me.user_metadata || {};
+  const name = md.full_name || md.name || "Google account";
+  const av = md.avatar_url || md.picture;
+  const pic = av ? `<img src="${esc(av)}" alt="" referrerpolicy="no-referrer">` : `<span class="pf-init">${esc((name || "?")[0].toUpperCase())}</span>`;
+  return `<div class="pf-top">${pic}<div class="pf-who"><b>${esc(name)}</b><span>${esc(me.email || "")}</span></div></div>
+    <button class="pf-btn" id="pfSync">↻ Sync now</button>
+    <button class="pf-btn" id="pfSet">⚙️ Settings</button>
+    <button class="pf-btn pf-out" id="pfOut">Log out</button>`;
+}
+function toggleProfile(force) {
+  let card = document.getElementById("profile");
+  if (!me) return;
+  const open = force !== undefined ? force : !card;
+  if (!open) { card?.remove(); return; }
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "profile";
+    card.className = "profile";
+    document.body.appendChild(card);
+  }
+  card.innerHTML = profileHTML();
+  const b = document.getElementById("authB").getBoundingClientRect();
+  card.style.top = (b.bottom + 8) + "px";
+  card.style.right = Math.max(8, window.innerWidth - b.right) + "px";
+  document.getElementById("pfSync").onclick = async () => { await pullAndMerge(); alert("Sync කරා ✓"); };
+  document.getElementById("pfSet").onclick = () => { toggleProfile(false); if (typeof openSettings === "function") openSettings(); };
+  document.getElementById("pfOut").onclick = () => { toggleProfile(false); logout(); };
+}
+document.getElementById("authB")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (me) toggleProfile();
+  else loginGoogle();
+});
+document.addEventListener("click", (e) => {
+  const card = document.getElementById("profile");
+  if (card && !card.contains(e.target) && e.target.id !== "authB") toggleProfile(false);
+});
+
+initAuth();
+
 </script>
 </body></html>

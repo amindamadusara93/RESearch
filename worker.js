@@ -38,6 +38,8 @@ export default {
       let query = "";
       let targetLang = "auto";
       let type = "ai";
+      let country = "all";
+      let safe = "moderate";
 
       if (request.method === "POST") {
         const body = await request.json().catch(() => ({}));
@@ -49,6 +51,10 @@ export default {
         query = url.searchParams.get("q") || "";
         targetLang = url.searchParams.get("lang") || "auto";
         type = url.searchParams.get("type") || "ai";
+        const rawC = (url.searchParams.get("country") || "all").toLowerCase();
+        country = /^[a-z]{2}$/.test(rawC) ? rawC : "all";
+        const rawS = (url.searchParams.get("safe") || "moderate").toLowerCase();
+        safe = ["off", "moderate", "strict"].includes(rawS) ? rawS : "moderate";
       }
 
       if (!query || typeof query !== "string") {
@@ -93,7 +99,7 @@ export default {
         if (env.BRAVE_API_KEY) {
           try {
             const br = await fetch(
-              `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&safesearch=moderate`,
+              `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=10&safesearch=${safe}&country=${country}`,
               { headers: { "Accept": "application/json", "X-Subscription-Token": env.BRAVE_API_KEY } }
             );
             if (br.ok) {
