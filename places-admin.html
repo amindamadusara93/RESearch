@@ -1,0 +1,46 @@
+<!doctype html><html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RESearch — Places editor</title>
+<style>body{font-family:system-ui,sans-serif;margin:16px;max-width:980px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #ddd;padding:6px;vertical-align:top}input,select,textarea{width:100%;box-sizing:border-box;padding:6px;font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}button{padding:8px 12px;font-size:14px;cursor:pointer}.note{font-size:13px;color:#555}</style></head>
+<body>
+<h2>📍 Places editor</h2>
+<p class="note">Edit the list below, then press <b>Download places.json</b>. Replace the <code>places.json</code> file on the site with the downloaded file, then redeploy. No code change is needed.</p>
+<div class="row"><button id="load">Load current places.json</button><button id="dl">⬇️ Download places.json</button><span id="msg" class="note"></span></div>
+<h3>Add new place</h3>
+<div class="row">
+  <select id="ntype"><option value="hotel">Hotel</option><option value="restaurant">Restaurant</option></select>
+  <input id="ncity" placeholder="City (e.g. Kandy)" style="max-width:200px">
+  <input id="nname" placeholder="Name" style="max-width:260px">
+  <input id="nnote" placeholder="Short note (English)" style="max-width:340px">
+  <input id="nsi" placeholder="සිංහල විස්තරය" style="max-width:260px">
+  <input id="nta" placeholder="தமிழ் விவரம்" style="max-width:260px">
+  <button id="add">+ Add</button>
+</div>
+<h3>Places</h3>
+<table><thead><tr><th>Type</th><th>City</th><th>Name</th><th>Note (EN)</th><th>සිංහල</th><th>தமிழ்</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+let data={version:1,hotel:[],restaurant:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const rows=[];
+  ["hotel","restaurant"].forEach(t=>data[t].forEach((p,i)=>rows.push(`<tr><td>${t}</td><td><input value="${esc(p.city)}" data-t="${t}" data-i="${i}" data-f="city"></td><td><input value="${esc(p.name)}" data-t="${t}" data-i="${i}" data-f="name"></td><td><input value="${esc(p.note)}" data-t="${t}" data-i="${i}" data-f="note"></td><td><input value="${esc(p.si)}" data-t="${t}" data-i="${i}" data-f="si"></td><td><input value="${esc(p.ta)}" data-t="${t}" data-i="${i}" data-f="ta"></td><td><button data-del="${t}|${i}">🗑</button></td></tr>`)));
+  $("rows").innerHTML=rows.join("");
+}
+$("rows").addEventListener("input",e=>{const el=e.target;if(!el.dataset.t)return;data[el.dataset.t][+el.dataset.i][el.dataset.f]=el.value;});
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const [t,i]=b.dataset.del.split("|");if(!confirm("මකන්නද?"))return;data[t].splice(+i,1);render();});
+$("add").addEventListener("click",()=>{
+  const city=$("ncity").value.trim(),name=$("nname").value.trim();
+  if(!city||!name){$("msg").textContent="City සහ Name දාන්න.";return;}
+  data[$("ntype").value].push({city,name,note:$("nnote").value.trim(),si:$("nsi").value.trim(),ta:$("nta").value.trim()});
+  ["ncity","nname","nnote","nsi","nta"].forEach(id=>$(id).value="");
+  render();$("msg").textContent="Added. Download places.json to save.";
+});
+$("load").addEventListener("click",async()=>{
+  try{const r=await fetch("places.json",{cache:"no-cache"});if(!r.ok)throw new Error(r.status);data=await r.json();render();$("msg").textContent="Loaded.";}
+  catch(e){$("msg").textContent="Load වුණේ නැහැ: "+e.message;}
+});
+$("dl").addEventListener("click",()=>{
+  data.updated=new Date().toISOString().slice(0,10);
+  const a=document.createElement("a");a.href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2));a.download="places.json";document.body.appendChild(a);a.click();a.remove();
+});
+$("load").click();
+</script></body></html>

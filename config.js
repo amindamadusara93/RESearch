@@ -1,0 +1,39 @@
+/* ===== RESearch settings: fill in the values below, then save and redeploy.
+   Only the first column of values is secret-free: all of these are PUBLIC values.
+   Never put API secrets (Brave, Google API key, Gemini, Safe Browsing) here: use Cloudflare Secrets. ===== */
+window.RS_CONFIG = {
+  workerUrl:       "PASTE_WORKER_URL_HERE",                        // https://xxxx.workers.dev
+  googleCxId:      "74cfd5fe20a2245ec",                            // Programmable Search cx
+  wishlistCsvUrl: "",   // Google Sheet → File → Share → Publish to web → CSV link (leave empty to show setup help)
+  googleClientId:  "YOUR-CLIENT-ID.apps.googleusercontent.com",    // Gmail login (Web application)
+  supabaseUrl:     "https://YOUR-PROJECT-REF.supabase.co",         // optional: sync
+  supabaseAnonKey: "YOUR-ANON-PUBLIC-KEY",                         // optional: sync (anon key only)
+  supportEmail:    "support@research.lk",                          // feedback / report links
+  // Affiliate: paste your program's search URL with {q} where the product word goes (empty = plain Daraz search)
+  affiliate:       { darazBase: "" },
+  // Ads: your AdSense publisher id (ca-pub-...). Empty = no ads shown.
+  adsenseClient:   "",
+  // Posts (monthly subscription). postsApi = your Worker route for posts (empty = posts not connected yet)
+  postsApi:        "",
+  subscriptionLKR: 800,
+  // Manual payment until a payment gateway is connected. Fill these in with your own details.
+  payment: {
+    bankName:   "",              // e.g. "Bank of Ceylon"
+    accountName:"",              // account holder name
+    accountNo:  "",              // account number
+    ezcash:     "",              // optional mobile wallet number
+    note:       "Reference: put your Gmail address in the transfer note"
+  },
+  maxUploadMB:     50,
+  // Moderation (strict). Enforced on the server once postsApi is connected; the app also checks text before sending.
+  moderation: {
+    hideAfterReports: 2,        // a post is hidden for everyone after this many reports
+    reviewFirstPosts: 3,        // a new account's first posts wait for admin approval
+    blockedWords: ["rape", "murder", "ahmadinejad", "mamdani", "ghazni"]   // suggestions AND posts containing these are hidden/blocked (lowercase)            // add banned words/phrases here (lowercase)
+  }
+};
+
+
+/* Owner-only diagnostics: add ?debug=1 to the page address to see setup details and console logs. */
+window.RS_DEBUG = /[?&]debug=1/.test(location.search);
+window.rsLog = function(){ if (window.RS_DEBUG) console.warn.apply(console, arguments); };

@@ -1,4 +1,28 @@
+# RESearch robots.txt
+# Search engines are allowed to crawl public pages.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+Disallow: /places-admin.html
+Disallow: /*?q=
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin.html
+Disallow: /places-admin.html
+Disallow: /*?q=
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /admin.html
+Disallow: /places-admin.html
+Disallow: /*?q=
+
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /places-admin.html
+Disallow: /*?q=
 
 Sitemap: https://research.lk/sitemap.xml

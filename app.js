@@ -1,6 +1,6 @@
 /* ============ CONFIG ============ */
-const AI_WORKER_URL = "PASTE_WORKER_URL_HERE"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
-const GOOGLE_CX_ID = "74cfd5fe20a2245ec";                       // Optional: Google Programmable Search ID (max 50 sites)
+const AI_WORKER_URL = ((window.RS_CONFIG||{}).workerUrl)||"PASTE_WORKER_URL_HERE"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
+const GOOGLE_CX_ID = ((window.RS_CONFIG||{}).googleCxId)||"74cfd5fe20a2245ec";                       // Optional: Google Programmable Search ID (max 50 sites)
 const GOOGLE_SHEET_ID = "";                   // Google Sheet ID (from its URL). Share it: "Anyone with the link → Viewer". Tabs: Market, Gov, News, Notice
 const YOUTUBE_API_KEY = "";                   // Optional: Google Cloud YouTube Data API v3 key for in-page YouTube results
 const GA_MEASUREMENT_ID = "";                 // Optional: Google Analytics 4 ID (e.g. G-XXXXXXXXXX)
@@ -12,6 +12,31 @@ const MARKET = { gold22:"—", gold24:"—", petrol92:"Rs 399 / L", petrol95:"Rs
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const LANGS=[["auto","Auto"],["si","සිංහල","si-LK"],["ta","தமிழ்","ta-IN"],["en","English","en-US"],["ko","한국어","ko-KR"],["hi","हिन्दी","hi-IN"],["ar","العربية","ar-SA"],["ja","日本語","ja-JP"],["fr","Français","fr-FR"],["de","Deutsch","de-DE"],["es","Español","es-ES"],["zh","中文","zh-CN"]];
+/* UI text in each language. Missing keys fall back to English. */
+const I18N={
+ en:{login_err:"Login error",login_na:"Login is not available right now. Please try again later.",login_fail:"Login could not be completed",l_newtab:"Open results in new tab",l_hist:"Save search history",l_weather:"Show weather & currency on top bar",l_anim:"Animations",l_compact:"Compact results (less spacing)",l_shieldshow:"Show safety badges on results",l_shieldopen:"Open the Safe Shield panel",l_resetsearch:"Reset search settings",l_clrrec:"Clear recent searches",l_clrbm:"Clear saved",l_export:"Export",l_import:"Import",l_install:"Install / Create App",l_privacy:"Privacy policy & terms",l_read:"Read",l_region_all:"All regions",l_mod:"Moderate",l_strict:"Strict",l_off:"Off",l_small:"Small",l_medium:"Medium",l_large:"Large",set_results:"Results per page",set_region:"Region",set_safe:"SafeSearch",set_newtab:"Open results in new tab",set_quick:"Quick sites",set_theme:"Theme",set_lang:"Language",set_font:"Font size",set_anim:"Animations",set_backup:"Backup",set_layout:"Layout",set_diag:"Diagnostics",set_maint:"Maintenance",set_reset:"Reset",set_shield:"Safe Shield 🛡️",set_blocked:"Blocked sites 🚫",posts:"Posts",post_new:"+ Post",post_ph:"What's on your mind? (max 500 characters)",post_attach:"Attach image or video",post_btn:"Post",post_price:"Posting needs a monthly plan: Rs {p}",post_empty:"No posts yet.",post_not_conn:"Posting is not available right now.",post_login:"Log in with Google to post.",post_locked:"Posting needs a monthly plan. Subscribe",subscribe:"Subscribe",post_report:"⚠️ Report",post_pinned:"📌 Pinned",shorts:"Shorts",shorts_ph:"Search shorts (e.g. cricket)",find:"Find",tt_ph:"Paste a TikTok link",add:"Add",shorts_setup:"Shorts are not available right now.",discover:"Discover",live:"Auto-Updating Live",no_shorts:"No shorts found. Try another search.",loading:"Loading…",ph:"Search the world in any language",s:"RESearch",l:"I'm Feeling Lucky",ai:"AI Deep Search",disc:"↓ Discover News & Live Market",nav_home:"Home",nav_search:"Search",nav_discover:"Discover",nav_saved:"Travel",nav_settings:"Settings",popular:"Popular sites",privacy:"Privacy",terms:"Terms",feedback:"Feedback",settings:"Settings",login:"Login",recent:"Recent searches",updated:"Updated",refresh:"Refresh",welcome_title:"Welcome to RESearch 👋",welcome_body:"Search the web, images, videos, news and papers in one place. Change language, theme and privacy in Settings ⚙️.",welcome_ok:"Got it",about:"About",results:"results",set_search:"Search",set_appearance:"Appearance",set_account:"Account",set_privacy:"Privacy & data",set_setup:"Setup",set_advanced:"Advanced",no:"No instant answer found. Try the web links below.",clear:"Clear"},
+ si:{login_err:"ලොගින් දෝෂයක්",login_na:"ලොගින් තවම සකස් කර නැහැ. සැකසුම් → Setup බලන්න.",login_fail:"ලොගින් සම්පූර්ණ කළ නොහැක",l_newtab:"ප්‍රතිඵල නව tab එකක විවෘත කරන්න",l_hist:"සෙවීම් ඉතිහාසය සුරකින්න",l_weather:"කාලගුණය සහ මුදල් top bar එකේ පෙන්වන්න",l_anim:"සජීවිකරණ",l_compact:"සංක්ෂිප්ත ප්‍රතිඵල (අඩු ඉඩ)",l_shieldshow:"ප්‍රතිඵල වල ආරක්ෂණ ලකුණු පෙන්වන්න",l_shieldopen:"Safe Shield panel එක විවෘත කරන්න",l_resetsearch:"සෙවීම් සැකසුම් යළි සකසන්න",l_clrrec:"මෑත සෙවීම් මකන්න",l_clrbm:"සුරැකි දේවල් මකන්න",l_export:"අපනයනය",l_import:"ආයාත",l_install:"App එක install කරන්න",l_privacy:"පෞද්ගලිකත්ව ප්‍රතිපත්තිය සහ නියමයන්",l_read:"කියවන්න",l_region_all:"සියලු ප්‍රදේශ",l_mod:"මධ්‍යස්ථ",l_strict:"දැඩි",l_off:"ක්‍රියාවිරහිත",l_small:"කුඩා",l_medium:"මධ්‍යම",l_large:"විශාල",set_results:"එක් පිටුවකට ප්‍රතිඵල",set_region:"ප්‍රදේශය",set_safe:"SafeSearch",set_newtab:"ප්‍රතිඵල නව tab එකක විවෘත කරන්න",set_quick:"ඉක්මන් අඩවි",set_theme:"Theme",set_lang:"භාෂාව",set_font:"අකුරු ප්‍රමාණය",set_anim:"සජීවිකරණ",set_backup:"උපස්ථය",set_layout:"පිරිසැලසුම",set_diag:"රෝග විනිශ්චය",set_maint:"නඩත්තුව",set_reset:"යළි සකසන්න",set_shield:"Safe Shield 🛡️",set_blocked:"අවහිර කළ අඩවි 🚫",posts:"පෝස්ට්",post_new:"+ පෝස්ට්",post_ph:"මොකද හිතෙන්නේ? (උපරිම අකුරු 500)",post_attach:"රූපයක් හෝ වීඩියෝවක් එක් කරන්න",post_btn:"පළ කරන්න",post_price:"පළ කිරීමට මාසික දායකත්වය ඇවැසියි: Rs {p}",post_empty:"තවම පෝස්ට් නැත.",post_not_conn:"දැන් පෝස්ට් කිරීම ලබාගත නොහැකියි.",post_login:"පෝස්ට් කිරීමට Google වලින් login වෙන්න.",post_locked:"පෝස්ට් කිරීමට මාසික දායකත්වය ඇවැසියි.",subscribe:"දායක වන්න",post_report:"⚠️ වාර්තා කරන්න",post_pinned:"📌 පින් කළා",shorts:"කෙටි වීඩියෝ",shorts_ph:"කෙටි වීඩියෝ සොයන්න (උදා: cricket)",find:"සොයන්න",tt_ph:"TikTok link එක paste කරන්න",add:"එකතු කරන්න",shorts_setup:"කෙටි වීඩියෝ සඳහා worker සහ YouTube key සකස් කරන්න (සැකසුම් → Setup).",discover:"සොයාගන්න",live:"ස්වයංක්‍රීයව යාවත්කාලීනයි",no_shorts:"කෙටි වීඩියෝ හමු වුණේ නැහැ. වෙනත් වචනයකින් උත්සාහ කරන්න.",loading:"ලෝඩ් වෙමින්…",ph:"ඕනෑම භාෂාවකින් ලෝකය සොයන්න",s:"RESearch",l:"වාසනාවන්ත සෙවුම",ai:"AI ගැඹුරු සෙවුම",disc:"↓ පුවත් සහ වෙළඳපොළ බලන්න",nav_home:"මුල්",nav_search:"සොයන්න",nav_discover:"සොයාගන්න",nav_saved:"Travel",nav_settings:"සැකසුම්",popular:"ජනප්‍රිය අඩවි",privacy:"පෞද්ගලිකත්වය",terms:"නියමයන්",feedback:"ප්‍රතිපෝෂණ",settings:"සැකසුම්",login:"ලොගින්",recent:"මෑත සෙවීම්",updated:"යාවත්කාලීනයි",refresh:"නැවත ලෝඩ් කරන්න",welcome_title:"RESearch වෙත සාදරයෙන් පිළිගනිමු 👋",welcome_body:"වෙබ්, රූප, වීඩියෝ, පුවත් සහ පර්යේෂණ එකම තැනකින් සොයන්න. භාෂාව, theme සහ privacy ⚙️ සැකසුම් වලින් වෙනස් කරන්න.",welcome_ok:"තේරුණා",about:"ආසන්න",results:"ප්‍රතිඵල",set_search:"සෙවීම",set_appearance:"පෙනුම",set_account:"ගිණුම",set_privacy:"පෞද්ගලිකත්වය සහ දත්ත",set_setup:"සකස් කිරීම",set_advanced:"උසස්",no:"ක්ෂණික පිළිතුරක් නැත. පහත web links උත්සාහ කරන්න.",clear:"මකන්න"},
+ ta:{login_err:"உள்நுழைவு பிழை",login_na:"உள்நுழைவு இன்னும் அமைக்கப்படவில்லை. அமைப்புகள் → Setup ஐ பார்க்கவும்.",login_fail:"உள்நுழைவை முடிக்க முடியவில்லை",l_newtab:"முடிவுகளை புதிய tab-ல் திற",l_hist:"தேடல் வரலாற்றை சேமி",l_weather:"வானிலை மற்றும் நாணயம் மேல் பட்டியில் காட்டு",l_anim:"அனிமேஷன்கள்",l_compact:"சுருக்கமான முடிவுகள் (குறைந்த இடைவெளி)",l_shieldshow:"முடிவுகளில் பாதுகாப்பு குறிகள் காட்டு",l_shieldopen:"Safe Shield பலகையை திற",l_resetsearch:"தேடல் அமைப்புகளை மீட்டமை",l_clrrec:"சமீபத்திய தேடல்களை அழி",l_clrbm:"சேமித்தவற்றை அழி",l_export:"ஏற்றுமதி",l_import:"இறக்குமதி",l_install:"App ஐ நிறுவு",l_privacy:"தனியுரிமைக் கொள்கை மற்றும் விதிகள்",l_read:"படி",l_region_all:"அனைத்துப் பகுதிகள்",l_mod:"மிதமான",l_strict:"கடுமையான",l_off:"முடக்கு",l_small:"சிறியது",l_medium:"நடுத்தரம்",l_large:"பெரியது",set_results:"ஒரு பக்கத்துக்கு முடிவுகள்",set_region:"பகுதி",set_safe:"SafeSearch",set_newtab:"புதிய tab-ல் திற",set_quick:"விரைவு தளங்கள்",set_theme:"Theme",set_lang:"மொழி",set_font:"எழுத்து அளவு",set_anim:"அனிமேஷன்கள்",set_backup:"காப்பு",set_layout:"அமைப்பு",set_diag:"கண்டறிதல்",set_maint:"பராமரிப்பு",set_reset:"மீட்டமை",set_shield:"Safe Shield 🛡️",set_blocked:"தடுக்கப்பட்ட தளங்கள் 🚫",posts:"பதிவுகள்",post_new:"+ பதிவு",post_ph:"உங்கள் மனதில் என்ன? (அதிகபட்சம் 500 எழுத்துகள்)",post_attach:"படம் அல்லது வீடியோ இணைக்கவும்",post_btn:"பதிவிடு",post_price:"பதிவிட மாதாந்திர திட்டம் தேவை: Rs {p}",post_empty:"இன்னும் பதிவுகள் இல்லை.",post_not_conn:"இப்போது பதிவிட முடியாது.",post_login:"பதிவிட Google மூலம் உள்நுழையவும்.",post_locked:"பதிவிட மாதாந்திர திட்டம் தேவை.",subscribe:"சந்தா செலுத்து",post_report:"⚠️ புகாரளி",post_pinned:"📌 பின் செய்யப்பட்டது",shorts:"குறும் வீடியோக்கள்",shorts_ph:"குறும் வீடியோக்களைத் தேடுங்கள் (எ.கா. cricket)",find:"தேடு",tt_ph:"TikTok இணைப்பை ஒட்டவும்",add:"சேர்",shorts_setup:"குறும் வீடியோக்களுக்கு worker மற்றும் YouTube key தேவை (அமைப்புகள் → Setup).",discover:"கண்டறி",live:"தானாக புதுப்பிக்கப்படுகிறது",no_shorts:"குறும் வீடியோக்கள் இல்லை. வேறு சொல்லில் தேடுங்கள்.",loading:"ஏற்றுகிறது…",ph:"உலகை எந்த மொழியிலும் தேடுங்கள்",s:"RESearch",l:"அதிர்ஷ்ட தேடல்",ai:"AI ஆழ்ந்த தேடல்",disc:"↓ செய்திகள் மற்றும் சந்தை",nav_home:"முகப்பு",nav_search:"தேடல்",nav_discover:"கண்டறி",nav_saved:"Travel",nav_settings:"அமைப்புகள்",popular:"பிரபல தளங்கள்",privacy:"தனியுரிமை",terms:"விதிமுறைகள்",feedback:"கருத்து",settings:"அமைப்புகள்",login:"உள்நுழை",recent:"சமீபத்திய தேடல்கள்",updated:"புதுப்பிக்கப்பட்டது",refresh:"புதுப்பி",welcome_title:"RESearch-க்கு வரவேற்கிறோம் 👋",welcome_body:"வலை, படங்கள், வீடியோக்கள், செய்திகள், ஆய்வுக் கட்டுரைகளை ஒரே இடத்தில் தேடுங்கள். மொழி, theme, தனியுரிமையை ⚙️ அமைப்புகளில் மாற்றுங்கள்.",welcome_ok:"புரிந்தது",about:"சுமார்",results:"முடிவுகள்",set_search:"தேடல்",set_appearance:"தோற்றம்",set_account:"கணக்கு",set_privacy:"தனியுரிமை மற்றும் தரவு",set_setup:"அமைப்பு",set_advanced:"மேம்பட்டவை",no:"உடனடி பதில் இல்லை. கீழே உள்ள இணைப்புகளை முயற்சிக்கவும்.",clear:"அழி"}
+};
+function tx(k){
+  let L=(typeof UL==="string"&&UL&&UL!=="auto")?UL:((navigator.language||"en").slice(0,2));
+  if(!I18N[L])L="en";
+  return (I18N[L][k])??(I18N.en[k])??k;
+}
+function applyStatic(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=tx(el.dataset.i18n);});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=tx(el.dataset.i18nPh);});
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{el.setAttribute("aria-label",tx(el.dataset.i18nAria));});
+  document.querySelectorAll("[data-i18n-price]").forEach(el=>{el.textContent=tx("post_price").replace("{p}",((window.RS_CONFIG||{}).subscriptionLKR)||800);});
+  document.dispatchEvent(new Event("rs:lang"));
+  const bnKey={home:"nav_home",search:"nav_search",discover:"nav_discover",saved:"nav_saved",settings:"nav_settings"};const bnCricket={si:"ක්‍රිකට්",en:"Cricket",ta:"கிரிக்கெட்"};document.querySelectorAll("#bnav .bn").forEach(btn=>{const k=btn.dataset.bnav;const lab=btn.querySelector("span:last-child");if(!lab)return;if(k==="cricket"){const L=(typeof UL==="string"&&bnCricket[UL])?UL:"si";lab.textContent=bnCricket[L];}else if(bnKey[k]){lab.textContent=tx(bnKey[k]);}});
+  const ql=document.querySelector(".qlinks .ql-h");if(ql)ql.textContent=tx("popular");
+  const sk=["privacy","terms","feedback"];
+  document.querySelectorAll(".sfoot a").forEach((x,i)=>{if(sk[i])x.textContent=tx(sk[i]);});
+  const sb=document.querySelector(".sfoot button");if(sb)sb.textContent="⚙️ "+tx("settings");
+}
+/* The bottom bar and footer are placed after this script, so translate again once the page is parsed */
+document.addEventListener("DOMContentLoaded",()=>applyStatic());
 const TR={
   en:{ph:"Search the world in any language",s:"RESearch",l:"I'm Feeling Lucky",ai:"AI Deep Search",no:"No instant answer found. Try the web links below.",disc:"↓ Discover News & Live Market"},
   si:{ph:"ඕනෑම භාෂාවකින් සොයන්න",s:"RESearch",l:"වාසනාවන්ත සෙවුම",ai:"AI ගැඹුරු සෙවුම",no:"ක්ෂණික පිළිතුරක් නොමැත.",disc:"↓ ප්‍රවෘත්ති සහ වෙළඳපල බලන්න"},
@@ -24,7 +49,33 @@ const uiLang=()=>UL==="auto"?(TR[(navigator.language||"en").slice(0,2)]?(navigat
 const t=k=>(TR[uiLang()]||TR.en)[k]||TR.en[k];
 const detect=q=>/[\u0D80-\u0DFF]/.test(q)?"si":/[\u0B80-\u0BFF]/.test(q)?"ta":/[\u0900-\u097F]/.test(q)?"hi":/[\u0600-\u06FF]/.test(q)?"ar":/[\u3040-\u30FF]/.test(q)?"ja":/[\uAC00-\uD7AF]/.test(q)?"ko":/[\u4E00-\u9FFF]/.test(q)?"zh":"en";
 const vl=c=>(LANGS.find(l=>l[0]==c)||[])[2]||"en-US";
-const gj=async u=>(await fetch(u)).json();
+/* 1M+ user resilience: in-memory LRU cache + singleflight deduplication + 429/503 retry */
+const RS_CACHE=new Map(), RS_INFLIGHT=new Map(), RS_CACHE_TTL=300000;
+const gj=async (u,ms=6000)=>{
+  const now=Date.now(), hit=RS_CACHE.get(u);
+  if(hit&&now<hit.exp)return hit.data;
+  if(RS_INFLIGHT.has(u))return RS_INFLIGHT.get(u);
+  const p=(async()=>{
+    for(let attempt=0;attempt<2;attempt++){
+      const c=new AbortController(), tm=setTimeout(()=>c.abort(),ms);
+      try{
+        const res=await fetch(u,{signal:c.signal});
+        if((res.status===429||res.status===503)&&attempt===0){
+          clearTimeout(tm);
+          await new Promise(r=>setTimeout(r,350+Math.random()*300));
+          continue;
+        }
+        if(!res.ok)throw new Error("HTTP "+res.status);
+        const data=await res.json();
+        if(RS_CACHE.size>=120)RS_CACHE.delete(RS_CACHE.keys().next().value);
+        RS_CACHE.set(u,{data,exp:Date.now()+RS_CACHE_TTL});
+        return data;
+      }finally{clearTimeout(tm);}
+    }
+  })().finally(()=>RS_INFLIGHT.delete(u));
+  RS_INFLIGHT.set(u,p);
+  return p;
+};
 
 /* ---------- 🛡️ Safe Shield (Spam, Phishing, Malware & Tracker Guard) ---------- */
 let SEC=LS("sec_cfg",{on:true,strict:false,safeSearch:true,stripTrack:true});
@@ -334,7 +385,7 @@ if(!ADS_ENABLED){document.querySelectorAll(".ad").forEach(e=>e.style.display="no
 $("#yr").textContent=new Date().getFullYear();
 $("#dots").innerHTML=[3,12,21].flatMap(y=>[3,12,21].map(x=>`<circle cx="${x}" cy="${y}" r="2.2"/>`)).join("");
 $("#ul").innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");$("#ul").value=UL;
-function applyL(){$("#q").placeholder=t("ph");$("#go").textContent=t("s");$("#lucky").textContent=t("l");$("#aiL").textContent=t("ai");if($("#discBtn"))$("#discBtn").textContent=t("disc");document.documentElement.dir=UL=="ar"?"rtl":"ltr"}
+function applyL(){applyStatic();$("#q").placeholder=t("ph");$("#go").textContent=t("s");$("#lucky").textContent=t("l");$("#aiL").textContent=t("ai");if($("#discBtn"))$("#discBtn").textContent=t("disc");document.documentElement.dir=UL=="ar"?"rtl":"ltr"}
 $("#ul").onchange=e=>{UL=e.target.value;SV("ul",UL);applyL();if(Q){drawTabs();render();}};applyL();
 applyTheme(LS("th","light"));
 $("#th").onchange=e=>{if(e.target.value==="__add__"){populateThemes();themeApp();}else applyTheme(e.target.value);};
@@ -386,12 +437,16 @@ drawSC();
 
 /* ---------- Apps launcher ---------- */
 const APPS=[
+  ["🧩","Google Suite",googleSuiteApp],
+  ["📁","Collections",foldersApp],
   ["💬","AI Chat",chatApp],
   ["🛡️","Safe Shield",()=>shieldApp()],
   ["🎨","Theme Studio",themeApp],
   ["🕘","Search History",histApp],
-  ["🌐","Translator",transApp],
+  ["🌐","Google Translate",transApp],
+  ["📖","Dictionary",dictApp],
   ["🧮","Calculator",calcApp],
+  ["⏱️","Timer",timerApp],
   ["💱","Currency",curApp],
   ["📏","Units",unitApp],
   ["🔐","Password",passApp],
@@ -420,10 +475,118 @@ function speak(txt,lang){speechSynthesis.cancel();const u=new SpeechSynthesisUtt
 function chatApp(){openM("AI Assistant",`<select id="cl" class="ctl" style="width:100%">${aiOpt()}</select><div class="chat" id="ch"><div class="m b">Hello! Ask me anything in any language. 👋</div></div><div class="fu"><input id="ci" placeholder="Type a message…"><button class="btn pri" id="cs">Send</button></div>`,()=>{
 const send=async()=>{const v=$("#ci").value.trim();if(!v)return;$("#ci").value="";const c=$("#ch");c.insertAdjacentHTML("beforeend",`<div class="m u">${esc(v)}</div><div class="m b" id="pd">…</div>`);c.scrollTop=1e9;const r=await ask(v,$("#cl").value);$("#pd").textContent=r.text+(r.src&&r.src!="AI"?`\n— ${r.src}`:"");$("#pd").removeAttribute("id");c.scrollTop=1e9};
 $("#cs").onclick=send;$("#ci").onkeydown=e=>{if(e.key=="Enter")send()}})}
-/* Translator */
+/* Google Suite: All Google services in one launcher */
+function googleSuiteApp(){
+  const groups=[
+    ["Search & AI",[
+      ["🔍","Google","https://www.google.com/"],
+      ["✨","Gemini AI","https://gemini.google.com/"],
+      ["📷","Google Lens","https://lens.google.com/"],
+      ["🎓","Scholar","https://scholar.google.com/"],
+      ["📚","Books","https://books.google.com/"],
+      ["📈","Trends","https://trends.google.com/"]
+    ]],
+    ["Maps, Media & News",[
+      ["🗺️","Maps","https://maps.google.com/"],
+      ["🌍","Earth","https://earth.google.com/"],
+      ["▶️","YouTube","https://www.youtube.com/"],
+      ["🎵","YT Music","https://music.youtube.com/"],
+      ["📰","News","https://news.google.com/"],
+      ["🖼️","Photos","https://photos.google.com/"]
+    ]],
+    ["Workspace & Productivity",[
+      ["✉️","Gmail","https://mail.google.com/"],
+      ["📁","Drive","https://drive.google.com/"],
+      ["📄","Docs","https://docs.google.com/"],
+      ["📊","Sheets","https://sheets.google.com/"],
+      ["📽️","Slides","https://slides.google.com/"],
+      ["📅","Calendar","https://calendar.google.com/"],
+      ["💡","Keep","https://keep.google.com/"],
+      ["📹","Meet","https://meet.google.com/"],
+      ["📝","Forms","https://forms.google.com/"]
+    ]],
+    ["Travel, Finance & Store",[
+      ["✈️","Flights","https://www.google.com/travel/flights"],
+      ["🏨","Hotels","https://www.google.com/travel/hotels"],
+      ["💹","Finance","https://www.google.com/finance/"],
+      ["🛍️","Shopping","https://shopping.google.com/"],
+      ["▶️","Play Store","https://play.google.com/"]
+    ]]
+  ];
+  const html=groups.map(([g,items])=>`
+    <div style="margin-bottom:14px">
+      <div class="mu" style="font-size:12px;font-weight:700;text-transform:uppercase;margin-bottom:8px">${esc(g)}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">
+        ${items.map(([ic,nm,url])=>`<a class="btn" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;text-decoration:none;font-size:12px" href="${esc(url)}" target="_blank" rel="noopener"><span style="font-size:20px">${ic}</span><span>${esc(nm)}</span></a>`).join("")}
+      </div>
+    </div>`).join("");
+  openM("🧩 Google Suite — All Google Services",html);
+}
+
+/* Google Dictionary */
+async function fetchDict(word){
+  const w=String(word||"").trim().split(/\s+/)[0].replace(/[^a-zA-Z-]/g,"");
+  if(!w)return null;
+  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+    try{const d=await gj(`${AI_WORKER_URL}?type=define&q=${encodeURIComponent(w)}`);if(d?.entry)return d.entry;}catch(e){}
+  }
+  try{
+    const d=await gj(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
+    const entry=d?.[0];if(!entry)return null;
+    return{
+      word:entry.word||w,
+      phonetic:entry.phonetic||entry.phonetics?.find(p=>p.text)?.text||"",
+      audio:entry.phonetics?.find(p=>p.audio)?.audio||"",
+      meanings:(entry.meanings||[]).slice(0,3).map(m=>({pos:m.partOfSpeech||"",defs:(m.definitions||[]).slice(0,2).map(x=>x.definition)}))
+    };
+  }catch(e){return null;}
+}
+function dictApp(){
+  openM("📖 Dictionary",`<div class="row"><input class="fi" id="dw" style="margin:0" placeholder="Enter an English word…"><button class="btn pri" id="df">Define</button></div><div id="dr" style="margin-top:12px"></div>`,()=>{
+    const go=async()=>{
+      const w=$("#dw").value.trim();if(!w)return;
+      $("#dr").innerHTML='<div class="mu">Looking up…</div>';
+      const e=await fetchDict(w);
+      if(!e){$("#dr").innerHTML='<div class="mu">No definition found.</div>';return;}
+      $("#dr").innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:20px">${esc(e.word)}</b><span class="mu">${esc(e.phonetic)}</span>${e.audio?`<button class="btn" id="da" type="button">🔊</button>`:""}</div>`+
+        e.meanings.map(m=>`<div style="margin:8px 0"><i style="color:var(--ac)">${esc(m.pos)}</i><ul style="margin:4px 0 0 18px">${m.defs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+      if($("#da"))$("#da").onclick=()=>new Audio(e.audio).play().catch(()=>{});
+    };
+    $("#df").onclick=go;$("#dw").onkeydown=e=>{if(e.key==="Enter")go()};
+  });
+}
+
+/* Google-style Timer & Stopwatch */
+function timerApp(){
+  let iv=null, rem=60, run=false;
+  openM("⏱️ Timer",`<div style="text-align:center;padding:12px 0"><div id="tmD" style="font-size:44px;font-weight:700;font-variant-numeric:tabular-nums">01:00</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><input class="fi" id="tmSec" type="number" value="60" min="1" style="width:100px;margin:0"><button class="btn pri" id="tmGo">Start</button><button class="btn" id="tmRs">Reset</button></div></div>`,()=>{
+    const draw=()=>{const m=Math.floor(rem/60),s=rem%60;$("#tmD").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;};
+    $("#tmGo").onclick=()=>{
+      if(run){clearInterval(iv);run=false;$("#tmGo").textContent="Start";return;}
+      if(rem<=0)rem=Math.max(1,+$("#tmSec").value||60);
+      run=true;$("#tmGo").textContent="Pause";
+      iv=setInterval(()=>{rem=Math.max(0,rem-1);draw();if(rem===0){clearInterval(iv);run=false;$("#tmGo").textContent="Start";}},1000);
+    };
+    $("#tmRs").onclick=()=>{clearInterval(iv);run=false;$("#tmGo").textContent="Start";rem=Math.max(1,+$("#tmSec").value||60);draw();};
+  });
+}
+
+/* Google Translate (Worker + Google gtx + MyMemory fallback) */
+async function googleTranslateText(text,tl="si",sl="auto"){
+  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+    try{const d=await gj(`${AI_WORKER_URL}?type=translate&q=${encodeURIComponent(text)}&tl=${encodeURIComponent(tl)}&sl=${encodeURIComponent(sl)}`);if(d?.translation?.translated)return d.translation.translated;}catch(e){}
+  }
+  try{
+    const d=await gj(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`);
+    if(Array.isArray(d?.[0]))return d[0].map(x=>x?.[0]||"").join("");
+  }catch(e){}
+  const d=await gj(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sl==="auto"?"en":sl}|${tl}`);
+  return d?.responseData?.translatedText||"";
+}
 function transApp(){const o=LANGS.slice(1).concat([["bn","বাংলা"],["ru","Русский"],["pt","Português"],["it","Italiano"],["tr","Türkçe"],["id","Indonesia"],["th","ไทย"],["vi","Tiếng Việt"],["ur","اردو"],["ne","नेपाली"],["ml","മലയാളം"],["nl","Nederlands"],["pl","Polski"],["fa","فارسی"]]).map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");
-openM("Universal Translator",`<div class="row"><select id="tf" class="ctl">${o}</select>⇄<select id="tt" class="ctl">${o}</select></div><textarea id="ti" rows="4" placeholder="Enter text…"></textarea><button class="btn pri" id="tb">Translate</button><textarea id="to" rows="4" readonly></textarea><button class="btn" id="tc">Copy</button> <button class="btn" id="tsp">🔊</button>`,()=>{$("#tf").value="en";$("#tt").value="si";
-$("#tb").onclick=async()=>{const v=$("#ti").value.trim();if(!v)return;$("#to").value="…";try{const d=await gj(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(v)}&langpair=${$("#tf").value}|${$("#tt").value}`);$("#to").value=d.responseData.translatedText}catch(e){$("#to").value="Translation service unreachable. Check your connection."}};
+openM("🌐 Google Translate",`<div class="row"><select id="tf" class="ctl"><option value="auto">Auto-Detect</option>${o}</select>⇄<select id="tt" class="ctl">${o}</select></div><textarea id="ti" rows="4" placeholder="Enter text…"></textarea><button class="btn pri" id="tb">Translate</button><textarea id="to" rows="4" readonly></textarea><button class="btn" id="tc">Copy</button> <button class="btn" id="tsp">🔊</button>`,()=>{$("#tf").value="auto";$("#tt").value="si";
+$("#tb").onclick=async()=>{const v=$("#ti").value.trim();if(!v)return;$("#to").value="…";try{$("#to").value=await googleTranslateText(v,$("#tt").value,$("#tf").value);}catch(e){$("#to").value="Translation service unreachable. Check your connection."}};
 $("#tc").onclick=()=>navigator.clipboard?.writeText($("#to").value);$("#tsp").onclick=()=>speak($("#to").value,$("#tt").value)})}
 /* Calculator */
 function calc(x){let e=String(x).replace(/π/g,"Math.PI").replace(/\^/g,"**").replace(/√/g,"sqrt").replace(/\b(sin|cos|tan|sqrt|log|ln)\b/g,m=>m=="ln"?"Math.log":m=="log"?"Math.log10":"Math."+m);
@@ -640,7 +803,7 @@ function showAC(items,val){
   if(clrBtn){clrBtn.addEventListener("click",e=>{e.stopPropagation();H=[];SV("hist",H);buildAC($("#q").value.trim());});}
 }
 function hideAC(){$("#ac").style.display="none";$(".sbox").classList.remove("ac-open");acSel=-1;}
-function buildAC(val){if(!val.trim()){showAC(H.slice(0,8).map(h=>[h,1]),val);return;}const hs=H.filter(h=>h.toLowerCase().includes(val.toLowerCase())).slice(0,3).map(h=>[h,1]);showAC(hs,val);clearTimeout(ti);ti=setTimeout(async()=>{try{const d=await gj(`https://${detect(val)}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=7&format=json&origin=*`);const wiki=d[1].filter(x=>!hs.some(h=>h[0].toLowerCase()==x.toLowerCase())).map(x=>[x,0]);showAC([...hs,...wiki],val);}catch(e){}},200);}
+function buildAC(val){if(!val.trim()){showAC(H.slice(0,8).map(h=>[h,1]),val);return;}const hs=H.filter(h=>h.toLowerCase().includes(val.toLowerCase())).slice(0,3).map(h=>[h,1]);showAC(hs,val);clearTimeout(ti);ti=setTimeout(async()=>{try{const d=await gj(`https://${detect(val)}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(val)}&limit=7&format=json&origin=*`);const wiki=d[1].filter(x=>!sugBlocked(x)).filter(x=>!hs.some(h=>h[0].toLowerCase()==x.toLowerCase())).map(x=>[x,0]);showAC([...hs,...wiki],val);}catch(e){}},200);}
 $("#q").oninput=function(){this.style.height="34px";this.style.height=Math.min(this.scrollHeight,120)+"px";syncClearBtns();buildAC(this.value.trim());};
 $("#q").onfocus=function(){syncClearBtns();buildAC(this.value.trim());};
 $("#q").addEventListener("keydown",e=>{if(e.key=="Enter"&&!e.shiftKey){e.preventDefault();hideAC();doSearch($("#q").value);return;}const rows=$("#ac").querySelectorAll(".ac-row");if(!rows.length)return;if(e.key=="ArrowDown"){e.preventDefault();acSel=Math.min(acSel+1,rows.length-1);rows.forEach((r,i)=>r.classList.toggle("sel",i==acSel));if(acSel>=0){$("#q").value=rows[acSel].dataset.v;syncClearBtns();}}if(e.key=="ArrowUp"){e.preventDefault();acSel=Math.max(acSel-1,0);rows.forEach((r,i)=>r.classList.toggle("sel",i==acSel));if(acSel>=0){$("#q").value=rows[acSel].dataset.v;syncClearBtns();}}if(e.key=="Escape"){hideAC();}});
@@ -737,7 +900,8 @@ function checkDidYouMean(q){
 async function fetchLiveVideos(q){
   let items=[];
   // 1. YouTube Data API v3 (if user configured key)
-  if(typeof YOUTUBE_API_KEY==="string"&&YOUTUBE_API_KEY.trim()){
+  /* Client-side YouTube key is disabled: keys must not ship to the browser. The worker serves YouTube. */
+  if(false){
     try{
       const yd=await gj(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(q)}&type=video&maxResults=12&safeSearch=${SEC.safeSearch?"strict":"none"}&key=${YOUTUBE_API_KEY.trim()}`);
       if(yd.items?.length){
@@ -835,33 +999,36 @@ addEventListener("popstate",e=>{if(e.state&&typeof e.state.navIdx==="number")nav
 })();
 /* ===== Local features: recent searches, bookmarks, history, new tab, install banner ===== */
 const RS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof scheduleSync==="function")scheduleSync(k)}};
-const PD={fs:"m",newtab:true,hist:true,motion:true,cnt:10,region:"all",safe:"moderate",info:true};
+const APP_VERSION="RESearch v64";
+const PD={fs:"m",newtab:true,hist:true,motion:true,cnt:10,region:"all",safe:"moderate",info:true,shield:true,compact:false};
 function PF(){
   const raw=Object.assign({},PD,RS.get("rs_prefs",{}));
   const allowed={fs:["s","m","l"],region:["all","lk","in","us","gb","ae"],safe:["moderate","strict","off"],cnt:[5,10,20]};
   for(const k in allowed){ if(!allowed[k].includes(raw[k])) raw[k]=PD[k]; }
-  ["newtab","hist","motion","info"].forEach(k=>{raw[k]=!!raw[k];});
+  ["newtab","hist","motion","info","shield","compact","lite"].forEach(k=>{raw[k]=!!raw[k];});
   return raw;
 }
 function setPref(k,v){const p=RS.get("rs_prefs",{});p[k]=v;RS.set("rs_prefs",p);applyPrefs()}
-function applyPrefs(){const p=PF(),h=document.documentElement;h.style.fontSize={s:"15px",m:"",l:"18px"}[p.fs]||"";h.classList.toggle("no-motion",!p.motion);document.body.classList.toggle("no-info",!p.info)}
+function applyPrefs(){const p=PF(),h=document.documentElement;h.style.fontSize={s:"15px",m:"",l:"18px"}[p.fs]||"";h.classList.toggle("no-motion",!p.motion);document.body.classList.toggle("no-info",!p.info);document.body.classList.toggle("compact",!!p.compact);document.body.classList.toggle("rs-lite",!!p.lite)}
 function saveRecent(q){if(!PF().hist)return;let a=RS.get("rs_recent",[]).filter(x=>x.q!==q);a.unshift({q,t:Date.now()});RS.set("rs_recent",a.slice(0,30));renderRecent();}
 function renderRecent(){const box=document.getElementById("recent");if(!box)return;const a=RS.get("rs_recent",[]).slice(0,8);
-  box.innerHTML=a.length?`<div class="rec-h">Recent searches <button class="lnk" id="recClr">Clear</button></div><div class="rec-chips">${a.map(x=>`<button class="rec-chip" data-q="${esc(x.q)}">${esc(x.q)}</button>`).join("")}</div>`:"";}
+  box.innerHTML=a.length?`<div class="rec-h">${esc(tx("recent"))}</div><div class="rec-chips">${a.map(x=>`<button class="rec-chip" data-q="${esc(x.q)}">${esc(x.q)}</button>`).join("")}</div>`:"";}
 function isBm(u){return RS.get("rs_bm",[]).some(x=>x.u===u)}
 function toggleBm(u,t){let a=RS.get("rs_bm",[]);const i=a.findIndex(x=>x.u===u);if(i>=0)a.splice(i,1);else a.unshift({u,t,ts:Date.now()});RS.set("rs_bm",a.slice(0,200));
   document.querySelectorAll(".rc-bm").forEach(b=>{if(b.dataset.u===u)b.textContent=i>=0?"☆":"★"});}
 function openSaved(){const a=RS.get("rs_bm",[]);
   openM("⭐ Saved",a.length?a.map(x=>`<div class="rc"><a class="rc-t" target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t||x.u)}</a><div class="mu">${esc(x.u)}</div></div>`).join(""):`<p class="mu">Nothing saved yet. Tap ☆ on any web result.</p>`);}
 function openHistory(){const a=RS.get("rs_recent",[]);
-  openM("🕘 History",a.length?a.map(x=>`<div class="hist-row"><button class="lnk" data-q="${esc(x.q)}">${esc(x.q)}</button><span class="mu">${new Date(x.t).toLocaleString()}</span></div>`).join("")+`<div style="margin-top:12px"><button class="btn" data-act="clear-history">Clear history</button></div>`:`<p class="mu">No history yet.</p>`);}
+  openM("🕘 History",a.length?a.map(x=>`<div class="hist-row"><button class="lnk" data-q="${esc(x.q)}">${esc(x.q)}</button><span class="mu">${new Date(x.t).toLocaleString()}</span></div>`).join("")+`<div class="set-row" style="margin-top:12px"><button class="btn" data-act="clear-30">Delete last 30 minutes</button><button class="btn" data-act="clear-history">Clear all</button></div>`:`<p class="mu">No history yet.</p>`);}
 document.addEventListener("click",e=>{
   const bm=e.target.closest(".rc-bm");if(bm){e.preventDefault();toggleBm(bm.dataset.u,bm.dataset.t);return;}
   const act=e.target.closest("[data-act]");if(act){const k=act.dataset.act;
+    if(k==="refresh-search"){if(typeof Q==="string"&&Q)doSearch(Q);return;}
     if(k==="settings")return openSettings();
     if(k==="saved")return openSaved();
     if(k==="history")return openHistory();
     if(k==="clear-history"){RS.set("rs_recent",[]);renderRecent();closeM();return;}
+    if(k==="clear-30"){const cut=Date.now()-30*60*1000;RS.set("rs_recent",RS.get("rs_recent",[]).filter(x=>x.t<cut));renderRecent();openHistory();return;}
     if(k==="newtab"){const qq=(typeof Q==="string"&&Q)?Q:"";window.open(location.origin+location.pathname+(qq?"?q="+encodeURIComponent(qq):""),"_blank","noopener");return;}}
   if(e.target.closest("#recClr")){RS.set("rs_recent",[]);renderRecent();return;}
   const dq=e.target.closest("[data-q]");
@@ -884,40 +1051,67 @@ function openSettings(){
   const P=PF();
   const cur=$("#th").value;
   const swatches=[...$("#th").options].map(o=>`<button class="th-sw${o.value===cur?" on":""}" data-th="${esc(o.value)}" type="button">${esc(o.textContent.trim())}</button>`).join("");
-  const nav=[["search","🔎 Search"],["appearance","🎨 Appearance"],["account","👤 Account"],["privacy","🔒 Privacy & data"],["setup","🔧 Setup"]];
+  const nav=[["search","🔎 "+tx("set_search")],["appearance","🎨 "+tx("set_appearance")],["account","👤 "+tx("set_account")],["privacy","🔒 "+tx("set_privacy")],["setup","🔧 "+tx("set_setup")],["advanced","⚡ "+tx("set_advanced")]];
   const pane=(id,html)=>`<div class="set-pane" data-pane="${id}"${SET_PANE===id?"":" hidden"}>${html}</div>`;
   openM("⚙️ Settings",`
+   <div style="margin-bottom:10px"><input class="fi" id="setSearch" type="search" placeholder="🔍 Settings සොයන්න (උදා: theme, history, cache)…" style="margin:0;padding:8px 12px;font-size:13px"></div>
    <div class="set-wrap">
      <nav class="set-nav">${nav.map(([k,l])=>`<button type="button" class="set-tab${SET_PANE===k?" on":""}" data-pane-btn="${k}">${l}</button>`).join("")}</nav>
      <div class="set-body">
        ${pane("search",`
-         <div class="set-sec"><div class="set-h">Quick sites</div><div class="set-row"><span>Main page shortcuts add, edit or remove</span><button class="btn" id="sQs">✏️ Manage</button></div></div>
-         <div class="set-sec"><div class="set-h">Results per page</div><select class="ctl" id="pCnt"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></div>
-         <div class="set-sec"><div class="set-h">Region</div><select class="ctl" id="pRg"><option value="all">All regions</option><option value="lk">Sri Lanka</option><option value="in">India</option><option value="us">United States</option><option value="gb">United Kingdom</option><option value="ae">UAE</option></select></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_quick">Quick sites</div><div class="set-row"><span>Main page shortcuts add, edit or remove</span><button class="btn" id="sQs">✏️ Manage</button></div></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_results">Results per page</div><select class="ctl" id="pCnt"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_region">Region</div><select class="ctl" id="pRg"><option value="all">All regions</option><option value="lk">Sri Lanka</option><option value="in">India</option><option value="us">United States</option><option value="gb">United Kingdom</option><option value="ae">UAE</option></select></div>
          <div class="set-sec"><div class="set-h">SafeSearch</div><select class="ctl" id="pSf"><option value="moderate">Moderate</option><option value="strict">Strict</option><option value="off">Off</option></select></div>
-         <div class="set-sec"><div class="set-row"><span>Open results in new tab</span><input type="checkbox" id="pNew"></div></div>
+         <div class="set-sec"><div class="set-row"><span data-i18n="l_newtab">Open results in new tab</span><input type="checkbox" id="pNew"></div></div>
          <div class="set-sec"><div class="set-h">AI Overview</div><div class="set-row"><span>${AIon?"On":"Off"}</span><button class="btn" id="sAi">${AIon?"Turn off":"Turn on"}</button></div></div>`)}
        ${pane("appearance",`
-         <div class="set-sec"><div class="set-h">Language</div><select class="ctl" id="sLang" style="width:100%">${$("#ul").innerHTML}</select></div>
-         <div class="set-sec"><div class="set-h">Theme</div><div class="th-grid" id="thGrid">${swatches}</div>
+         <div class="set-sec"><div class="set-h">✨ 1-Tap Quick Profiles</div><div class="set-row" style="gap:6px;flex-wrap:wrap">
+           <button type="button" class="btn" id="prNight">🌙 Night Owl</button>
+           <button type="button" class="btn" id="prFast">⚡ Ultra Fast</button>
+           <button type="button" class="btn" id="prSafe">🛡️ Family Safe</button>
+         </div></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_lang">Language</div><select class="ctl" id="sLang" style="width:100%">${$("#ul").innerHTML}</select></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_theme">Theme</div><div class="th-grid" id="thGrid">${swatches}</div>
            <button class="btn" id="sStudio" style="margin-top:10px">Open Theme Studio</button></div>
-         <div class="set-sec"><div class="set-row"><span>Show weather &amp; currency on top bar</span><input type="checkbox" id="pInfo"></div></div>
-   <div class="set-sec"><div class="set-h">Font size</div><select class="ctl" id="pFs"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
-         <div class="set-sec"><div class="set-row"><span>Animations</span><input type="checkbox" id="pMo"></div></div>`)}
+         <div class="set-sec"><div class="set-row"><span data-i18n="l_weather">Show weather &amp; currency on top bar</span><input type="checkbox" id="pInfo"></div></div>
+   <div class="set-sec"><div class="set-h" data-i18n="set_font">Font size</div><select class="ctl" id="pFs"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></div>
+         <div class="set-sec"><div class="set-row"><span data-i18n="l_anim">Animations</span><input type="checkbox" id="pMo"></div></div>`)}
        ${pane("account",`${typeof accountSection==="function"?accountSection():""}`)}
        ${pane("privacy",`
-         <div class="set-sec"><div class="set-h">Safe Shield</div><div class="set-row"><span>${esc($("#shT")?.textContent||"Safe Shield")}</span><button class="btn" id="sShB">Open</button></div></div>
-         <div class="set-sec"><div class="set-row"><span>Save search history</span><input type="checkbox" id="pHist"></div></div>
+         <div class="set-sec"><div class="set-h">Safe Shield 🛡️</div><div class="set-row"><span data-i18n="l_shieldshow">Show safety badges on results</span><input type="checkbox" id="pShield"></div><div class="set-row" style="margin-top:8px"><span data-i18n="l_shieldopen">Open the Safe Shield panel</span><button class="btn" id="sShB">Open</button></div></div>
+         <div class="set-sec"><div class="set-row"><span data-i18n="l_hist">Save search history</span><input type="checkbox" id="pHist"></div></div>
          <div class="set-sec"><div class="set-h">Saved &amp; history</div><div class="set-row"><button class="btn" data-act="saved">⭐ Saved</button><button class="btn" data-act="history">🕘 History</button></div></div>
-         <div class="set-sec"><div class="set-h">Backup</div><div class="set-row"><button class="btn" id="sExp">⬇️ Export</button><label class="btn sbtn-file">⬆️ Import<input type="file" id="sImp" accept="application/json" hidden></label><button class="btn" id="sRst">↺ Reset search settings</button></div></div>
-         <div class="set-sec"><div class="set-h">Clear data</div><div class="set-row"><button class="btn" id="sClrRec">Clear recent searches</button><button class="btn" id="sClrBm">Clear saved</button></div></div>
-         <div class="set-sec"><div class="set-h">App</div><button class="btn" id="sInst">Install / Create App</button></div>`)}
+         <div class="set-sec"><div class="set-row"><span data-i18n="l_privacy">Privacy policy &amp; terms</span><a class="btn" href="privacy.html" target="_blank" rel="noopener">Privacy</a><a class="btn" href="terms.html" target="_blank" rel="noopener">Terms</a></div></div>
+         <div class="set-sec"><div class="set-h">Blocked sites 🚫</div><textarea id="blkTxt" rows="3" style="width:100%;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);padding:8px" placeholder="එක domain එකක් පේළියකට (උදා: example.com)">${esc((RS.get("rs_block",[])||[]).join("\n"))}</textarea><div class="set-row" style="margin-top:8px"><span class="mu">Results refresh වෙද්දී තියෙන block list එක භාවිත වෙනවා</span><button class="btn" id="blkSave">Save</button></div></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_backup">Backup</div><div class="set-row"><button class="btn" id="sExp" data-i18n="l_export">⬇️ Export</button><label class="btn sbtn-file"><span data-i18n="l_import">⬆️ Import</span><input type="file" id="sImp" accept="application/json" hidden></label><button class="btn" id="sRst" data-i18n="l_resetsearch">↺ Reset search settings</button></div></div>
+         <div class="set-sec"><div class="set-h">Clear data</div><div class="set-row"><button class="btn" id="sClrRec" data-i18n="l_clrrec">Clear recent searches</button><button class="btn" id="sClrBm" data-i18n="l_clrbm">Clear saved</button></div></div>
+         <div class="set-sec"><div class="set-h">App</div><button class="btn" id="sInst" data-i18n="l_install">Install / Create App</button></div>`)}
+       ${pane("advanced",`
+         <div class="set-sec"><div class="set-h" data-i18n="set_layout">Layout</div>
+           <div class="set-row"><span data-i18n="l_compact">Compact results (less spacing)</span><input type="checkbox" id="pCompact"></div>
+           <div class="set-row" style="margin-top:8px"><span>📶 Data-Saver / Lite Mode (No thumbnails)</span><input type="checkbox" id="pLite"></div></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_diag">Diagnostics</div>
+           <div class="diag" id="diagBox"></div>
+           <button class="btn" id="diagCopy" style="margin-top:8px">📋 Copy diagnostics</button></div>
+         <div class="set-sec"><div class="set-h" data-i18n="set_maint">Maintenance</div>
+           <div class="mu" style="font-size:12px;margin-bottom:8px">Cached queries: ${RS_CACHE.size} · Saved: ${(RS.get("rs_bm",[])||[]).length} · Recent: ${(RS.get("rs_recent",[])||[]).length}</div>
+           <div class="set-row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="qCacheClr">⚡ Clear query cache</button><button class="btn" id="maintClear">🧹 Clear app cache &amp; reload</button></div></div>
+         <div class="set-sec"><div class="set-h">Keyboard shortcuts</div>
+           <div class="mu" style="line-height:1.8">
+             <div><b>/</b> Search box එකට focus කරන්න</div>
+             <div><b>Enter</b> Search කරන්න</div>
+             <div><b>✕</b> Search box එකේ අකුරු මකන්න</div></div></div>
+         <div class="set-sec danger"><div class="set-h">⚠️ Reset</div>
+           <p class="mu">RESearch හි සියලු local දත්ත (settings, theme, bookmarks, history, blocklist) මකයි. Undo කළ නොහැක. Export කර ඇති බැකප් එක තියාගන්න.</p>
+           <button class="btn" id="resetAll">Reset everything</button></div>`)}
        ${pane("setup",`
          <div class="set-sec"><div class="set-row"><span>Google Search</span><span>${(typeof GOOGLE_CX_ID==="string"&&GOOGLE_CX_ID.trim())?"✅ Connected":"⚪ Not set"}</span></div>
          <div class="set-row"><span>Web &amp; AI Worker</span><span>${(typeof AI_WORKER_URL==="string"&&AI_WORKER_URL.trim()&&!AI_WORKER_URL.includes("PASTE_"))?"✅ Connected":"⚪ Not set"}</span></div></div>`)}
      </div>
    </div>`,
   ()=>{
+    applyStatic();
     if(typeof attachAccount==="function")attachAccount();
     document.querySelectorAll("[data-pane-btn]").forEach(b=>b.onclick=()=>{SET_PANE=b.dataset.paneBtn;openSettings()});
     document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{
@@ -931,6 +1125,7 @@ function openSettings(){
     $("#sAi")&&($("#sAi").onclick=()=>{$("#aiT")?.click();openSettings()});
     $("#sInst")&&($("#sInst").onclick=()=>{closeM();$("#inst").click()});
     $("#pCnt").value=String(P.cnt);$("#pCnt").onchange=e=>setPref("cnt",+e.target.value);
+    $("#pShield").checked=!!P.shield;$("#pShield").onchange=e=>setPref("shield",e.target.checked);
     $("#pRg").value=P.region;$("#pRg").onchange=e=>setPref("region",e.target.value);
     $("#pSf").value=P.safe;$("#pSf").onchange=e=>setPref("safe",e.target.value);
     $("#pNew").checked=!!P.newtab;$("#pNew").onchange=e=>setPref("newtab",e.target.checked);
@@ -938,7 +1133,27 @@ function openSettings(){
     $("#pFs").value=P.fs;$("#pFs").onchange=e=>setPref("fs",e.target.value);
     $("#pInfo").checked=!!P.info;$("#pInfo").onchange=e=>setPref("info",e.target.checked);
     $("#pMo").checked=!!P.motion;$("#pMo").onchange=e=>setPref("motion",e.target.checked);
+    renderDiag();
+    $("#pCompact").checked=!!P.compact;$("#pCompact").onchange=e=>setPref("compact",e.target.checked);
+    $("#pLite")&&($("#pLite").checked=!!P.lite,$("#pLite").onchange=e=>setPref("lite",e.target.checked));
+    $("#diagCopy").onclick=async()=>{const t=JSON.stringify(diagInfo(),null,2);try{await navigator.clipboard.writeText(t);$("#diagCopy").textContent="Copied ✓";}catch(e){alert(t);}};
+    $("#maintClear").onclick=()=>{if(confirm("App cache මකලා page එක reload කරන්නද?"))clearAppCache();};
+    $("#qCacheClr")&&($("#qCacheClr").onclick=()=>{RS_CACHE.clear();$("#qCacheClr").textContent="Cleared ✓";});
+    $("#setSearch")&&($("#setSearch").oninput=e=>{
+      const q=e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".set-pane").forEach(p=>{
+        if(!q){p.hidden=p.dataset.pane!==SET_PANE;p.querySelectorAll(".set-sec").forEach(s=>s.style.display="");return;}
+        let any=false;
+        p.querySelectorAll(".set-sec").forEach(s=>{const ok=s.textContent.toLowerCase().includes(q);s.style.display=ok?"":"none";if(ok)any=true;});
+        p.hidden=!any;
+      });
+    });
+    $("#prNight")&&($("#prNight").onclick=()=>{$("#th").value="dark";$("#th").dispatchEvent(new Event("change"));setPref("safe","moderate");openSettings();});
+    $("#prFast")&&($("#prFast").onclick=()=>{setPref("compact",true);setPref("motion",false);setPref("cnt",5);openSettings();});
+    $("#prSafe")&&($("#prSafe").onclick=()=>{setPref("safe","strict");setPref("shield",true);$("#th").value="light";$("#th").dispatchEvent(new Event("change"));openSettings();});
+    $("#resetAll").onclick=resetEverything;
     $("#sQs").onclick=()=>{closeM();editSC()};
+    $("#blkSave").onclick=()=>{const list=$("#blkTxt").value.split(/\s+/).map(s=>s.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"")).filter(Boolean).slice(0,200);RS.set("rs_block",[...new Set(list)]);$("#blkSave").textContent="Saved ✓";};
     $("#sExp").onclick=exportSettings;
     $("#sImp").onchange=e=>{if(e.target.files[0])importSettings(e.target.files[0]);e.target.value="";};
     $("#sRst").onclick=resetSettings;
@@ -978,10 +1193,29 @@ function resetSettings(){
 (function(){
   const box=document.createElement("div");box.id="sugBox";box.className="sug-box";box.hidden=true;
   function items(term){const t=(term||"").trim().toLowerCase();return RS.get("rs_recent",[]).filter(x=>!t||x.q.toLowerCase().includes(t)).slice(0,8);}
-  function render(term){const list=items(term);
-    if(!list.length){box.hidden=true;return;}
-    box.innerHTML=list.map(x=>`<div class="sug-row" data-sq="${esc(x.q)}"><span class="sug-ic">🕘</span><span class="sug-t">${esc(x.q)}</span></div>`).join("");
-    box.hidden=false;}
+  let sugSeq=0;
+  function paintSug(recent,wiki){
+    const rows=[...recent.map(x=>({q:x.q,ic:"🕘"})),...wiki.filter(w=>!recent.some(r=>r.q.toLowerCase()===w.toLowerCase())).map(w=>({q:w,ic:"🔎"}))].slice(0,10);
+    if(!rows.length){box.hidden=true;return;}
+    box.innerHTML=rows.map(r=>`<div class="sug-row" data-sq="${esc(r.q)}"><span class="sug-ic">${r.ic}</span><span class="sug-t">${esc(r.q)}</span></div>`).join("");
+    box.hidden=false;
+  }
+  function render(term){
+    const t=(term||"").trim();
+    const recent=items(t);
+    paintSug(recent,[]);
+    if(t.length<2)return;
+    const seq=++sugSeq;
+    clearTimeout(render._t);
+    render._t=setTimeout(async()=>{
+      try{
+        const r=await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(t)}&limit=6&namespace=0&format=json&origin=*`);
+        const d=await r.json();
+        if(seq!==sugSeq)return;
+        paintSug(recent,((d&&d[1])||[]).filter(x=>!sugBlocked(x)));
+      }catch(e){}
+    },250);
+  }
   function place(inp){const r=inp.getBoundingClientRect();box.style.left=r.left+"px";box.style.top=(r.bottom+6)+"px";box.style.width=r.width+"px";}
   ["q","q2"].forEach(id=>{const inp=document.getElementById(id);if(!inp)return;
     inp.addEventListener("focus",()=>{place(inp);render(inp.value);});
@@ -993,11 +1227,753 @@ function resetSettings(){
     const v=r.dataset.sq;$("#q").value=v;const q2=document.getElementById("q2");if(q2)q2.value=v;box.hidden=true;doSearch(v);});
   document.body.appendChild(box);
 })();
+/* Clear (×) button inside the search fields */
+(function(){
+  ["q","q2"].forEach(id=>{const inp=document.getElementById(id);if(!inp||inp.dataset.clr)return;inp.dataset.clr="1";
+    const b=document.createElement("button");b.type="button";b.className="x-clr";b.setAttribute("aria-label","Clear search");b.textContent="✕";b.hidden=!inp.value;
+    inp.insertAdjacentElement("afterend",b);
+    inp.addEventListener("input",()=>{b.hidden=!inp.value;});
+    b.addEventListener("click",()=>{inp.value="";b.hidden=true;inp.focus();inp.dispatchEvent(new Event("input"));});
+  });
+})();
+/* ---- Google-style mixed results: Brave images / news, video strip ---- */
+function workerOn(){return typeof AI_WORKER_URL==="string"&&AI_WORKER_URL.trim()&&!AI_WORKER_URL.includes("PASTE_");}
+async function renderBraveImages(q){
+  if(!workerOn())return false;
+  const d=await gj(`${AI_WORKER_URL}?type=images&q=${encodeURIComponent(q)}&safe=${encodeURIComponent(PF().safe)}`).catch(()=>null);
+  const rs=(d&&d.results)||[];
+  if(!rs.length)return false;
+  if(TAB!=="img"||Q!==q)return true;
+  window.__imgRs=rs;
+  paintImgs("all");
+  return true;
+}
+async function renderBraveNews(q){
+  if(!workerOn())return false;
+  const d=await gj(`${AI_WORKER_URL}?type=news&q=${encodeURIComponent(q)}&safe=${encodeURIComponent(PF().safe)}`).catch(()=>null);
+  const rs=(d&&d.results)||[];
+  if(!rs.length)return false;
+  if(TAB!=="news"||Q!==q)return true;
+  $("#rb").innerHTML=rs.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),x.source||null)).join("");
+  return true;
+}
+/* Mobile bottom navigation */
+(function(){
+  const go=(k)=>{
+    if(k==="home"){window.scrollTo({top:0,behavior:"smooth"});closeM&&closeM();return;}
+    if(k==="search"){window.scrollTo({top:0,behavior:"smooth"});const q=document.getElementById("q");q&&q.focus();return;}
+    if(k==="discover"){const f=document.getElementById("feed");f&&f.scrollIntoView({behavior:"smooth"});return;}
+    if(k==="saved"){openTravel();return;}
+    if(k==="settings"){openSettings();return;}
+  };
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-bnav]");if(!b)return;e.preventDefault();go(b.dataset.bnav);
+    document.querySelectorAll("[data-bnav]").forEach(x=>x.classList.toggle("on",x===b));});
+})();
+/* Phone layout: Login sits at the right end of the top row (gear is hidden on phones) */
+(function(){
+  if(!window.matchMedia||!window.matchMedia("(max-width:720px)").matches)return;
+  const a=document.getElementById("authB"),r=document.querySelector(".row");
+  if(a&&r&&a.parentElement!==r){r.appendChild(a);}
+  if(a)a.style.marginLeft="auto";
+})();
+/* Live data: refresh weather and currency when the phone returns to RESearch */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{loadWx();loadFx();}catch(e){}}});
+/* ---- Shorts feed (vertical cards) + TikTok links in Discover ---- */
+(function(){
+  const feed=document.getElementById("feed");if(!feed)return;
+  const KEY="rs_tt";
+  const box=document.createElement("section");box.className="shorts-wrap";box.setAttribute("aria-label","Shorts");
+  box.innerHTML=`<div class="sh-head"><b data-i18n="shorts">🎬 Shorts</b>
+    <form class="sh-form" id="shForm"><input id="shQ" type="search" data-i18n-ph="shorts_ph" aria-label="Search shorts"><button class="btn pri" type="submit" data-i18n="find">Find</button></form></div>
+    <div class="sh-tt"><input id="ttUrl" type="url" data-i18n-ph="tt_ph" aria-label="TikTok link"><button class="btn" id="ttGo" type="button" data-i18n="add">Add</button></div>
+    <div class="sh-row" id="shRow" tabindex="0"><div class="mu">Loading…</div></div>`;
+  feed.prepend(box);
+  const row=box.querySelector("#shRow");
+  const ready=()=>AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_");
+  const card=(x,badge)=>`<a class="sh-card" href="${esc(x.url)}" target="_blank" rel="noopener">${x.thumb?`<img loading="lazy" alt="" src="${esc(x.thumb)}">`:""}<span class="sh-c">${esc(badge)}</span><span class="sh-t">${esc(x.title||"")}</span></a>`;
+  const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}};
+  function paint(list){
+    const tt=saved().map((x,idx)=>`<div class="sh-wrapcard">${card(x,"TikTok")}<button class="sh-rm" type="button" data-idx="${idx}" aria-label="Remove TikTok link">✕</button></div>`).join("");
+    const sh=list.slice(0,20).map(x=>card({url:x.url,thumb:x.thumb,title:x.title},x.channel?x.channel:"Short")).join("");
+    row.innerHTML=(tt+sh)||`<div class="mu">${esc(tx("no_shorts"))}</div>`;
+  }
+  async function load(q){
+    if(!ready()){row.innerHTML=`<div class="mu">${esc(tx("shorts_setup"))}</div>`;return;}
+    row.innerHTML=`<div class="mu">Loading…</div>`;
+    const d=await gj(`${AI_WORKER_URL}?type=shorts&q=${encodeURIComponent(q)}`).catch(()=>null);
+    paint((d&&d.results)||[]);
+  }
+  box.querySelector("#shForm").addEventListener("submit",e=>{e.preventDefault();const q=box.querySelector("#shQ").value.trim()||"sri lanka";load(q);});
+  box.querySelector("#ttGo").addEventListener("click",async()=>{
+    const u=box.querySelector("#ttUrl").value.trim();if(!u)return;
+    if(!ready()){alert("දැනට ලබාගත නොහැකියි.");return;}
+    const d=await gj(`${AI_WORKER_URL}?type=tiktok&url=${encodeURIComponent(u)}`).catch(()=>null);
+    if(!d||!d.item){alert("TikTok link එක වලංගු නැහැ (tiktok.com link එකක් දෙන්න).");return;}
+    const list=[d.item,...saved().filter(x=>x.url!==d.item.url)].slice(0,20);
+    try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}
+    box.querySelector("#ttUrl").value="";
+    load(box.querySelector("#shQ").value.trim()||"sri lanka");
+  });
+  row.addEventListener("click",e=>{
+    const b=e.target.closest(".sh-rm");if(!b)return;e.preventDefault();
+    const list=saved();list.splice(+b.dataset.idx,1);
+    try{localStorage.setItem(KEY,JSON.stringify(list))}catch(err){}
+    load(box.querySelector("#shQ").value.trim()||"sri lanka");
+  });
+  paint([]);
+  lazyStart(box,()=>load("sri lanka"));
+})();
+/* Safe Shield: Google Safe Browsing check through the worker (only if the key is set on the worker) */
+function applySafety(){
+  if(!workerOn()||!PF().shield)return;
+  const els=[...document.querySelectorAll(".tb[data-u]")];
+  if(!els.length)return;
+  const urls=[...new Set(els.map(e=>e.dataset.u))].slice(0,10);
+  gj(`${AI_WORKER_URL}?type=safety&urls=${encodeURIComponent(urls.join(","))}`).then(d=>{
+    const bad=new Set((d&&d.flagged)||[]);
+    els.forEach(e=>{if(bad.has(e.dataset.u)){e.className="tb tb-risk";e.textContent=SHIELD_LABEL.blocked;e.title="Google Safe Browsing: නිර්දේශිත නොවේ (malware/phishing වාර්තා)";const lk=e.closest(".rc")?.querySelector(".rc-t");if(lk)lk.dataset.lvl="blocked";}});
+  }).catch(()=>{});
+}
+/* Safe Shield details (click a badge), risky-link warning, and the blocklist */
+function shieldPanel(url){
+  const r=analyzeUrl(url);
+  let host="";try{host=new URL(url).hostname}catch(e){}
+  const subj=encodeURIComponent("Report link: "+url);
+  const body=encodeURIComponent("Please review this link:\n"+url+"\nReason shown by RESearch: "+r.reasons.join("; "));
+  const risky=r.level==="risk"||r.level==="blocked";
+  openM("🛡️ Safe Shield",`
+    <div class="set-sec"><div class="set-h">${esc(SHIELD_LABEL[r.level]||SHIELD_LABEL.check)}</div>
+      <div class="mu" style="word-break:break-all">${esc(url)}</div></div>
+    <div class="set-sec"><div class="set-h">Why</div><ul class="sh-why">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="set-sec"><div class="set-row">
+      <button class="btn" data-act="sh-block" data-host="${esc(host)}">🚫 Block ${esc(host)}</button>
+      <a class="btn" href="mailto:support@research.lk?subject=${subj}&body=${body}">⚠️ Report link</a>
+      <a class="btn pri" target="_blank" rel="noopener" href="${esc(url)}">Open anyway</a>
+    </div></div>
+    ${risky?`<p class="mu">මේ link එක අවදානම් විය හැකියි. ඉදිරියට යන්නේ ඔයාගේ වගකීමෙන්.</p>`:""}`);
+}
+document.addEventListener("click",e=>{
+  const tb=e.target.closest(".tb[data-u]");
+  if(tb&&!e.target.closest(".rc-bm")){e.preventDefault();shieldPanel(tb.dataset.u);return;}
+  const lk=e.target.closest("a.rc-t[data-lvl]");
+  if(lk&&(lk.dataset.lvl==="risk"||lk.dataset.lvl==="blocked")){
+    if(!confirm("මේ link එක Safe Shield එකෙන් අවදානම් ලෙස සලකුණු වී තියෙනවා. ඉදිරියට යන්නද?")){e.preventDefault();}
+    return;
+  }
+  const bl=e.target.closest('[data-act="sh-block"]');
+  if(bl){const h=bl.dataset.host;if(h){const list=RS.get("rs_block",[]);if(!list.includes(h))list.push(h);RS.set("rs_block",list.slice(0,200));alert(h+" block කළා. Results refresh කරන්න.");closeM();}return;}
+});
+/* Advanced settings helpers */
+function diagInfo(){
+  const rsKeys=Object.keys(localStorage).filter(k=>k.startsWith("rs_")||k==="th"||k==="ul"||k==="cthemes");
+  const bytes=rsKeys.reduce((n,k)=>n+(localStorage.getItem(k)||"").length+k.length,0);
+  let host="(not set)";try{if(workerOn())host=new URL(AI_WORKER_URL).host}catch(e){}
+  return{
+    app:APP_VERSION,
+    time:new Date().toISOString(),
+    online:navigator.onLine,
+    worker:workerOn()?"connected ("+host+")":"not set",
+    googleSearch:(typeof GOOGLE_CX_ID==="string"&&GOOGLE_CX_ID.trim())?"configured":"not set",
+    serviceWorker:("serviceWorker" in navigator)?"supported":"not supported",
+    localDataKeys:rsKeys.length,
+    localDataKB:(bytes/1024).toFixed(1)
+  };
+}
+function renderDiag(){
+  const box=document.getElementById("diagBox");if(!box)return;
+  const d=diagInfo();
+  box.innerHTML=Object.entries(d).map(([k,v])=>`<div class="set-row"><span>${esc(k)}</span><span class="mu">${esc(String(v))}</span></div>`).join("");
+}
+async function clearAppCache(){
+  try{
+    if("caches" in window){const names=await caches.keys();await Promise.all(names.map(n=>caches.delete(n)));}
+    if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()));}
+  }catch(e){}
+  location.reload();
+}
+function resetEverything(){
+  if(!confirm("සියලු RESearch දත්ත මකන්නද? මේක undo කළ නොහැක."))return;
+  if(!confirm("නිසැකවම? (දෙවන තහවුරු කිරීම)"))return;
+  Object.keys(localStorage).forEach(k=>{if(k.startsWith("rs_")||k==="th"||k==="ul"||k==="cthemes")localStorage.removeItem(k);});
+  location.reload();
+}
+/* Speed: start a loader only when its section is near the screen */
+function lazyStart(el,fn){
+  if(!el||!("IntersectionObserver" in window)){fn();return;}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn();}},{rootMargin:"300px 0px"});
+  io.observe(el);
+}
+/* ---- Results: time filter, pagination, count line, thumbs feedback ---- */
+let FRESH="";let WEB_RS=[];let WEB_PAGE=1;
+function renderWebPage(box){
+  const per=Math.max(1,PF().cnt||10), total=WEB_RS.length, pages=Math.max(1,Math.ceil(total/per));
+  WEB_PAGE=Math.min(Math.max(1,WEB_PAGE),pages);
+  const slice=WEB_RS.slice((WEB_PAGE-1)*per,WEB_PAGE*per);
+  const pager=pages>1?`<nav class="pager" aria-label="Pages">${Array.from({length:pages},(_,i)=>`<button class="pg${i+1===WEB_PAGE?" on":""}" data-pg="${i+1}" type="button">${i+1}</button>`).join("")}${WEB_PAGE<pages?`<button class="pg" data-pg="${WEB_PAGE+1}" type="button">Next ›</button>`:""}</nav>`:"";
+  box.innerHTML=`<div class="stats">${esc(tx("about"))} ${total} ${esc(tx("results"))}${FRESH?` · ${({pd:"past day",pw:"past week",pm:"past month",py:"past year"})[FRESH]}`:""}</div>`
+    +slice.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),null)).join("")+pager;
+}
+document.addEventListener("click",e=>{
+  const paa=e.target.closest(".paa-q");if(paa){e.preventDefault();const v=paa.dataset.sq;const q1=document.getElementById("q");if(q1)q1.value=v;doSearch(v);return;}
+  const pg=e.target.closest("[data-pg]");
+  if(pg&&pg.closest("#webBoxWrap, .web-results")){e.preventDefault();WEB_PAGE=+pg.dataset.pg;renderWebPage(pg.closest(".web-results")||pg.parentElement);return;}
+  const fz=e.target.closest("[data-fresh]");
+  if(fz){FRESH=fz.dataset.fresh;document.querySelectorAll("[data-fresh]").forEach(b=>b.classList.toggle("on",b===fz));if(typeof Q==="string"&&Q)doSearch(Q);return;}
+  const fb=e.target.closest("[data-fb]");
+  if(fb){const m=RS.get("rs_fb",{});m[fb.dataset.u]=fb.dataset.fb;RS.set("rs_fb",m);fb.closest(".rc-fb").querySelector(".fbmsg").textContent="ස්තුතියි! ✓";return;}
+  const wl=e.target.closest("[data-welcome-ok]");
+  if(wl){RS.set("rs_welcome_ok",true);document.getElementById("welcome")?.remove();return;}
+});
+/* time filter bar under the results toolbar */
+(function(){
+  const rt=document.querySelector("#res .rtools");if(!rt)return;
+  const bar=document.createElement("div");bar.className="fresh";bar.setAttribute("role","group");bar.setAttribute("aria-label","Time filter");
+  bar.innerHTML=[["","Any time"],["pd","Past day"],["pw","Past week"],["pm","Past month"],["py","Past year"]].map(([v,l])=>`<button type="button" class="pill-btn${v===""?" on":""}" data-fresh="${v}">${l}</button>`).join("");
+  rt.insertAdjacentElement("afterend",bar);
+})();
+/* welcome card on the first visit */
+(function(){
+  if(RS.get("rs_welcome_ok",false))return;
+  const home=document.getElementById("recent")||document.querySelector("main");if(!home)return;
+  const c=document.createElement("div");c.id="welcome";c.className="welcome";
+  c.innerHTML=`<b>${esc(tx("welcome_title"))}</b><p>${esc(tx("welcome_body"))}</p><button class="btn pri" data-welcome-ok="1" type="button">${esc(tx("welcome_ok"))}</button>`;
+  home.parentElement.insertBefore(c,home);
+})();
+/* Accessibility: every icon-only button gets a readable name */
+(function(){
+  document.querySelectorAll("button:not([aria-label])").forEach(b=>{
+    const t=(b.textContent||"").trim();
+    if(t.length<=2&&b.title)b.setAttribute("aria-label",b.title);
+  });
+  document.querySelectorAll("img:not([alt])").forEach(i=>i.setAttribute("alt",""));
+})();
+/* Weather details (click the weather pill): current conditions, 7-day outlook, weather-based suggestions */
+const WX_CODE=c=>c===0?"Clear":c<=3?"Partly cloudy":c<=48?"Fog":c<=67?"Rain / drizzle":c<=77?"Snow":c<=82?"Showers":"Thunderstorm";
+function wxSuggest(cur){
+  const t=cur.temperature_2m,c=cur.weather_code,out=[];
+  if((c>=51&&c<=67)||(c>=80&&c<=99))out.push(["umbrella raincoat","☔ Umbrella / raincoat"]);
+  if(t>=32)out.push(["electric fan","🌀 Fan / AC"]);
+  if(t>=30||c===0)out.push(["sunscreen","🧴 Sunscreen"]);
+  if(c===0&&t>=28)out.push(["sunglasses","🕶️ Sunglasses"]);
+  if(t<=20)out.push(["warm jacket","🧥 Warm clothing"]);
+  return out;
+}
+function affLink(q){
+  const AFF=(window.RS_CONFIG||{}).affiliate||{};
+  const base=AFF.darazBase||"https://www.daraz.lk/catalog/?q={q}";
+  return base.replace("{q}",encodeURIComponent(q));
+}
+async function openWeather(){
+  const _wc=(window.WX_CITIES||{})[localStorage.getItem("rs_wx_city")]||[6.93,79.85];const LAT=_wc[0],LON=_wc[1];
+  if(!workerOn()){openM("☁️ Weather","<p class=\"mu\">Weather දැනට ලබාගත නොහැකියි. පසුව නැවත උත්සාහ කරන්න.</p>");return;}
+  openM("☁️ Weather","<p class=\"mu\">Loading…</p>");
+  const d=await gj(`${AI_WORKER_URL}?type=weather&lat=${LAT}&lon=${LON}`).catch(()=>null);
+  const w=d&&d.weather;
+  if(!w||!w.current){$("#mbd").innerHTML="<p class=\"mu\">දත්ත ලබා ගත නොහැක. පසුව උත්සාහ කරන්න.</p>";return;}
+  const cur=w.current,daily=(w.daily&&w.daily.time)?w.daily.time.map((day,i)=>({day,max:w.daily.temperature_2m_max[i],min:w.daily.temperature_2m_min[i],rain:w.daily.precipitation_probability_max[i]})):[];
+  const sug=wxSuggest(cur);
+  $("#mbd").innerHTML=`
+    <div class="set-sec"><div class="wx-now"><div class="wx-t">${Math.round(cur.temperature_2m)}°</div><div><b>Colombo</b><div class="mu">${esc(WX_CODE(cur.weather_code))} · wind ${Math.round(cur.wind_speed_10m||0)} km/h</div></div></div></div>
+    <div class="set-sec"><div class="set-h">7-day outlook</div><div class="wx-days">${daily.map(x=>`<div class="wx-day"><span>${esc(x.day.slice(5))}</span><b>${Math.round(x.max)}°/${Math.round(x.min)}°</b><span class="mu">☔ ${x.rain??0}%</span></div>`).join("")}</div></div>
+    ${sug.length?`<div class="set-sec"><div class="set-h">අද ගැලපෙන දේවල්</div>${sug.map(([q,l])=>`<a class="btn" style="display:block;margin-bottom:8px" target="_blank" rel="noopener" href="${esc(affLink(q))}">${esc(l)}</a>`).join("")}<p class="mu" style="font-size:12px">Affiliate links: මේවා මගින් ඔයාට ගාස්තුවක් නැතිව අපට කොමිෂන් ලැබිය හැකියි. (Affiliate disclosure)</p></div>`:""}`;
+}
+(function(){const el=document.getElementById("wx");if(!el)return;el.style.cursor="pointer";el.setAttribute("role","button");el.setAttribute("tabindex","0");el.addEventListener("click",openWeather);el.addEventListener("keydown",e=>{if(e.key==="Enter")openWeather();});})();
+/* Ads: only when config.js has your AdSense publisher id (ca-pub-...). Nothing loads otherwise. */
+(function(){
+  const id=((window.RS_CONFIG||{}).adsenseClient||"").trim();
+  if(!/^ca-pub-\d+$/.test(id))return;
+  const s=document.createElement("script");
+  s.async=true;s.crossOrigin="anonymous";
+  s.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(id);
+  document.head.appendChild(s);
+  const slot=document.createElement("div");slot.className="ad-slot";slot.setAttribute("aria-label","Advertisement");
+  slot.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${id}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+  const feed=document.getElementById("feed");
+  if(feed)feed.appendChild(slot);
+  s.onload=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}};
+})();
+/* ---- Posts (Discover): composer + feed. Needs Google login, the subscription and a posts API to go live. ---- */
+(function(){
+  const feed=document.getElementById("feed");if(!feed)return;
+  const cfg=window.RS_CONFIG||{};
+  const MAX=(parseFloat(cfg.maxUploadMB)||50)*1024*1024;
+  const PRICE=cfg.subscriptionLKR||800;
+  const TYPES=["image/jpeg","image/png","image/webp","video/mp4","video/webm"];
+  const connected=!!(cfg.postsApi&&String(cfg.postsApi).trim());
+  const MOD=Object.assign({hideAfterReports:2,reviewFirstPosts:3,blockedWords:[]},cfg.moderation||{});
+  const banned=(t)=>MOD.blockedWords.some(w=>w&&t.toLowerCase().includes(String(w).toLowerCase()));
+  const box=document.createElement("section");box.className="posts-wrap";box.setAttribute("aria-label","Posts");
+  box.innerHTML=`<div class="sh-head"><b data-i18n="posts">Posts</b><button class="btn pri" id="pNew" type="button" data-i18n="post_new">+ Post</button></div>
+    <div class="post-status mu" id="pStatus"></div>
+    <form class="post-composer" id="pForm" hidden>
+      <textarea id="pText" maxlength="500" rows="3" data-i18n-ph="post_ph" aria-label="Post text"></textarea>
+      <input id="pFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" data-i18n-aria="post_attach" aria-label="Attach">
+      <div id="pPrev" class="post-prev"></div>
+      <div class="post-msg mu" id="pMsg"></div>
+      <div class="set-row"><span class="mu" data-i18n-price="post_price">${tx("post_price").replace("{p}",PRICE)}</span><button class="btn pri" type="submit" data-i18n="post_btn">Post</button></div>
+    </form>
+    <div id="pFeed" class="post-feed"></div>`;
+  feed.prepend(box);
+  const $s=(s)=>box.querySelector(s);
+  function status(){
+    if(!connected){$s("#pStatus").textContent=tx("post_not_conn");}
+    else if(!(typeof me!=="undefined"&&me)){$s("#pStatus").textContent=tx("post_login");}
+    else $s("#pStatus").textContent="";
+  }
+  $s("#pNew").onclick=()=>{
+    if(!connected){alert("Posts සේවාව තවම සකස් කර නැහැ.");return;}
+    $s("#pForm").hidden=!$s("#pForm").hidden;
+  };
+  $s("#pFile").onchange=e=>{
+    const f=e.target.files[0];$s("#pMsg").textContent="";$s("#pPrev").innerHTML="";
+    if(!f)return;
+    if(!TYPES.includes(f.type)){$s("#pMsg").textContent="මේ file type එක අනුමත නැහැ (JPG, PNG, WEBP, MP4, WEBM).";e.target.value="";return;}
+    if(f.size>MAX){$s("#pMsg").textContent=`ගොනුව ${(f.size/1048576).toFixed(1)} MB. උපරිම ${cfg.maxUploadMB||50} MB.`;e.target.value="";return;}
+    const url=URL.createObjectURL(f);
+    $s("#pPrev").innerHTML=f.type.startsWith("video")?`<video src="${url}" controls playsinline class="post-media"></video>`:`<img src="${url}" alt="" class="post-media">`;
+  };
+  $s("#pForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const text=$s("#pText").value.trim();
+    if(!text&&!$s("#pFile").files[0]){$s("#pMsg").textContent="Text හෝ media එකක් එකතු කරන්න.";return;}
+    if(banned(text)){$s("#pMsg").textContent="මේ post එකේ අනුමත නැති වචනයක් තියෙනවා. සංස්කරණය කරන්න.";return;}
+    if(!(typeof me!=="undefined"&&me)){$s("#pMsg").textContent="Login වෙන්න.";return;}
+    $s("#pMsg").textContent="පළ කරමින්...";
+    try{
+      const r=await fetch(cfg.postsApi.replace(/\/$/,"")+"/posts",{method:"POST",headers:{"Content-Type":"application/json",...authHdr()},body:JSON.stringify({text})});
+      if(r.status===402){$s("#pMsg").innerHTML=`${esc(tx("post_locked"))} <button class="lnk" type="button" data-subscribe="1">${esc(tx("subscribe"))}</button>`;return;}
+      if(!r.ok)throw new Error(r.status);
+      $s("#pText").value="";$s("#pFile").value="";$s("#pPrev").innerHTML="";$s("#pForm").hidden=true;
+      loadFeed();
+    }catch(err){$s("#pMsg").textContent="පළ කිරීම අසාර්ථකයි. පසුව උත්සාහ කරන්න.";}
+  });
+  async function loadFeed(){
+    const list=$s("#pFeed");
+    if(!connected){list.innerHTML=`<div class="mu">${esc(tx("post_not_conn"))}</div>`;return;}
+    const d=await fetch(cfg.postsApi.replace(/\/$/,"")+"/posts").then(r=>r.json()).catch(()=>null);
+    const items=((d&&d.posts)||[]).filter(p=>!p.hidden&&(p.reports||0)<MOD.hideAfterReports);
+    const media=(p)=>!p.mediaUrl?"":(p.mediaType==="video"
+      ?`<video class="post-media" src="${esc(p.mediaUrl)}" controls playsinline preload="metadata"></video>`
+      :`<img class="post-media" loading="lazy" alt="" src="${esc(p.mediaUrl)}">`);
+    list.innerHTML=items.length?items.map(p=>`<article class="post-card${p.pinned?" pinned":""}">${p.pinned?`<span class="tag">${esc(tx("post_pinned"))}</span>`:""}<div class="mu">${esc(p.author||"")} · ${esc((p.time||"").slice(0,16).replace("T"," "))}</div><p>${esc(p.text||"")}</p>${media(p)}<button class="lnk" type="button" data-report="${esc(p.id||"")}">${esc(tx("post_report"))}</button></article>`).join(""):`<div class="mu">${esc(tx("post_empty"))}</div>`;
+  }
+  document.addEventListener("click",async e=>{
+    const rb=e.target.closest("[data-report]");if(!rb)return;
+    if(!connected){alert("Report කිරීම සේවාව සම්බන්ධ වූ පසු ක්‍රියාත්මකයි.");return;}
+    await fetch(cfg.postsApi.replace(/\/$/,"")+"/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:rb.dataset.report})}).catch(()=>{});
+    rb.textContent="Reported ✓ (reports "+MOD.hideAfterReports+" ක් ආවොත් සඟවනවා)";
+  });
+  status();loadFeed();
+  document.addEventListener("rs:lang",()=>{status();loadFeed();});
+})();
+/* Subscribe (manual payment until a gateway is connected) */
+function openSubscribe(){
+  const cfg=window.RS_CONFIG||{};const P=cfg.payment||{};
+  const base=(cfg.postsApi||"").replace(/\/$/,"");
+  const show=(info)=>{
+    const have=[info.bankName&&`<b>Bank:</b> ${esc(info.bankName)}`,info.accountName&&`<b>Name:</b> ${esc(info.accountName)}`,info.accountNo&&`<b>Account:</b> ${esc(info.accountNo)}`,info.ezcash&&`<b>eZ Cash:</b> ${esc(info.ezcash)}`].filter(Boolean);
+    const el=document.getElementById("payBox");if(el)el.innerHTML=have.length?have.join("<br>"):`<span class="mu">Payment details තවම සකස් කර නැහැ.</span>`;
+  };
+  openM("⭐ Subscribe Rs "+(cfg.subscriptionLKR||800)+" / මාසය",`
+    <div class="set-sec"><div class="set-h">ගෙවන ආකාරය</div><div id="payBox" style="line-height:1.8"><span class="mu">Loading…</span></div>
+      <p class="mu" style="font-size:12px">${esc(P.note||"Reference: ඔයාගේ Gmail ලියන්න")}</p></div>
+    <div class="set-sec"><div class="set-h">ගෙවීම කළාද? Receipt එක upload කරන්න</div>
+      <input id="subRef" placeholder="Reference / ගෙවූ දිනය" aria-label="Payment reference" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)">
+      <p><input id="subFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Receipt image"></p>
+      <div class="set-row"><span class="mu">Admin තහවුරු කළ පසු දායකත්වය සක්‍රිය වේ.</span><button class="btn pri" id="subSend" type="button">Send</button></div>
+      <p id="subMsg" class="mu"></p></div>`,
+  ()=>{
+    if(base){fetch(base+"/payment-info").then(r=>r.json()).then(show).catch(()=>show(P));}else show(P);
+    document.getElementById("subSend").onclick=async()=>{
+      const msg=document.getElementById("subMsg");
+      const ref=document.getElementById("subRef").value.trim();
+      const f=document.getElementById("subFile").files[0];
+      const uid=(typeof me!=="undefined"&&me&&me.id)?me.id:"";
+      if(!uid){msg.textContent="පළමුව Login වෙන්න.";return;}
+      if(!ref){msg.textContent="Reference එක ලියන්න.";return;}
+      if(!f){msg.textContent="Receipt image එක තෝරන්න.";return;}
+      if(!["image/jpeg","image/png","image/webp"].includes(f.type)){msg.textContent="JPG, PNG හෝ WEBP පමණයි.";return;}
+      if(f.size>1500000){msg.textContent="Receipt එක 1.5 MB ට වඩා විශාලයි. Screenshot එකක් (ඉඩ අඩු) ගන්න.";return;}
+      const receipt=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+      msg.textContent="යවමින්…";
+      const r=await fetch(base+"/subscribe/request",{method:"POST",headers:{"Content-Type":"application/json","x-user-id":uid,...authHdr()},body:JSON.stringify({ref,receipt})}).catch(()=>null);
+      if(r&&r.status===201)msg.textContent="ඉල්ලීම ලැබුණා ✓ Admin තහවුරු කරන තෙක් රැඳී සිටින්න.";
+      else if(r&&r.status===409)msg.textContent="දැනටමත් ඉල්ලීමක් pending තියෙනවා.";
+      else msg.textContent="ඉල්ලීම යැවීමට නොහැකි වුණා. ("+(r?r.status:"network")+")";
+    };
+  });
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-subscribe]")){e.preventDefault();openSubscribe();}});
+/* Search suggestions: keyboard navigation (↓ ↑ to move, Enter to choose, Esc to close) */
+(function(){
+  const box=document.getElementById("sugBox");if(!box)return;
+  let idx=-1;
+  const rows=()=>[...box.querySelectorAll(".sug-row")];
+  const mark=()=>rows().forEach((r,i)=>{r.classList.toggle("on",i===idx);r.setAttribute("aria-selected",i===idx?"true":"false");});
+  ["q","q2"].forEach(id=>{const inp=document.getElementById(id);if(!inp)return;
+    inp.addEventListener("input",()=>{idx=-1;});
+    inp.addEventListener("keydown",e=>{
+      if(box.hidden)return;
+      const n=rows().length;if(!n)return;
+      if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%n;mark();}
+      else if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+n)%n;mark();}
+      else if(e.key==="Enter"&&idx>=0){e.preventDefault();const v=rows()[idx].dataset.sq;inp.value=v;box.hidden=true;doSearch(v);}
+    });
+  });
+})();
+/* Offline: show saved searches and a clear message instead of a blank page */
+(function(){
+  const show=()=>{
+    const bar=document.getElementById("offlineBar");
+    if(!navigator.onLine){
+      if(!bar){const d=document.createElement("div");d.id="offlineBar";d.className="offline-bar";d.setAttribute("role","status");
+        d.innerHTML="📴 Internet නැහැ. ගබඩා කළ searches පමණයි පෙන්වන්නේ.";document.body.prepend(d);}
+    }else if(bar)bar.remove();
+  };
+  window.addEventListener("online",show);window.addEventListener("offline",show);show();
+})();
+/* ---- Quick answers: calculator, units, currency, knowledge panel, suggested questions ---- */
+/* Safe arithmetic (no eval): + - * / ^ ( ) and sqrt(), abs() */
+function calcEval(src){
+  const s=src.replace(/\s+/g,"").replace(/\^/g,"**");
+  if(!/^[0-9.+\-*/()]*(sqrt|abs)?[0-9.+\-*/()]*$/.test(s)&&!/^[0-9.+\-*/()sqrtabs]+$/.test(s))return null;
+  let i=0;const t=s.replace(/sqrt/g,"√").replace(/abs/g,"∣");
+  function num(){let m=t.slice(i).match(/^\d+(\.\d+)?/);if(!m)throw 0;i+=m[0].length;return parseFloat(m[0]);}
+  function atom(){
+    if(t[i]==="√"){i++;return Math.sqrt(atom());}
+    if(t[i]==="∣"){i++;return Math.abs(atom());}
+    if(t[i]==="("){i++;const v=expr();if(t[i]!==")")throw 0;i++;return v;}
+    if(t[i]==="-"){i++;return -atom();}
+    return num();
+  }
+  function pow(){let v=atom();while(t[i]==="*"&&t[i+1]==="*"){i+=2;v=Math.pow(v,atom());}return v;}
+  function term(){let v=pow();while(t[i]==="*"&&t[i+1]!=="*"||t[i]==="/"){const op=t[i];i++;const r=pow();v=op==="*"?v*r:v/r;}return v;}
+  function expr(){let v=term();while(t[i]==="+"||t[i]==="-"){const op=t[i];i++;const r=term();v=op==="+"?v+r:v-r;}return v;}
+  try{const v=expr();if(i!==t.length||!isFinite(v))return null;return v;}catch(e){return null;}
+}
+const QA_UNITS={
+  length:{m:1,km:1000,cm:0.01,mm:0.001,mi:1609.344,mile:1609.344,miles:1609.344,ft:0.3048,feet:0.3048,in:0.0254,inch:0.0254,yd:0.9144},
+  mass:{kg:1,g:0.001,mg:0.000001,lb:0.45359237,lbs:0.45359237,oz:0.0283495},
+  volume:{l:1,ml:0.001,gal:3.78541},
+};
+const QA_TEMP=["c","f","k"];
+function unitConvert(q){
+  const m=q.trim().toLowerCase().match(/^([\d.]+)\s*([a-z°]+)\s+(?:to|in)\s+([a-z°]+)$/);
+  if(!m)return null;
+  const v=parseFloat(m[1]),from=m[2].replace("°",""),to=m[3].replace("°","");
+  if(QA_TEMP.includes(from)&&QA_TEMP.includes(to)){
+    const c=from==="c"?v:from==="f"?(v-32)*5/9:v-273.15;
+    const out=to==="c"?c:to==="f"?c*9/5+32:c+273.15;
+    return {value:Math.round(out*1000)/1000,label:to.toUpperCase()+" ("+v+" "+from.toUpperCase()+")"};
+  }
+  for(const tbl of Object.values(QA_UNITS)){
+    if(tbl[from]&&tbl[to]){const out=v*tbl[from]/tbl[to];return{value:Math.round(out*10000)/10000,label:to+" ("+v+" "+from+")"};}
+  }
+  return null;
+}
+function currencyQuery(q){
+  const m=q.trim().toUpperCase().match(/^([\d.,]+)\s*([A-Z]{3})\s+(?:TO|IN)\s+([A-Z]{3})$/);
+  return m?{amount:parseFloat(m[1].replace(/,/g,"")),from:m[2],to:m[3]}:null;
+}
+async function currencyAnswer(c){
+  try{
+    const r0=await fetch(`https://open.er-api.com/v6/latest/${c.from}`);
+    if(r0.ok){const d0=await r0.json();const rate=d0&&d0.rates&&d0.rates[c.to];if(rate)return {value:Math.round(rate*c.amount*100)/100,label:c.to+" · rates by open.er-api.com"};}
+  }catch(e){}
+  if(c.from==="LKR"||c.to==="LKR")return null;
+  try{
+    const r=await fetch(`https://api.frankfurter.app/latest?amount=${c.amount}&from=${c.from}&to=${c.to}`);
+    if(!r.ok)return null;const d=await r.json();
+    return {value:Math.round(d.rates[c.to]*100)/100,label:c.to};
+  }catch(e){return null;}
+}
+async function knowledgePanel(q){
+  try{
+    const ws=await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=1&format=json&origin=*`).then(r=>r.json());
+    const top=(ws.search||[])[0];if(!top)return null;
+    const sum=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent((top.label||q).replace(/ /g,"_"))}`).then(r=>r.ok?r.json():null).catch(()=>null);
+    return {title:top.label||q,desc:top.description||"",extract:(sum&&sum.extract)||"",thumb:(sum&&sum.thumbnail&&sum.thumbnail.source)||"",url:(sum&&sum.content_urls&&sum.content_urls.desktop.page)||("https://www.wikidata.org/wiki/"+top.id)};
+  }catch(e){return null;}
+}
+async function suggestedQuestions(q){
+  try{
+    const d=await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=4&namespace=0&format=json&origin=*`).then(r=>r.json());
+    return (d&&d[1]||[]).slice(0,4).map(t=>({question:`What is ${t}?`,topic:t}));
+  }catch(e){return [];}
+}
+async function renderQuickAnswers(q, box){
+  const parts=[];
+  const calc=calcEval(q);
+  if(calc!==null&&/[+\-*/^()]|sqrt|abs/.test(q)&&q.trim()!==""&&!/^[\d.]+$/.test(q.trim())){
+    parts.push(`<div class="qa"><span class="mu">Calculator</span><b>${esc(q.trim())} = ${esc(String(Math.round(calc*1e10)/1e10))}</b></div>`);
+  }
+  const rq=routeQuery(q);
+  if(rq){const ra=await routeAnswer(rq).catch(()=>null);if(ra)parts.push(`<div class="qa"><span class="mu">Route</span><b>${esc(ra.from)} → ${esc(ra.to)}: ${ra.km} km, about ${ra.min} min (driving)</b><a href="${esc(ra.url)}" target="_blank" rel="noopener">Open map ↗</a></div>`);}
+  const u=unitConvert(q);
+  if(u)parts.push(`<div class="qa"><span class="mu">Convert</span><b>${esc(String(u.value))} ${esc(u.label)}</b></div>`);
+  const c=currencyQuery(q);
+  if(c){const cv=await currencyAnswer(c);if(cv)parts.push(`<div class="qa"><span class="mu">Currency</span><b>${esc(String(c.amount))} ${esc(c.from)} = ${esc(String(cv.value))} ${esc(cv.label)}</b></div>`);}
+  box.innerHTML=parts.join("");
+  if(!calc&&!u&&!c&&!rq&&isMedicalQuery(q)){
+    const mc=await medicalCard(q);
+    if(box.isConnected)box.insertAdjacentHTML("beforeend",mc);
+    const qs0=await suggestedQuestions(q);
+    if(qs0.length&&box.isConnected)box.insertAdjacentHTML("beforeend",`<div class="paa"><div class="mu">Suggested questions</div>${qs0.map(x=>`<button class="paa-q" type="button" data-sq="${esc(x.topic)}">${esc(x.question)}</button>`).join("")}</div>`);
+    return;
+  }
+  if(!calc&&!u&&!c){
+    const kp=await knowledgePanel(q);
+    if(kp&&box.isConnected){box.insertAdjacentHTML("beforeend",`<div class="kp">${kp.thumb?`<img src="${esc(kp.thumb)}" alt="" loading="lazy">`:""}<div><b>${esc(kp.title)}</b><div class="mu">${esc(kp.desc)}</div><p>${esc(kp.extract.slice(0,300))}${kp.extract.length>300?"…":""}</p><a href="${esc(kp.url)}" target="_blank" rel="noopener">Read more ↗</a></div></div>`);}
+    const qs=await suggestedQuestions(q);
+    if(qs.length&&box.isConnected){box.insertAdjacentHTML("beforeend",`<div class="paa"><div class="mu">Suggested questions</div>${qs.map(x=>`<button class="paa-q" type="button" data-sq="${esc(x.topic)}">${esc(x.question)}</button>`).join("")}</div>`);}
+  }
+}
+/* the results page: quick answers appear above the web results */
+(function(){
+  const orig=typeof render==="function"?null:null;
+  document.addEventListener("rs:results",e=>{const {q,box}=e.detail||{};if(q&&box)renderQuickAnswers(q,box);});
+})();
+/* Sri Lanka local tools: official links, shown on the home page */
+(function(){
+  const tools=[["🎓 Exam results","https://www.doenets.lk"],["💼 Job notices","https://www.topjobs.lk"],["🚌 Bus timetable","https://www.sltb.gov.lk"],["🌦️ Weather (DMC)","https://www.meteo.gov.lk"],["📜 Government notices","https://www.gov.lk"]];
+  const host=document.getElementById("recent");if(!host||document.getElementById("lkTools"))return;
+  const box=document.createElement("nav");box.id="lkTools";box.className="lk-tools";box.setAttribute("aria-label","Sri Lanka tools");
+  box.innerHTML=`<div class="mu" style="font-size:13px;margin-bottom:6px">Sri Lanka tools</div><div class="lk-row">${tools.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>`;
+  host.parentElement.insertBefore(box,host.nextSibling);
+})();
+/* ---- Result quality: relevance, your feedback, and source type ---- */
+function relevanceScore(x,q){
+  const terms=(q||"").toLowerCase().split(/\s+/).filter(t=>t.length>1);
+  if(!terms.length)return 0;
+  const text=((x.title||"")+" "+(x.snippet||"")).toLowerCase();
+  let s=0;for(const t of terms){if(text.includes(t))s+=1;if((x.title||"").toLowerCase().includes(t))s+=0.5;}
+  return s/(terms.length*1.5);
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+  body.rs-lite .img-strip,body.rs-lite .vid-strip,body.rs-lite .book-cover,body.rs-lite .rc-src img,body.rs-lite img.short-img,body.rs-lite #discTrend img{display:none!important}
+  .rs-tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px 12px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-size:12px}
+  .rs-tbar .pill-btn{padding:3px 9px;font-size:11px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);cursor:pointer}
+  .rs-tbar .pill-btn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+  .tag.boost{background:rgba(245,158,11,.18);color:#d97706}
+</style>`);
+
+/* Zero-Tracker Link Cleaning & Redirect Unwrapping */
+function cleanDirectUrl(raw){
+  try{
+    let u=new URL(raw);
+    if(/google\./i.test(u.hostname)&&u.pathname==="/url"&&u.searchParams.get("q"))u=new URL(u.searchParams.get("q"));
+    else if(/l\.facebook\.com$/i.test(u.hostname)&&u.searchParams.get("u"))u=new URL(u.searchParams.get("u"));
+    else if(/duckduckgo\.com$/i.test(u.hostname)&&u.searchParams.get("uddg"))u=new URL(u.searchParams.get("uddg"));
+    const drop=/^(utm_|fbclid|gclid|yclid|mc_cid|mc_eid|igshid|si|ref_src|spm|ved|ei|usg)$/i;
+    [...u.searchParams.keys()].forEach(k=>{if(drop.test(k))u.searchParams.delete(k);});
+    return u.toString();
+  }catch(e){return String(raw||"");}
+}
+
+/* Permanent Domain Mute & Boost */
+function isDomainMuted(h){
+  const host=String(h||"").toLowerCase().replace(/^www\./,"");
+  return host&&(RS.get("rs_block",[])||[]).some(d=>host===d||host.endsWith("."+d));
+}
+function isDomainBoosted(h){
+  const host=String(h||"").toLowerCase().replace(/^www\./,"");
+  return host&&(RS.get("rs_boost",[])||[]).some(d=>host===d||host.endsWith("."+d));
+}
+function toggleDomainBoost(h){
+  const host=String(h||"").toLowerCase().replace(/^www\./,"");if(!host)return;
+  let list=RS.get("rs_boost",[])||[];
+  if(list.includes(host))list=list.filter(x=>x!==host);
+  else list=[host,...list].slice(0,100);
+  RS.set("rs_boost",list);
+}
+function muteDomain(h){
+  const host=String(h||"").toLowerCase().replace(/^www\./,"");if(!host)return;
+  const list=[...new Set([host,...(RS.get("rs_block",[])||[])])].slice(0,200);
+  RS.set("rs_block",list);
+}
+
+/* Safe Shield Clean Link Preview */
+function previewCleanUrl(url,title){
+  const clean=cleanDirectUrl(url);
+  const r=analyzeUrl(clean);
+  const lvl=r.level==="safe"?"🟢 Safe":r.level==="risk"?"🔴 Risky":"🟡 Check";
+  openM("🛡️ Safe Shield Link Preview",`
+    <div style="font-weight:700;margin-bottom:6px">${esc(title||clean)}</div>
+    <div class="mu" style="font-size:12px;margin-bottom:8px">Status: <b>${lvl}</b></div>
+    <div class="card" style="padding:10px;word-break:break-all;font-size:12px;margin-bottom:10px">
+      <b>Clean Direct URL (Trackers Stripped):</b><br>${esc(clean)}
+    </div>
+    ${r.reasons.length?`<ul style="font-size:13px;margin:0 0 10px 18px">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="mu" style="font-size:13px">Trackers හෝ phishing සලකුණු හමු වුණේ නැහැ ✓</p>'}
+    <a class="btn pri" href="${esc(clean)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open Clean Link ↗</a>`);
+}
+
+/* Saved Collections / Research Folders */
+function getFolders(){
+  const f=RS.get("rs_folders",null);
+  return (f&&typeof f==="object"&&!Array.isArray(f))?f:{Study:[],Work:[],Research:[]};
+}
+function saveToFolderModal(url,title){
+  const clean=cleanDirectUrl(url), folders=getFolders(), names=Object.keys(folders);
+  openM("📁 Save to Research Folder",`
+    <div class="mu" style="font-size:13px;margin-bottom:8px">${esc(title||clean)}</div>
+    <div style="display:grid;gap:6px;margin-bottom:10px" id="flPick">
+      ${names.map(n=>`<button type="button" class="btn" data-fn="${esc(n)}" style="text-align:left">📁 ${esc(n)} (${(folders[n]||[]).length})</button>`).join("")}
+    </div>
+    <div class="row"><input class="fi" id="flNew" style="margin:0" placeholder="New folder name…"><button type="button" class="btn pri" id="flAdd">+ Create &amp; Save</button></div>`,()=>{
+    const put=(name)=>{
+      const fn=String(name||"").trim().slice(0,40);if(!fn)return;
+      const all=getFolders();
+      if(!Array.isArray(all[fn]))all[fn]=[];
+      if(!all[fn].some(x=>x.u===clean))all[fn].unshift({u:clean,t:title||clean,at:Date.now()});
+      RS.set("rs_folders",all);closeM();
+      if(typeof svToast==="function")svToast(`📁 "${fn}" හි සුරැකුණා ✓`);
+    };
+    $("#flPick").onclick=e=>{const b=e.target.closest("[data-fn]");if(b)put(b.dataset.fn);};
+    $("#flAdd").onclick=()=>put($("#flNew").value);
+  });
+}
+function foldersApp(activeName){
+  const folders=getFolders(), names=Object.keys(folders);
+  const cur=activeName&&folders[activeName]?activeName:(names[0]||"Study");
+  const items=folders[cur]||[];
+  openM("📁 Saved Collections / Folders",`
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="fcTabs">
+      ${names.map(n=>`<button type="button" class="btn${n===cur?" pri":""}" data-ft="${esc(n)}" style="font-size:12px;padding:4px 10px">📁 ${esc(n)} (${(folders[n]||[]).length})</button>`).join("")}
+    </div>
+    <div style="display:grid;gap:6px;max-height:280px;overflow-y:auto" id="fcList">
+      ${items.length?items.map((x,i)=>`<div class="card" style="padding:8px 10px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div style="min-width:0;flex:1"><a href="${esc(x.u)}" target="_blank" rel="noopener" style="font-weight:600;font-size:13px">${esc(x.t||x.u)}</a><div class="mu" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.u)}</div></div>
+        <button type="button" class="btn" data-fdel="${i}" style="font-size:11px;padding:4px 8px">✕</button>
+      </div>`).join(""):'<div class="mu" style="font-size:13px">මෙම folder එක හිස්. ඕනෑම search result එකක "📁 Folder" ඔබලා එකතු කරන්න.</div>'}
+    </div>
+    <div class="row" style="margin-top:10px"><input class="fi" id="fcNew" style="margin:0" placeholder="New folder…"><button type="button" class="btn" id="fcMk">+ New</button><button type="button" class="btn" id="fcExp">⬇️ Export</button></div>`,()=>{
+    $("#fcTabs").onclick=e=>{const b=e.target.closest("[data-ft]");if(b)foldersApp(b.dataset.ft);};
+    $("#fcList").onclick=e=>{
+      const b=e.target.closest("[data-fdel]");if(!b)return;
+      const all=getFolders();all[cur].splice(+b.dataset.fdel,1);RS.set("rs_folders",all);foldersApp(cur);
+    };
+    $("#fcMk").onclick=()=>{const n=$("#fcNew").value.trim().slice(0,40);if(!n)return;const all=getFolders();if(!all[n])all[n]=[];RS.set("rs_folders",all);foldersApp(n);};
+    $("#fcExp").onclick=()=>{
+      const url=URL.createObjectURL(new Blob([JSON.stringify(getFolders(),null,2)],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="research-collections.json";a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+  });
+}
+
+/* Custom Focus Profiles (Work / Study / Research / Quick) */
+function getFocusProfile(){return RS.get("rs_focus","default");}
+function setFocusProfile(mode){
+  RS.set("rs_focus",mode);
+  if(mode==="work"){setPref("lite",false);setPref("cnt",10);AIon=true;}
+  else if(mode==="study"){setPref("lite",false);setPref("cnt",10);if(typeof Q==="string"&&Q&&TAB==="all"){TAB="books";drawTabs();}}
+  else if(mode==="research"){setPref("lite",false);setPref("cnt",20);AIon=true;}
+  else if(mode==="quick"){setPref("lite",true);setPref("compact",true);setPref("cnt",5);}
+  if(typeof Q==="string"&&Q)render();
+}
+
+function feedbackBoost(url){const m=RS.get("rs_fb",{});return m[url]==="up"?0.6:m[url]==="down"?-1:0;}
+function sortWeb(list,q){
+  return list
+    .filter(x=>!isDomainMuted(hostOf(x.url)))
+    .map((x,i)=>{
+      const boost=isDomainBoosted(hostOf(x.url))?2.5:0;
+      return {x,i,s:relevanceScore(x,q)+feedbackBoost(x.url)+boost};
+    })
+    .sort((p,r)=>(r.s-p.s)||(p.i-r.i))
+    .map(o=>o.x);
+}
+const SRC_KINDS=[
+  [/(\.gov\.lk|\.gov$|\.edu$|\.edu\.lk|^gov\.lk$)/i,"Official"],
+  [/wikipedia|wikidata|wiktionary/i,"Encyclopedia"],
+  [/stackoverflow|stackexchange|github|developer\./i,"Developer"],
+  [/arxiv|openalex|crossref|pubmed|doi\.org/i,"Research"],
+  [/adaderana|hirunews|newsfirst|dailymirror|bbc\.|reuters|cnn\.|aljazeera|news\./i,"News"],
+];
+function srcKind(url){let h="";try{h=new URL(url).hostname}catch(e){return ""}for(const [re,label] of SRC_KINDS)if(re.test(h))return label;return "";}
+/* quick answer: directions. Example: "route colombo to kandy" (OpenStreetMap geocoding + OSRM routing, no key) */
+function routeQuery(q){const m=q.trim().match(/^(?:route|directions?)\s+(.+?)\s+to\s+(.+)$/i);return m?{from:m[1],to:m[2]}:null;}
+async function geocode(place){
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place)}&format=json&limit=1`,{headers:{"Accept-Language":"en"}});
+  const d=await r.json();return d&&d[0]?{lat:+d[0].lat,lon:+d[0].lon,name:(d[0].display_name||place).split(",")[0]}:null;
+}
+async function routeAnswer(rq){
+  const A=await geocode(rq.from),B=await geocode(rq.to);
+  if(!A||!B)return null;
+  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${A.lon},${A.lat};${B.lon},${B.lat}?overview=false`);
+  const d=await r.json();
+  const route=d&&d.routes&&d.routes[0];if(!route)return null;
+  return {from:A.name,to:B.name,km:Math.round(route.distance/100)/10,min:Math.round(route.duration/60),url:`https://www.openstreetmap.org/directions?from=${A.lat}%2C${A.lon}&to=${B.lat}%2C${B.lon}`};
+}
+/* Images tab: filter chips by shape / size (uses the size Brave returns; unknown size is kept under All) */
+function paintImgs(f){
+  const all=window.__imgRs||[];
+  const keep=all.filter(x=>{
+    const W=x.w||0,H=x.h||0;
+    if(f==="wide")return W&&H?W>H*1.2:true;
+    if(f==="tall")return W&&H?H>W*1.2:true;
+    if(f==="large")return W&&H?(W>=800||H>=800):true;
+    return true;
+  });
+  const bar=`<div class="fresh">${[["all","All"],["wide","Wide"],["tall","Tall"],["large","Large"]].map(([v,l])=>`<button type="button" class="pill-btn${v===f?" on":""}" data-imgf="${v}">${l}</button>`).join("")}</div>`;
+  $("#rb").innerHTML=bar+`<div class="img-grid">${keep.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(x.title||"")}" src="${esc(x.thumb)}"><span>${esc(x.title||"")}</span></a>`).join("")}</div>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-imgf]");if(b){paintImgs(b.dataset.imgf);}});
+/* Lazy images everywhere (news, shorts, posts, results) so the page loads faster */
+(function(){
+  const fix=()=>document.querySelectorAll("img:not([loading])").forEach(i=>i.setAttribute("loading","lazy"));
+  fix();
+  new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+})();
+/* ---- Medical card: short, sourced health info with a clear safety notice ---- */
+const MED_RE=/\b(symptoms?|disease|illness|infection|fever|cough|cold|flu|diabetes|cancer|covid|dengue|malaria|typhoid|hypertension|blood pressure|asthma|migraine|headache|pain|allergy|pregnan\w*|medicine|medication|tablet|dose|dosage|vaccine|vaccination|injury|wound|rash|vomiting|diarrh\w*)\b|රෝග|වේදනා|කැස්ස|උණ|ඖෂධ|බෙහෙත්|தொற்று|நோய்|காய்ச்சல்|மருந்து|வலி/i;
+const MED_NOTICE="මෙය වෛද්‍ය උපදෙස් නොවේ. ගැටළුවක් ඇත්නම් වෛද්‍යවරයෙකු හෝ ළඟම රෝහලක් හමුවන්න. හදිසි අවස්ථාවක් නම් ඉක්මනින් රෝහලට යන්න.";
+function isMedicalQuery(q){return MED_RE.test(q||"");}
+async function medicalCard(q){
+  const kp=await knowledgePanel(q).catch(()=>null);
+  const body=kp&&kp.extract?esc(kp.extract.slice(0,420))+(kp.extract.length>420?"…":""):"මෙම විෂය ගැන කෙටි තොරතුරු හමු වුණේ නැහැ.";
+  return `<div class="med"><div class="med-h">🩺 සෞඛ්‍ය තොරතුරු</div>
+    <b>${kp?esc(kp.title):esc(q)}</b>
+    <p>${body}</p>
+    <div class="med-notice" role="note">⚠️ ${esc(MED_NOTICE)}</div>
+    <div class="med-src"><a href="https://medlineplus.gov/" target="_blank" rel="noopener">MedlinePlus (සාක්ෂි මත පදනම් වූ සෞඛ්‍ය තොරතුරු) ↗</a>${kp?` · <a href="${esc(kp.url)}" target="_blank" rel="noopener">Wikipedia ↗</a>`:""}</div></div>`;
+}
 /* ===== RESearch v4 shortcuts ===== */
 document.addEventListener("keydown",e=>{if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;const t=document.activeElement?.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;e.preventDefault();const r=$("#res");const f=r&&r.style.display!=="none"?$("#q2"):$("#q");f?.focus();});
 function goHome(){$("#res").style.display="none";$("#home").style.display="flex";$("#feed").style.display="";$("#q").value="";syncClearBtns();navPush({view:"home",q:"",tab:"all"});}
 function doSearch(q,startTab){
-  q=q.trim();if(!q)return;saveRecent(q);
+  q=q.trim();if(!q)return;
+  /* Instant Action Commands (!Bangs & Slash Commands) */
+  if(q.startsWith("/")){
+    const cmd=q.slice(1).trim().toLowerCase();
+    if(cmd==="shorts"){openShortsPanel();return;}
+    if(cmd==="cricket"){openCricket();return;}
+    if(cmd==="settings"){openSettings();return;}
+    if(cmd==="folders"||cmd==="collections"){foldersApp();return;}
+    if(cmd==="lite"){setPref("lite",!PF().lite);return;}
+    if(cmd==="clear"){RS.set("rs_recent",[]);renderRecent();return;}
+  }
+  if(q.startsWith("!")){
+    const m=q.match(/^!([a-z]+)\s*(.*)$/i);
+    if(m){
+      const cmd=m[1].toLowerCase(), rest=m[2].trim();
+      if(cmd==="shorts"){openShortsPanel();return;}
+      if(cmd==="cricket"){openCricket();return;}
+      if(cmd==="img"&&rest){doSearch(rest,"img");return;}
+      if((cmd==="yt"||cmd==="vid")&&rest){doSearch(rest,"vid");return;}
+      if(cmd==="news"&&rest){doSearch(rest,"news");return;}
+      if(cmd==="map"&&rest){doSearch(rest,"map");return;}
+      if(cmd==="books"&&rest){doSearch(rest,"books");return;}
+      if(cmd==="w"&&rest){doSearch(rest,"all");return;}
+      if(cmd==="tr"){transApp();if(rest)setTimeout(()=>{const ti=$("#ti");if(ti){ti.value=rest;$("#tb")?.click();}},60);return;}
+      if(cmd==="calc"){calcApp();return;}
+      if(cmd==="timer"){timerApp();return;}
+      if(cmd==="gh"&&rest){window.open("https://github.com/search?q="+encodeURIComponent(rest),"_blank","noopener");return;}
+      if(cmd==="g"&&rest){window.open("https://www.google.com/search?q="+encodeURIComponent(rest),"_blank","noopener");return;}
+      if(cmd==="so"&&rest){doSearch(rest+" stackoverflow","all");return;}
+    }
+  }
+  saveRecent(q);
   if(SEC.on&&SEC.safeSearch&&isSpamQuery(q)){
     openM("🛡️ Safe Shield — Blocked Spam Query",`<p>SafeSearch blocked a potentially unsafe or spammy query to keep your device safe. You can adjust SafeSearch in <b>Safe Shield</b> settings.</p><button class="btn pri" onclick="closeM()">OK</button>`);
     return;
@@ -1174,6 +2150,26 @@ async function render(){
   const c=/[\d)]\s*[+\-*/^%]\s*[\d(]|^[\d.]+\s*[*/^]\s*[\d.]+/.test(q)?calc(q):null;
   if(c!==null)b.insertAdjacentHTML("beforeend",`<div class="card"><div class="mu">Calculator</div><div style="font-size:30px;font-weight:700">${esc(q)} = ${c}</div></div>`);
 
+  /* Google-style Instant Dictionary & Translate cards */
+  const dm=q.match(/^(?:define|meaning of|what is the meaning of)\s+([a-zA-Z-]{2,40})$/i);
+  if(dm&&TAB==="all"){
+    const dc=document.createElement("div");b.appendChild(dc);
+    fetchDict(dm[1]).then(e=>{
+      if(!e||q!==Q)return;
+      dc.innerHTML=`<div class="card"><div class="mu">📖 Dictionary</div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><b style="font-size:20px">${esc(e.word)}</b><span class="mu">${esc(e.phonetic)}</span></div>${e.meanings.slice(0,2).map(m=>`<div style="margin-top:6px"><i style="color:var(--ac)">${esc(m.pos)}</i>: ${esc(m.defs[0]||"")}</div>`).join("")}</div>`;
+    });
+  }
+  const tm=q.match(/^translate\s+(.+?)\s+to\s+([a-zA-Z]{2,20})$/i);
+  if(tm&&TAB==="all"){
+    const lmap={sinhala:"si",tamil:"ta",english:"en",korean:"ko",hindi:"hi",arabic:"ar",japanese:"ja",french:"fr",german:"de",spanish:"es",chinese:"zh"};
+    const tl=lmap[tm[2].toLowerCase()]||tm[2].toLowerCase().slice(0,2);
+    const tc=document.createElement("div");b.appendChild(tc);
+    googleTranslateText(tm[1],tl,"auto").then(res=>{
+      if(!res||q!==Q)return;
+      tc.innerHTML=`<div class="card"><div class="mu">🌐 Google Translate (${esc(tl)})</div><div style="font-size:18px;font-weight:600;margin-top:4px">${esc(res)}</div></div>`;
+    }).catch(()=>{});
+  }
+
   if(TAB==="ai"){renderAIMode(q);return;}
   if(TAB==="vid"){renderVideos(q);return;}
   if(TAB==="shorts"){renderShorts(q);return;}
@@ -1186,7 +2182,8 @@ async function render(){
     if(AIon)b.appendChild(aiCard(q));
     const w=document.createElement("div");b.appendChild(w);webRes(w,q);
   }
-  if(TAB==="img"){
+  if(TAB==="img"&&await renderBraveImages(q))return;
+   if(TAB==="img"){
     b.innerHTML='<div class="sk"></div>';
     try{
       const d=await gj(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=24&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*`);
@@ -1195,7 +2192,8 @@ async function render(){
       b.innerHTML=p.length?`<div class="imgs">${p.map(i=>`<a href="${esc(i.descriptionurl)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(i.thumburl)}" alt="${esc(q)}"></a>`).join("")}</div>`:`<div class="card">No images found. <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">Search images on Google ↗</a></div>`;
     }catch(e){b.innerHTML=`<div class="card">No images loaded. <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">Search images on Google</a></div>`;}
   }
-  if(TAB==="news"){
+  if(TAB==="news"&&await renderBraveNews(q))return;
+   if(TAB==="news"){
     b.innerHTML='<div class="sk"></div>';
     const n=await news(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}`);
     if(my!==Q+TAB)return;
@@ -1204,22 +2202,65 @@ async function render(){
   if(TAB==="books"){
     b.innerHTML='<div class="sk"></div>';
     try{
-      const bd=await gj(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
-      if(my!==Q+TAB)return;
-      const docs=bd.docs||[];
-      b.innerHTML=docs.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${docs.map(k=>{
-        const cv=k.cover_i?`https://covers.openlibrary.org/b/id/${k.cover_i}-M.jpg`:"";
-        const url=`https://openlibrary.org${k.key}`;
-        return`<div class="card book-card">${cv?`<img loading="lazy" class="book-cover" src="${cv}" alt="">`:""}<div><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(url)}">${esc(k.title)}</a></h3><div class="mu">${esc((k.author_name||[]).slice(0,2).join(", "))}</div><div class="mu" style="font-size:12px">${k.first_publish_year||""}</div></div></div>`;
-      }).join("")}</div>`:`<div class="card">No books found. <a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books ↗</a></div>`;
+      let docs=[];
+      try{
+        const gb=await gj(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12`);
+        if(my!==Q+TAB)return;
+        docs=(gb.items||[]).map(v=>{const i=v.volumeInfo||{};return{title:i.title,url:i.infoLink||i.previewLink||"",thumb:(i.imageLinks?.thumbnail||i.imageLinks?.smallThumbnail||"").replace(/^http:/,"https:"),authors:(i.authors||[]).slice(0,2).join(", "),year:i.publishedDate||""};}).filter(x=>x.title&&x.url);
+      }catch(e){}
+      if(!docs.length){
+        const bd=await gj(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
+        if(my!==Q+TAB)return;
+        docs=(bd.docs||[]).map(k=>({title:k.title,url:`https://openlibrary.org${k.key}`,thumb:k.cover_i?`https://covers.openlibrary.org/b/id/${k.cover_i}-M.jpg`:"",authors:(k.author_name||[]).slice(0,2).join(", "),year:k.first_publish_year||""}));
+      }
+      b.innerHTML=docs.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${docs.map(k=>`<div class="card book-card">${k.thumb?`<img loading="lazy" class="book-cover" src="${esc(k.thumb)}" alt="">`:""}<div><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(k.url)}">${esc(k.title)}</a></h3><div class="mu">${esc(k.authors)}</div><div class="mu" style="font-size:12px">${esc(k.year)}</div></div></div>`).join("")}</div>`:`<div class="card">No books found. <a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books ↗</a></div>`;
     }catch(e){b.innerHTML=`<div class="card"><a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books for “${esc(q)}” ↗</a></div>`;}
   }
   if(TAB==="web"){const w=document.createElement("div");b.appendChild(w);webRes(w,q);}
   if(TAB==="map"){b.innerHTML=`<iframe title="Map" style="width:100%;height:480px;border:0;border-radius:16px" loading="lazy" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed"></iframe><p><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(q)}">Open in OpenStreetMap</a></p>`;}
 }
 
-function trustOf(u){try{const x=new URL(u);if(x.protocol!=="https:")return["check","🟡 Check"];if(/\.(apk|exe|bat|msi|scr)$/i.test(x.pathname))return["risk","🔴 Risky"];if(/(wikipedia|wikimedia|gov\.lk|stackoverflow|openlibrary|github)\.(org|lk|com)$/i.test(x.hostname))return["safe","🟢 Safe"];return["check","🟡 Check"]}catch(e){return["risk","🔴 Risky"]}}
-function rcard(title,url,snip,site){const[c,l]=trustOf(url);let host=site;try{host=site||new URL(url).hostname.replace(/^www\./,"")}catch(e){}return `<article class="rc"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span><span class="tb tb-${c}" title="Safe Shield">${l}</span><button class="rc-bm" data-u="${esc(url)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(url)?"★":"☆"}</button></div><a class="rc-t" ${PF().newtab?'target="_blank" rel="noopener"':''} href="${esc(url)}">${esc(title)}</a><p class="rc-s">${snip}</p></article>`}
+/* Safe Shield: URL checks that need no API key. Returns level + the reasons (shown to the user). */
+function analyzeUrl(u){
+  const reasons=[];let risk=0,warn=0,x;
+  try{x=new URL(u)}catch(e){return{level:"risk",reasons:["වලංගු නැති link එකක්"]}}
+  const h=x.hostname.toLowerCase();
+  const blocked=(RS.get("rs_block",[])||[]).some(d=>h===d||h.endsWith("."+d));
+  if(blocked)return{level:"risk",reasons:["ඔයා block කළ domain එකක්"]};
+  if(x.protocol!=="https:"){warn++;reasons.push("HTTPS නොවේ, සම්බන්ධතාවය ආරක්ෂිත නැහැ");}
+  if(x.username||x.password){risk++;reasons.push("link එකේ username/password තියෙනවා (phishing සලකුණක්)");}
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(h)){risk++;reasons.push("domain නමක් නැතිව IP address එකක්");}
+  if(h.includes("xn--")){warn++;reasons.push("අකුරු අනුකරණය කළ හැකි domain (punycode)");}
+  const tld=h.split(".").pop();
+  if(["zip","mov","click","top","xyz","gq","tk","ml","cf","ga","icu","work","loan","country"].includes(tld)){warn++;reasons.push(`අවදානම් වැඩි .${tld} domain`);}
+  if(h.split(".").length>4){warn++;reasons.push("subdomain ගණන වැඩියි");}
+  if(["bit.ly","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","cutt.ly","rb.gy"].some(s=>h===s||h.endsWith("."+s))){warn++;reasons.push("short link (අවසාන තැන සැඟවෙයි)");}
+  if(/\.(apk|exe|bat|msi|scr|dmg|jar)$/i.test(x.pathname)){risk++;reasons.push("program file download (.exe / .apk)");}
+  if(h.length>60){warn++;reasons.push("domain නම අසාමාන්‍ය දිගයි");}
+  if(/(login|verify|secure|account|update|signin).*(login|verify|secure|account|update|signin)/i.test(h)){warn++;reasons.push("login/verify වගේ වචන domain එකේ");}
+  const trusted=/(^|\.)(wikipedia|wikimedia|gov\.lk|stackoverflow|openlibrary|github|arxiv|openalex|crossref|youtube|dailymotion|adaderana|hirunews|newsfirst|dailymirror)\.(org|lk|com|net)$/i.test(h)||/(^|\.)(wikipedia|wikimedia)\.org$/i.test(h);
+  if(trusted&&!risk&&!warn)return{level:"safe",reasons:["දන්නා, විශ්වාසදායක වෙබ් අඩවියක්"]};
+  if(risk)return{level:"risk",reasons};
+  if(warn>=2)return{level:"risk",reasons};
+  if(warn===1)return{level:"check",reasons};
+  return{level:"check",reasons:["ස්වයංක්‍රීය පරීක්ෂාව පමණයි, සම්පූර්ණ තහවුරු කිරීමක් නැහැ"]};
+}
+const SHIELD_LABEL={safe:"🟢 Safe",check:"🟡 Check",risk:"🔴 Risky",blocked:"⛔ Blocked"};
+function trustOf(u){const r=analyzeUrl(u);return[r.level==="safe"?"safe":r.level==="risk"?"risk":"check",SHIELD_LABEL[r.level]||"🟡 Check"];}
+function rcard(title,url,snip,site){
+  const cleanU=cleanDirectUrl(url);
+  const[c,l]=trustOf(cleanU);
+  let host=site;try{host=site||new URL(cleanU).hostname.replace(/^www\./,"")}catch(e){}
+  if(isDomainMuted(host))return "";
+  const boosted=isDomainBoosted(host);
+  return `<article class="rc" data-host="${esc(host)}"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span>${boosted?`<span class="tag boost">⭐ Boosted</span>`:""}${srcKind(cleanU)?`<span class="tag kind">${esc(srcKind(cleanU))}</span>`:""}${PF().shield?`<span class="tb tb-${c}" data-u="${esc(cleanU)}" title="${esc(analyzeUrl(cleanU).reasons.join(" · "))}">${l}</span>`:""}<button class="rc-bm" data-u="${esc(cleanU)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(cleanU)?"★":"☆"}</button></div><a class="rc-t" data-lvl="${c}" ${PF().newtab?'target="_blank" rel="noopener"':''} href="${esc(cleanU)}">${esc(title)}</a><p class="rc-s">${snip}</p><div class="rc-fb"><button type="button" data-fb="up" data-u="${esc(cleanU)}" aria-label="Helpful">👍</button><button type="button" data-fb="down" data-u="${esc(cleanU)}" aria-label="Not helpful">👎</button><span class="mu fbmsg"></span></div><div class="rc-act"><button type="button" class="rc-later" data-u="${esc(cleanU)}" data-t="${esc(title)}">🔖 Later</button><button type="button" class="rc-fold" data-u="${esc(cleanU)}" data-t="${esc(title)}">📁 Folder</button><button type="button" class="rc-prev" data-u="${esc(cleanU)}" data-t="${esc(title)}">🛡️ Preview</button><button type="button" class="rc-boost" data-h="${esc(host)}">${boosted?"★ Boosted":"📌 Boost"}</button><button type="button" class="rc-mute" data-h="${esc(host)}">🚫 Mute</button><button type="button" class="rc-share" data-u="${esc(cleanU)}" data-t="${esc(title)}">↗ Share</button></div></article>`;
+}
+document.addEventListener("click",e=>{
+  const f=e.target.closest(".rc-fold");if(f){e.preventDefault();saveToFolderModal(f.dataset.u,f.dataset.t);return;}
+  const pr=e.target.closest(".rc-prev");if(pr){e.preventDefault();previewCleanUrl(pr.dataset.u,pr.dataset.t);return;}
+  const bo=e.target.closest(".rc-boost");if(bo){e.preventDefault();toggleDomainBoost(bo.dataset.h);if(typeof Q==="string"&&Q)render();return;}
+  const mu=e.target.closest(".rc-mute");if(mu){e.preventDefault();muteDomain(mu.dataset.h);const art=mu.closest(".rc");if(art)art.remove();return;}
+});
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}}
 function aiCard(q){
   const el=document.createElement("div");el.className="card aio";
@@ -1252,16 +2293,97 @@ function aiCard(q){
 async function webRes(w,q){
   const k=Q,l=detect(q);
   const safeParam=SEC.safeSearch?"&safe=active":"";
-  w.innerHTML=`<div class="card"><h3>Web</h3><div class="mu">Also search on: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a></div></div>`;
-  const webBox=document.createElement("div");w.appendChild(webBox);
+  w.innerHTML=`<div class="card"><h3>🌐 Web (Entire Internet)</h3><div class="mu">Search across the entire web: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a> · <a target="_blank" rel="noopener" href="https://search.brave.com/search?q=${encodeURIComponent(q)}">Brave</a> · <a target="_blank" rel="noopener" href="https://search.yahoo.com/search?p=${encodeURIComponent(q)}">Yahoo</a> · <a target="_blank" rel="noopener" href="https://yandex.com/search/?text=${encodeURIComponent(q)}">Yandex</a></div></div>`;
+  const tStart=performance.now();
+  const fp=getFocusProfile();
+  const tbar=document.createElement("div");tbar.className="rs-tbar";
+  tbar.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+    <span id="rsMeta" class="mu">⚡ Searching…</span>
+    <button type="button" class="pill-btn on" data-srcf="all">All</button>
+    <button type="button" class="pill-btn" data-srcf="web">🌐 Web</button>
+    <button type="button" class="pill-btn" data-srcf="papers">📄 Papers</button>
+    <button type="button" class="pill-btn" data-srcf="qa">💻 Q&amp;A</button>
+  </div>
+  <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+    <select id="rsFocusSel" class="ctl" style="padding:3px 8px;font-size:11px" aria-label="Focus profile">
+      <option value="default"${fp==="default"?" selected":""}>🎯 Focus: Default</option>
+      <option value="work"${fp==="work"?" selected":""}>💼 Work</option>
+      <option value="study"${fp==="study"?" selected":""}>🎓 Study</option>
+      <option value="research"${fp==="research"?" selected":""}>🔬 Research</option>
+      <option value="quick"${fp==="quick"?" selected":""}>⚡ Quick</option>
+    </select>
+    <button type="button" class="pill-btn${PF().lite?" on":""}" id="rsLiteBtn">📶 Lite</button>
+  </div>`;
+  w.appendChild(tbar);
+  tbar.querySelector("#rsFocusSel").onchange=e=>setFocusProfile(e.target.value);
+  tbar.querySelector("#rsLiteBtn").onclick=()=>{setPref("lite",!PF().lite);render();};
+  tbar.addEventListener("click",e=>{
+    const b=e.target.closest("[data-srcf]");if(!b)return;
+    const f=b.dataset.srcf;
+    tbar.querySelectorAll("[data-srcf]").forEach(x=>x.classList.toggle("on",x===b));
+    webBox.style.display=(f==="all"||f==="web")?"":"none";
+    pBox.style.display=(f==="all"||f==="papers")?"":"none";
+    qBox.style.display=(f==="all"||f==="qa")?"":"none";
+  });
+  const updBox=document.createElement("div");updBox.className="upd";
+  updBox.innerHTML=`<span>${esc(tx("updated"))} ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span> <button class="lnk" data-act="refresh-search" type="button">↻ ${esc(tx("refresh"))}</button>`;
+  w.appendChild(updBox);
+  const imgBox=document.createElement("div");imgBox.className="img-strip";w.appendChild(imgBox);
+  const vBox=document.createElement("div");vBox.className="vid-strip";w.appendChild(vBox);
+  const pBox=document.createElement("div");pBox.className="img-strip";w.appendChild(pBox);
+  const qBox=document.createElement("div");qBox.className="img-strip";w.appendChild(qBox);
   if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
-    gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}&country=${encodeURIComponent(PF().region)}&safe=${encodeURIComponent(PF().safe)}`).then(d=>{
-      if(k!==Q)return;const rs=(d.results||[]).slice(0,PF().cnt);
-      if(rs.length)webBox.innerHTML=rs.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),null)).join("");
+    const section=(type,title,box)=>gj(`${AI_WORKER_URL}?type=${type}&q=${encodeURIComponent(q)}`).then(d=>{
+      if(k!==Q)return;const rs=(d.results||[]).slice(0,5);
+      if(rs.length)box.innerHTML=`<div class="img-h">${title}</div>`+rs.map(x=>rcard(x.title||x.url,x.url,esc(x.snippet||""),x.source||null)).join("");
     }).catch(()=>{});
+    section("papers","Research papers",pBox);
+    section("qa","Q&amp;A",qBox);
+  }
+
+  if(!PF().lite){
+    fetchLiveVideos(q).then(items=>{
+      if(k!==Q)return;const vs=(items||[]).slice(0,4);if(!vs.length)return;
+      vBox.innerHTML=`<div class="img-h">Videos</div><div class="vid-row">${vs.map(v=>`<a class="vid-card" href="${esc(v.url||"")}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="${esc(v.thumb||"")}"><span>${esc(v.title||"")}</span></a>`).join("")}</div>`;
+    }).catch(()=>{});
+
+    if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+      gj(`${AI_WORKER_URL}?type=images&q=${encodeURIComponent(q)}&safe=${encodeURIComponent(PF().safe)}`).then(d=>{
+        if(k!==Q)return;const rs=(d.results||[]).slice(0,12);
+        if(rs.length)imgBox.innerHTML=`<div class="img-h">Images</div><div class="img-row">${rs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(x.title||"")}" src="${esc(x.thumb)}"></a>`).join("")}</div>`;
+      }).catch(()=>{});
+    }
+  }
+  const qaBox=document.createElement("div");qaBox.className="qa-box";w.appendChild(qaBox);
+  document.dispatchEvent(new CustomEvent("rs:results",{detail:{q,box:qaBox}}));
+  const webBox=document.createElement("div");webBox.className="web-results";w.appendChild(webBox);
+  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+    gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}&country=${encodeURIComponent(PF().region)}&safe=${encodeURIComponent(PF().safe)}${FRESH?"&fresh="+encodeURIComponent(FRESH):""}`).then(d=>{
+      if(k!==Q)return;
+      const ms=(d.meta&&d.meta.ms!=null)?d.meta.ms:Math.round(performance.now()-tStart);
+      const srcs=(d.meta&&d.meta.sources&&d.meta.sources.length)?d.meta.sources.join(", "):"Web";
+      const metaEl=document.getElementById("rsMeta");
+      if(metaEl)metaEl.textContent=`⚡ ${ms}ms · Sources: ${srcs}`;
+      const rs=(d.results||[]).slice(0,50);
+      if(rs.length){WEB_RS=sortWeb(rs,q);WEB_PAGE=1;webBox.dataset.k=String(k);renderWebPage(webBox);}
+applySafety();
+    }).catch(()=>{});
+  }else{
+    const metaEl=document.getElementById("rsMeta");
+    if(metaEl)metaEl.textContent=`⚡ ${Math.round(performance.now()-tStart)}ms · Sources: Google CSE, Wikipedia`;
   }
   w.onclick=e=>{const a=e.target.closest("a[data-q]");if(a){e.preventDefault();$("#q2").value=a.dataset.q;doSearch(a.dataset.q);}};
-  if(GOOGLE_CX_ID){w.insertAdjacentHTML("beforeend",'<div class="gcse-searchresults-only" data-gname="lsr"></div>');const go=()=>window.google?.search?.cse?.element?.getElement("lsr")?.execute(q);if(window.__cse)go();else{const s=document.createElement("script");s.src="https://cse.google.com/cse.js?cx="+GOOGLE_CX_ID;s.async=true;s.onload=()=>{window.__cse=1;setTimeout(go,600)};document.head.appendChild(s)}}
+  if(GOOGLE_CX_ID){
+    // Each search gets its own results div, rendered explicitly with Google's CSE API (dynamic divs are not auto-rendered after cse.js loads).
+    window.__csen=(window.__csen||0)+1;
+    const gname="lsr"+window.__csen;
+    w.insertAdjacentHTML("beforeend",`<div class="gcse-searchresults-only" data-gname="${gname}"></div>`);
+    const div=w.querySelector(`[data-gname="${gname}"]`);
+    const go=()=>{try{const e=window.google&&window.google.search&&window.google.search.cse&&window.google.search.cse.element;if(!e||!div)return;e.render({div:div,tag:"searchresults-only",gname:gname});setTimeout(()=>{try{const el=e.getElement(gname);if(el)el.execute(q);}catch(x){}},50);}catch(x){}};
+    if(window.google&&window.google.search&&window.google.search.cse)go();
+    else if(window.__csePending)window.__csePending.push(go);
+    else{window.__csePending=[go];const sc=document.createElement("script");sc.src="https://cse.google.com/cse.js?cx="+GOOGLE_CX_ID;sc.async=true;sc.onload=()=>{setTimeout(()=>{const list=window.__csePending||[];window.__csePending=null;list.forEach(f=>f());},300);};document.head.appendChild(sc);}
+  }
   if(GOOGLE_CX_ID)setTimeout(()=>{if(k===Q&&!w.querySelector(".gsc-control-cse, .gsc-result")){const n=document.createElement("div");n.className="card mu";n.textContent="Google results දැනට load වුණේ නැහැ. cx ID සහ 'Search the entire web' settings පරීක්ෂා කරන්න.";w.appendChild(n)}},5000);
   const ls=[...new Set([l,UL==="auto"?"":UL,"en"].filter(Boolean))].slice(0,3);
   const rs=await Promise.all(ls.map(async lg=>{const sq=(lg==="si"&&l==="en")?sing(q):q;try{const d=await gj(`https://${lg}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(sq)}&srlimit=6&srinfo=suggestion&format=json&origin=*`);return{lg,h:d.query.search||[],sg:d.query.searchinfo?.suggestion}}catch(e){return{lg,h:[]}}}));
@@ -1269,7 +2391,7 @@ async function webRes(w,q){
   const noHits=rs.every(r=>!r.h.length);const sg=noHits?rs.map(r=>r.sg).find(Boolean):null;
   if(sg)w.insertAdjacentHTML("beforeend",`<div class="card">Did you mean: <a href="#" data-q="${esc(sg)}"><b>${esc(sg)}</b></a>?</div>`);
   const seen=new Set(),out=[];for(let n=0;n<6;n++)rs.forEach(r=>{const h=r.h[n];if(h&&!seen.has(h.title.toLowerCase())){seen.add(h.title.toLowerCase());out.push([r.lg,h])}});
-  w.insertAdjacentHTML("beforeend",out.slice(0,PF().cnt).map(([lg,h])=>rcard(h.title,`https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}`,h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")+"…",`${lg}.wikipedia.org`)).join("")||`<div class="card mu">No instant web cards found. Try the Google link above.</div>`);
+  w.insertAdjacentHTML("beforeend",out.slice(0,PF().cnt).map(([lg,h])=>rcard(h.title,`https://${lg}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,"_"))}`,h.snippet.replace(/<(?!\/?span)[^>]*>/g,"")+"…",`${lg}.wikipedia.org`)).join("")||`<div class="card mu">ප්‍රතිඵල හමු වුණේ නැහැ. වචන වෙනස් කර නැවත උත්සාහ කරන්න.</div>`);
   {const rb=document.createElement("div");rb.className="related";w.appendChild(rb);
    gj(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=8&namespace=0&format=json&origin=*`).then(d=>{
      if(k!==Q)return;const t=(d[1]||[]).filter(x=>x.toLowerCase()!==q.toLowerCase()).slice(0,8);
@@ -1323,7 +2445,18 @@ setInterval(()=>{document.querySelectorAll(".vid-item").forEach(el=>{const t2=el
 /* ---------- Feed ---------- */
 async function news(rss){try{const d=await gj("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss));if(!d.items?.length)return"";return d.items.slice(0,9).map(i=>`<div class="card"><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(i.link)}">${esc(i.title)}</a></h3><div class="mu">${esc(new Date(i.pubDate).toLocaleDateString())}</div></div>`).join("")}catch(e){return""}}
 const FB=(a)=>a.map(x=>`<div class="card"><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${x[1]}">${x[0]}</a></h3><div class="mu">Live headlines unavailable — open site</div></div>`).join("");
-const NS=[["Ada Derana","https://www.adaderana.lk/rss.php","adaderana.lk"],["අද දෙරණ","https://sinhala.adaderana.lk/rss.php","sinhala.adaderana.lk"],["Hiru News","https://www.hirunews.lk/rss/english.xml","hirunews.lk"],["Newsfirst","https://english.newsfirst.lk/feed","newsfirst.lk"],["Daily Mirror","https://www.dailymirror.lk/RSS_Feeds/breaking-news/108","dailymirror.lk"],["All Sri Lanka","https://news.google.com/rss/search?q=Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""]];
+const NS=[["Ada Derana","https://www.adaderana.lk/rss.php","adaderana.lk"],["අද දෙරණ","https://sinhala.adaderana.lk/rss.php","sinhala.adaderana.lk"],["Hiru News","https://www.hirunews.lk/rss/english.xml","hirunews.lk"],["Newsfirst","https://english.newsfirst.lk/feed","newsfirst.lk"],["Daily Mirror","https://www.dailymirror.lk/RSS_Feeds/breaking-news/108","dailymirror.lk"],["🏏 Sports","https://news.google.com/rss/search?q=cricket+sports+Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""],["💻 Tech & AI","https://news.google.com/rss/search?q=technology+AI+news&hl=en&gl=US&ceid=US:en",""],["💼 Business","https://news.google.com/rss/search?q=Sri+Lanka+economy+business&hl=en-LK&gl=LK&ceid=LK:en",""],["🎬 Entertainment","https://news.google.com/rss/search?q=movies+music+entertainment&hl=en&gl=US&ceid=US:en",""],["All Sri Lanka","https://news.google.com/rss/search?q=Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""]];
+/* Trending Now strip at top of Discover */
+(function(){
+  const feed=document.getElementById("feed");if(!feed||document.getElementById("discTrend"))return;
+  const trends=["Sri Lanka Cricket","USD to LKR","Gold Price Today","Colombo Weather","AI News","Tech Trends"];
+  const bar=document.createElement("div");
+  bar.id="discTrend";bar.className="card";bar.style.cssText="padding:12px 14px;margin-bottom:14px";
+  bar.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:14px">🔥 Trending Now</b><span class="mu" style="font-size:11px">Tap to search</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${trends.map(x=>`<button type="button" class="btn" data-trq="${esc(x)}" style="font-size:12px;padding:5px 10px;border-radius:999px">🔍 ${esc(x)}</button>`).join("")}</div>`;
+  bar.onclick=e=>{const b=e.target.closest("[data-trq]");if(b){$("#q").value=b.dataset.trq;doSearch(b.dataset.trq);}};
+  feed.prepend(bar);
+})();
 let NI=0;
 const gn=h=>"https://news.google.com/rss/search?q="+encodeURIComponent("site:"+h+" when:2d")+"&hl=en-LK&gl=LK&ceid=LK:en";
 const ago=d=>{const m=(Date.now()-new Date(String(d).replace(" ","T")+"Z"))/6e4;return isNaN(m)||m<0?"":m<60?Math.max(1,m|0)+" min ago":m<1440?(m/60|0)+" h ago":(m/1440|0)+" d ago"};
@@ -1344,7 +2477,7 @@ const g=await sheet("Gov");if(g){G.length=G0;g.forEach(r=>{const c=(r[0]||"").tr
 const n=await sheet("News");if(n){NS.length=NS0;n.forEach(r=>{if(r[0]&&(r[1]||r[2]))NS.push([r[0],r[1]||gn(r[2]),r[2]||""])});nchips()}
 const o=await sheet("Notice");const b=$("#nb");if(o&&o[0]&&o[0][0].trim()){b.textContent=o[0][0];b.style.display="block"}else b.style.display="none"}
 syncSheet();setInterval(syncSheet,18e5);
-(async()=>{loadNews();
+(async()=>{lazyStart(document.getElementById("feed")||document.body,loadNews);
 $("#nW").innerHTML=await news("https://feeds.bbci.co.uk/news/world/rss.xml")||FB([["BBC World","https://www.bbc.com/news/world"],["Reuters","https://www.reuters.com/world/"],["Al Jazeera","https://www.aljazeera.com"]])})();
 function mkt(){const L=[["💵 USD/LKR",RATES.LKR.toFixed(2)],["🥇 Gold 22K",MARKET.gold22],["🥇 Gold 24K",MARKET.gold24],["⛽ Petrol 92",MARKET.petrol92],["⛽ Petrol 95",MARKET.petrol95],["🛢 Auto Diesel",MARKET.diesel],["🛢 Super Diesel",MARKET.superdiesel],["🛢 Kerosene",MARKET.kerosene]].filter(x=>x[1]);$("#mk").innerHTML=L.map(m=>`<div class="card"><div class="mu">${m[0]}</div><div style="font-size:19px;font-weight:700">${esc(m[1])}</div></div>`).join("")}mkt();
 $("#dl").innerHTML=[["🛍️","Daraz Mega Deals","Electronics, fashion, home",AFF.daraz],["📦","AliExpress Picks","Global gadgets, direct shipping",AFF.ali],["🏨","Booking.com Sri Lanka","Hotels, villas, beach stays",AFF.booking]].map(d=>`<div class="card"><div style="font-size:34px">${d[0]}</div><h3>${d[1]}</h3><p class="mu">${d[2]}</p><a class="btn pri" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener sponsored" href="${d[3]}">View deals</a><div class="mu" style="font-size:11px;margin-top:6px">Affiliate link</div></div>`).join("");
@@ -1366,3 +2499,2389 @@ document.querySelector("footer").onclick=e=>{const b=e.target.closest("button");
   else if(qP){$("#q").value=qP;doSearch(qP,tabP||"all");}
   else if(tabP==="ai"){$("#q").focus();}
 })();
+
+
+/* ===== v95: Read later, share, report, accessibility, offline notice ===== */
+(function(){
+  const LATER="rs_later", REPORTS="rs_reports";
+  const toast=(m)=>{let t=document.getElementById("rs-toast");if(!t){t=document.createElement("div");t.id="rs-toast";t.setAttribute("role","status");t.className="rs-toast";document.body.appendChild(t);}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2200);};
+  const copy=(s)=>{try{navigator.clipboard?.writeText(s);}catch(e){}};
+
+  // Delegated handlers for result card buttons
+  document.addEventListener("click",async e=>{
+    const b=e.target.closest(".rc-later,.rc-share,.rc-rep");if(!b)return;
+    e.preventDefault();
+    const u=b.dataset.u,t=b.dataset.t||u;
+    if(b.classList.contains("rc-later")){
+      const list=RS.get(LATER,[]);
+      if(list.some(x=>x.u===u)){toast("Already in Read later");return;}
+      list.unshift({u,t,at:Date.now()});RS.set(LATER,list.slice(0,200));
+      b.textContent="✓ Saved";toast("Read later ලෙස සුරැකුණා");
+    }else if(b.classList.contains("rc-share")){
+      if(navigator.share){try{await navigator.share({title:t,url:u});}catch(err){}}
+      else{copy(u);toast("Link copy කළා");}
+    }else{
+      const list=RS.get(REPORTS,[]);
+      list.unshift({u,at:Date.now()});RS.set(REPORTS,list.slice(0,200));
+      b.textContent="✓ Reported";toast("වාර්තාව සුරැකුණා. ස්තුතියි.");
+      const api=(window.RS_CONFIG?.postsApi||"").replace(/\/$/,"");
+      if(api){fetch(api+"/report/link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({u,t})}).catch(()=>{});}
+    }
+  });
+
+  // Read later list (opened from settings-free button in the header menu area)
+  window.openLater=function(){
+    const a=RS.get(LATER,[]);
+    const html=a.length?a.map((x,i)=>`<div class="rc"><a class="rc-t" target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t||x.u)}</a><div class="mu">${esc(x.u)}</div><button type="button" class="later-rm" data-i="${i}">🗑 Remove</button></div>`).join(""):`<p class="mu">Read later list හිස්ය.</p>`;
+    openM("🔖 Read later",html);
+  };
+  document.addEventListener("click",e=>{
+    const r=e.target.closest(".later-rm");if(!r)return;
+    const list=RS.get(LATER,[]);list.splice(+r.dataset.i,1);RS.set(LATER,list);openLater();
+  });
+
+  // Accessibility: text size and high contrast, stored locally
+  const A11Y="rs_a11y";
+  function a11yApply(){
+    const s=RS.get(A11Y,{fs:1,hc:false});
+    document.documentElement.style.setProperty("--rs-fs",String(s.fs));
+    document.documentElement.classList.toggle("rs-hc",!!s.hc);
+  }
+  window.openA11y=function(){
+    const s=RS.get(A11Y,{fs:1,hc:false});
+    openM("Aa Accessibility",`
+      <div class="a11y-row"><span>Text size</span>
+        <button type="button" data-a="smaller">A−</button>
+        <span class="mu" id="a11y-fs">${Math.round(s.fs*100)}%</span>
+        <button type="button" data-a="bigger">A+</button></div>
+      <div class="a11y-row"><label><input type="checkbox" id="a11y-hc" ${s.hc?"checked":""}> High contrast</label></div>
+      <p class="mu">මේ සැකසුම් ඔයාගේ device එකේ විතරක් සුරැකෙනවා.</p>`);
+    $("#mbd").onclick=ev=>{
+      const bt=ev.target.closest("[data-a]");if(!bt)return;
+      const cur=RS.get(A11Y,{fs:1,hc:false});
+      cur.fs=Math.min(1.5,Math.max(0.85,+(cur.fs+(bt.dataset.a==="bigger"?0.1:-0.1)).toFixed(2)));
+      RS.set(A11Y,cur);a11yApply();$("#a11y-fs").textContent=Math.round(cur.fs*100)+"%";
+    };
+    $("#a11y-hc").onchange=ev=>{const cur=RS.get(A11Y,{fs:1,hc:false});cur.hc=ev.target.checked;RS.set(A11Y,cur);a11yApply();};
+  };
+  a11yApply();
+
+  // Floating shortcut buttons for the new features
+  const fab=document.createElement("div");fab.className="rs-fab";
+  fab.innerHTML='<button type="button" aria-label="Saved" title="Saved" onclick="openLater()">🔖 Saved</button><button type="button" aria-label="Accessibility" title="Accessibility" onclick="openA11y()">Aa</button>';
+  document.body.appendChild(fab);
+
+  // Move the Read later (🔖) button into the top bar, next to Login
+  const laterBtn=fab.querySelector('button[aria-label="Saved"]');
+  const authBtn=document.getElementById("authB");
+  if(laterBtn&&authBtn&&authBtn.parentNode){
+    laterBtn.className="pill pill-btn";
+    laterBtn.removeAttribute("style");
+    laterBtn.textContent="🔖 Saved";
+    authBtn.parentNode.insertBefore(laterBtn,authBtn.nextSibling);
+  }
+
+  // Offline notice
+  const off=()=>toast(navigator.onLine?"ඉන්ටර්නෙට් ආපසු ලැබුණා":"Offline: cache කළ පිටු පමණක් පෙන්වයි");
+  window.addEventListener("online",off);window.addEventListener("offline",off);
+})();
+
+/* ===== v95: accessibility labels, offline banner, last-results snapshot ===== */
+(function(){
+  // 1) Accessibility: every button without a name gets one from its visible text or title
+  function labelButtons(root){
+    (root||document).querySelectorAll("button:not([aria-label])").forEach(b=>{
+      const t=(b.textContent||"").replace(/\s+/g," ").trim();
+      if(t)b.setAttribute("aria-label",t);
+      else if(b.title)b.setAttribute("aria-label",b.title);
+    });
+  }
+  labelButtons();
+  const qi=document.getElementById("q");
+  if(qi&&!qi.getAttribute("aria-label"))qi.setAttribute("aria-label","Search");
+  new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{
+    if(n.nodeType!==1)return;
+    if(n.tagName==="BUTTON")labelButtons(n.parentNode);else labelButtons(n);
+  }));}).observe(document.body,{childList:true,subtree:true});
+
+  // 2) Offline banner
+  const banner=document.createElement("div");
+  banner.id="rs-offline";banner.setAttribute("role","status");
+  banner.style.cssText="display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#b45309;color:#fff;text-align:center;padding:8px;font-size:14px";
+  banner.textContent="📴 ඔෆ්ලයින්. සුරැකි දේවල් සහ අවසන් සෙවීමේ ප්‍රතිඵල පමණක් පෙන්වයි.";
+  document.body.appendChild(banner);
+  const syncNet=()=>{banner.style.display=navigator.onLine?"none":"block";};
+  window.addEventListener("online",syncNet);window.addEventListener("offline",syncNet);syncNet();
+
+  // 3) Last-results snapshot, so the most recent search can be shown offline
+  const SNAP="rs_snap";
+  // Only the results list is saved. The header (search box, nav) holds live event handlers,
+  // so it must never be rebuilt from HTML.
+  window.saveSnapshot=function(q){
+    const r=document.getElementById("res");if(!r)return;
+    const box=document.getElementById("rs-snap-box");
+    const clone=document.createElement("div");
+    [...r.children].forEach(c=>{if(!c.classList.contains("rh")&&c.id!=="rs-snap-box")clone.appendChild(c.cloneNode(true));});
+    const html=clone.innerHTML;
+    if(!html||html.length<50||html.length>300000)return;
+    RS.set(SNAP,{q:(q||"").trim(),html,at:Date.now()});
+  };
+  function showSnapshot(q){
+    const s=RS.get(SNAP,null),r=document.getElementById("res");
+    if(!s||!r||s.q!==q||navigator.onLine)return;
+    let box=document.getElementById("rs-snap-box");
+    if(!box){box=document.createElement("div");box.id="rs-snap-box";r.appendChild(box);}
+    box.innerHTML=`<div class="card mu" role="status">📴 Offline: අවසන් සෙවීමේ ප්‍රතිඵල (${new Date(s.at).toLocaleString()})</div>`+s.html;
+  }
+  const _ds=window.doSearch;
+  window.doSearch=function(q,startTab){
+    const res=_ds.apply(this,arguments);
+    const qq=(q||"").trim();
+    if(navigator.onLine)setTimeout(()=>window.saveSnapshot(qq),4000);
+    else setTimeout(()=>showSnapshot(qq),1500);
+    return res;
+  };
+})();
+
+/* ===== v99: Travel tab — hotels, restaurants, abroad info, and my own places (stored on this device) ===== */
+const TT_KEY="rs_travel", TT_MAX_PHOTOS=4;
+const TT_TYPES={hotel:"🏨 Hotel",restaurant:"🍽️ Restaurant",place:"📍 Place"};
+let TT_TAB="hotels";
+const TT_ABROAD=[
+  ["Sri Lanka Immigration (passport & visa)","https://www.immigration.gov.lk"],
+  ["Sri Lanka Foreign Ministry","https://www.mfa.gov.lk"],
+  ["Sri Lanka Tourism","https://www.srilanka.travel"],
+  ["Wikivoyage travel guides","https://www.wikivoyage.org"],
+  ["Google Flights","https://www.google.com/travel/flights"],
+  ["Booking.com","https://www.booking.com"],
+  ["Agoda","https://www.agoda.com"]
+];
+function ttList(){return RS.get(TT_KEY,[]);}
+function ttStore(a){try{localStorage.setItem(TT_KEY,JSON.stringify(a.slice(0,300)));return true;}catch(e){return false;}}
+function ttVideoOk(s){try{const u=new URL(s);if(u.protocol!=="https:")return false;return /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch|instagram\.com)$/i.test(u.hostname);}catch(e){return false;}}
+function ttCompress(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{const sc=Math.min(1,800/Math.max(img.width,img.height));const c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",0.72));};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("image"));};img.src=url;});}
+function ttCard(p){
+  const photos=(p.photos||[]).map(s=>`<img src="${esc(s)}" alt="${esc(p.name)} photo" loading="lazy" style="width:100%;border-radius:10px;margin:6px 0">`).join("");
+  const map=(p.lat!=null&&p.lng!=null)?`<a href="https://www.google.com/maps/search/?api=1&amp;query=${p.lat},${p.lng}" target="_blank" rel="noopener">📍 Map</a>`:"";
+  const vids=(p.videos||[]).map(v=>`<a href="${esc(v)}" target="_blank" rel="noopener">▶ Video</a>`).join(" · ");
+  const dir=(p.lat!=null&&p.lng!=null)?`<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.lat},${p.lng}&amp;travelmode=driving" target="_blank" rel="noopener">🧭 දිශා</a>`:"";
+  const embed=(p.lat!=null&&p.lng!=null)?`<button type="button" class="lnk" data-map-embed="${p.lat},${p.lng}">🗺️ Map පෙන්වන්න</button><div class="mapbox" hidden style="margin-top:8px"></div>`:"";
+  const links=[dir,map,vids].filter(Boolean).join(" · ");
+  return `<div class="card" data-type="${esc(p.type)}" data-day="${p.day||0}" data-visited="${p.visited?1:0}"><div class="mu" style="font-size:12px">${esc(TT_TYPES[p.type]||p.type)}${p.visited?" · ✓ ගියා":""}${p.day?` · Day ${p.day}`:""}</div><b>${esc(p.name)}</b>${p.note?`<p class="mu" style="font-size:13px;white-space:pre-wrap">${esc(p.note)}</p>`:""}${photos}<div style="font-size:13px;margin-top:4px">${links}${links?" · ":""}${embed}${embed?" · ":""}<button type="button" class="lnk" data-plc-visit="${esc(p.id)}">${p.visited?"✓ ගියා":"○ ගියේ නැහැ"}</button> · <button type="button" class="lnk" data-plc-edit="${esc(p.id)}">✏️ Edit</button> · <button type="button" class="lnk" data-plc-del="${esc(p.id)}">🗑 Delete</button></div></div>`;
+}
+function ttTabBar(){
+  const tabs=[["hotels","🏨 හෝටල්"],["restaurants","🍽️ අවන්හල්"],["abroad","🌍 විදේශ"],["mine","📌 මගේ ස්ථාන"],["plan","🗓️ සැලැස්ම"],["lk","🇱🇰 ශ්‍රී ලංකා"]];
+  return `<div class="row" role="tablist" style="flex-wrap:wrap;margin-bottom:10px">${tabs.map(([k,l])=>`<button type="button" class="pill pill-btn${TT_TAB===k?" on":""}" data-tt="${k}" aria-pressed="${TT_TAB===k}">${l}</button>`).join("")}</div>`;
+}
+function ttRender(){
+  let body="";
+  if(TT_TAB==="hotels"||TT_TAB==="restaurants"){
+    const isH=TT_TAB==="hotels", type=isH?"hotel":"restaurant";
+    const q=isH?"hotels in Sri Lanka":"restaurants in Sri Lanka";
+    const mine=ttList().filter(p=>p.type===type);
+    body=`<p class="mu" style="font-size:13px">${isH?"Hotels":"Restaurants"} සොයන්න:</p>
+      <div class="row" style="flex-wrap:wrap">
+        <button type="button" class="btn pri" data-tloc="${isH?"hotels":"restaurants"}">📍 මා ළඟ</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(q)}">🗺️ Google Maps</a>
+        ${isH?`<a class="btn" target="_blank" rel="noopener" href="https://www.booking.com/searchresults.html?ss=Sri+Lanka">Booking.com</a>`:""}
+      </div>
+      <h4 style="margin:14px 0 6px;font-size:15px">ඔයා සුරැකූ ${isH?"hotels":"restaurants"}</h4>
+      ${ttLkSection(type)}${mine.length?mine.map(ttCard).join(""):`<p class="mu" style="font-size:13px">තවම නැහැ. "My places" වලින් එක් කරන්න.</p>`}`;
+  }else if(TT_TAB==="lk"){
+    body=ttLankaTab();
+  }else if(TT_TAB==="plan"){
+    body=ttPlan();
+  }else if(TT_TAB==="abroad"){
+    body=`<p class="mu" style="font-size:13px">විදේශ ගමන් සඳහා ප්‍රයෝජනවත් links. Visa සහ passport නීති වෙනස් වෙනවා, තීරණයට කලින් official site එකෙන් confirm කරන්න.</p>
+      ${ttCountrySection()}
+      <div class="grid">${TT_ABROAD.map(([n,u])=>`<a class="btn" style="text-decoration:none;display:block" target="_blank" rel="noopener" href="${esc(u)}">${esc(n)}<div class="mu" style="font-size:11px">${esc(u.replace(/^https?:\/\/(www\.)?/,""))}</div></a>`).join("")}</div>`;
+  }else{
+    const all=ttList();
+    body=`<div class="row" style="flex-wrap:wrap;margin-bottom:8px"><select id="tp-f-type" class="ctl" aria-label="Filter by type"><option value="">සියලු වර්ග</option><option value="hotel">Hotel</option><option value="restaurant">Restaurant</option><option value="place">Place</option></select><select id="tp-f-day" class="ctl" aria-label="Filter by day"><option value="">සියලු Days</option><option value="0">Day නැත</option>${Array.from({length:30},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join("")}</select><select id="tp-f-visit" class="ctl" aria-label="Filter by visited"><option value="">සියල්ල</option><option value="1">ගිය ස්ථාන</option><option value="0">යන්න බලාපොරොත්තු</option></select></div><input id="tp-find" class="fi" placeholder="ස්ථාන සොයන්න (නම / විස්තරය)" aria-label="Search my places" style="margin-bottom:8px">
+    <div class="card"><b>+ නව ස්ථානයක් එක් කරන්න</b>
+      <select id="tp-type" class="ctl" aria-label="Type" style="margin:6px 0;width:100%"><option value="hotel">Hotel</option><option value="restaurant">Restaurant</option><option value="place">Place</option></select>
+      <select id="tp-day" class="ctl" aria-label="Trip day" style="margin:6px 0;width:100%"><option value="0">Day: නැත</option>${Array.from({length:30},(_,i)=>`<option value="${i+1}">Day ${i+1}</option>`).join("")}</select>
+      <input id="tp-name" class="fi" placeholder="නම" aria-label="Place name" maxlength="120">
+      <div class="row" style="flex-wrap:wrap;margin:6px 0">
+        <input id="tp-lat" class="fi" placeholder="Latitude" aria-label="Latitude" inputmode="decimal" style="flex:1;min-width:100px">
+        <input id="tp-lng" class="fi" placeholder="Longitude" aria-label="Longitude" inputmode="decimal" style="flex:1;min-width:100px">
+        <button type="button" class="btn" data-plc-loc>📍 මගේ location</button>
+      </div>
+      <textarea id="tp-note" class="fi" placeholder="විස්තරය" aria-label="Note" maxlength="500" style="width:100%;min-height:70px"></textarea>
+      <input id="tp-video" class="fi" placeholder="Video link (YouTube / TikTok / Facebook / Instagram)" aria-label="Video link" style="margin-top:6px">
+      <label class="mu" style="font-size:12px;display:block;margin:6px 0">Photos (උපරිම ${TT_MAX_PHOTOS}, විශාලත්වය අඩු වෙනවා)<input type="file" id="tp-photos" accept="image/*" multiple style="display:block;margin-top:4px"></label>
+      <div id="tp-status" class="mu" role="status" style="font-size:13px;min-height:18px"></div>
+      <button type="button" class="btn pri" data-plc-save>💾 සුරකින්න</button>
+    </div>
+    <h4 style="margin:14px 0 6px;font-size:15px">ඔයාගේ ස්ථාන (${all.length})</h4>
+    ${all.length?all.map(ttCard).join(""):`<p class="mu" style="font-size:13px">තවම ස්ථාන නැහැ.</p>`}
+    <p class="mu" style="font-size:12px">මේවා මේ device එකේ විතරයි. අනිත් අය ට පෙන්වීමට cloud සැකසුම් (Supabase/R2) ඕන.</p>`;
+  }
+  const mbd=document.getElementById("mbd");
+  if(mbd)mbd.innerHTML=ttLocalize(ttTabBar()+body);
+  if(TT_TAB==="lk")ttLoadLkNews();
+}
+function openTravel(){
+  openM("🧭 Travel","",()=>ttRender());
+}
+function ttGetLoc(cb){
+  const st=document.getElementById("tp-status");
+  if(!navigator.geolocation){if(st)st.textContent="Location support නැහැ.";return cb&&cb(null);}
+  navigator.geolocation.getCurrentPosition(p=>cb&&cb(p.coords),()=>{if(st)st.textContent="Location ලබාගත නොහැකි වුණා. Latitude/Longitude ඇතුළත් කරන්න.";cb&&cb(null);},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+async function ttSave(){
+  const st=document.getElementById("tp-status"), msg=t=>{if(st)st.textContent=t;};
+  const name=(document.getElementById("tp-name").value||"").trim();
+  if(!name){msg("නම ඇතුළත් කරන්න.");return;}
+  const latS=document.getElementById("tp-lat").value.trim(), lngS=document.getElementById("tp-lng").value.trim();
+  let lat=null,lng=null;
+  if(latS||lngS){
+    lat=parseFloat(latS);lng=parseFloat(lngS);
+    if(isNaN(lat)||isNaN(lng)||lat<-90||lat>90||lng<-180||lng>180){msg("Latitude/Longitude නිවැරදි නැහැ.");return;}
+  }
+  const video=document.getElementById("tp-video").value.trim();
+  if(video&&!ttVideoOk(video)){msg("Video link: https වලින් YouTube, TikTok, Facebook හෝ Instagram පමණයි.");return;}
+  const files=[...document.getElementById("tp-photos").files].filter(f=>f.type.startsWith("image/")).slice(0,TT_MAX_PHOTOS);
+  msg("සුරකිමින්…");
+  const photos=[];
+  for(const f of files){try{photos.push(await ttCompress(f));}catch(e){}}
+  const place={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type:document.getElementById("tp-type").value,
+    name,lat,lng,day:parseInt(document.getElementById("tp-day").value,10)||0,note:(document.getElementById("tp-note").value||"").trim().slice(0,500),videos:video?[video]:[],photos,at:Date.now()};
+  const list=ttList();list.unshift(place);
+  if(!ttStore(list)){msg("Device storage පිරී ඇත. Photos අඩු කර නැවත උත්සාහ කරන්න.");return;}
+  TT_TAB="mine";ttRender();
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tt],[data-tloc],[data-plc-save],[data-plc-loc],[data-plc-del]");
+  if(!t)return;
+  if(t.dataset.tt){TT_TAB=t.dataset.tt;ttRender();return;}
+  if(t.hasAttribute("data-plc-save")){ttSave();return;}
+  if(t.hasAttribute("data-plc-loc")){ttGetLoc(c=>{if(c){document.getElementById("tp-lat").value=c.latitude.toFixed(6);document.getElementById("tp-lng").value=c.longitude.toFixed(6);const st=document.getElementById("tp-status");if(st)st.textContent="Location එක ලැබුණා.";}});return;}
+  if(t.dataset.plcDel){
+    if(!confirm("මේ ස්ථානය මකන්නද?"))return;
+    ttStore(ttList().filter(p=>p.id!==t.dataset.plcDel));ttRender();return;
+  }
+  if(t.dataset.tloc){
+    const q=t.dataset.tloc;
+    ttGetLoc(c=>{const url=c?`https://www.google.com/maps/search/${q}/@${c.latitude},${c.longitude},14z`:`https://www.google.com/maps/search/${q}+in+Sri+Lanka`;window.open(url,"_blank","noopener");});
+  }
+});
+
+/* ===== v100: Travel plan — checklist, packing, budget, emergency info, phrasebook, itinerary (key-free) ===== */
+const TRIP_KEY="rs_trip";
+const TRIP_PACK={
+  "Europe (winter)":["Warm coat","Thermal layers","Gloves & scarf","Waterproof shoes","Power adapter (check country plug type)"],
+  "Japan":["Comfortable walking shoes","Pocket Wi-Fi or eSIM","Portable charger","Light rain jacket","Some cash in Japanese Yen"],
+  "Middle East (Gulf)":["Light breathable clothes","Modest outfit for religious sites","Sunscreen","Sunglasses","Power adapter (check plug type)"],
+  "Tropical beach":["Swimwear","Reef-safe sunscreen","Insect repellent","Flip-flops","Dry bag"]
+};
+const TRIP_CHECK_DEFAULT=["Passport validity checked (rules differ by country)","Visa or entry permit confirmed","Flight tickets saved","Hotel bookings saved","Travel insurance","Bank and cards informed","SIM or eSIM arranged","Copies of documents saved offline"];
+const TRIP_PHRASES={
+  "Japanese":[["Hello","Konnichiwa"],["Thank you","Arigatou gozaimasu"],["Excuse me / sorry","Sumimasen"],["Where is the toilet?","Toire wa doko desu ka?"],["How much?","Ikura desu ka?"],["Do you speak English?","Eigo wa hanasemasu ka?"]],
+  "Thai":[["Hello","Sawasdee (khrap / kha)"],["Thank you","Khop khun (khrap / kha)"],["How much?","Tao rai?"],["Delicious","Aroy"],["Where is the toilet?","Hong nam yu nai?"]],
+  "Arabic":[["Hello","As-salamu alaykum"],["Thank you","Shukran"],["Please","Min fadlak"],["How much?","Bikam?"],["Where is the toilet?","Ayn al-hammam?"]],
+  "French":[["Hello","Bonjour"],["Thank you","Merci"],["How much?","Combien ça coûte ?"],["Where is the toilet?","Où sont les toilettes ?"]]
+};
+function tripGet(){return RS.get(TRIP_KEY,{checklist:TRIP_CHECK_DEFAULT.map(t=>({t,done:false})),packing:[],budget:[],rate:"",emergency:""});}
+function tripSet(t){try{localStorage.setItem(TRIP_KEY,JSON.stringify(t));return true;}catch(e){return false;}}
+function ttOrdSort(a,b){return ((a.ord??1e9)-(b.ord??1e9))||((a.at||0)-(b.at||0));}
+const TRIP_CATS=["Transport","Stay","Food","Activities","Shopping","Other"];
+function ttPlan(){
+  const t=tripGet();
+  const rows=(arr,kind)=>arr.length?arr.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-plan-tick="${kind}:${i}" ${x.done?"checked":""} aria-label="${esc(x.t)}"><span style="flex:1;font-size:14px;${x.done?"text-decoration:line-through;opacity:.6":""}">${esc(x.t)}</span><button type="button" class="lnk" data-plan-del="${kind}:${i}" aria-label="Delete ${esc(x.t)}">🗑</button></div>`).join(""):`<p class="mu" style="font-size:13px">හිස්.</p>`;
+  const addRow=(kind,ph)=>`<div class="row" style="margin-top:6px"><input id="pl-${kind}-new" class="fi" placeholder="${ph}" aria-label="${ph}" maxlength="120"><button type="button" class="btn" data-plan-add="${kind}">+ එකතු</button></div>`;
+  const exportRow=(kind)=>`<div class="row" style="margin-top:6px;flex-wrap:wrap"><button type="button" class="btn" data-plan-export="${kind}">⬇️ Text</button><button type="button" class="btn" data-plan-pdf="${kind}">🖨️ PDF</button><button type="button" class="btn" data-plan-reset="${kind}">↺ Reset</button></div>`;
+  const bud=t.budget||[];
+  const total=bud.reduce((s,x)=>s+(+x.amt||0),0);
+  const byCat={};bud.forEach(x=>{const c=x.cat||"Other";byCat[c]=(byCat[c]||0)+(+x.amt||0);});
+  const catSum=Object.keys(byCat).map(c=>`<div style="font-size:13px">${esc(c)}: ${byCat[c].toLocaleString()} LKR</div>`).join("");
+  const rate=parseFloat(t.rate);
+  const foreign=rate>0?`<div class="mu" style="font-size:13px">≈ ${(total/rate).toFixed(2)} (foreign currency, rate ${rate})</div>`:"";
+  const days={};
+  ttList().filter(p=>p.day>0).forEach(p=>{(days[p.day]=days[p.day]||[]).push(p);});
+  const dayKeys=Object.keys(days).map(Number).sort((a,b)=>a-b);
+  const itin=dayKeys.length?dayKeys.map(d=>{
+    const list=days[d].slice().sort(ttOrdSort);
+    const pts=list.filter(p=>p.lat!=null&&p.lng!=null);
+    const route=pts.length>=2?`<a class="btn" style="margin-top:6px;display:inline-block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${pts.slice(0,10).map(p=>p.lat+","+p.lng).join("/")}">🗺️ Day ${d} route</a>`:"";
+    return `<div class="card"><b>Day ${d}</b><ol style="margin:6px 0 0 18px;font-size:14px">${list.map((p,k)=>`<li style="margin:4px 0">${esc(p.name)} <button type="button" class="lnk" data-tmove="${esc(p.id)}" data-tdir="-1" aria-label="Move ${esc(p.name)} up"${k===0?" disabled":""}>▲</button><button type="button" class="lnk" data-tmove="${esc(p.id)}" data-tdir="1" aria-label="Move ${esc(p.name)} down"${k===list.length-1?" disabled":""}>▼</button></li>`).join("")}</ol>${route}</div>`;
+  }).join(""):`<p class="mu" style="font-size:13px">"My places" වලදී Day එකක් තෝරලා ස්ථාන එක් කරන්න.</p>`;
+  const presets=Object.keys(TRIP_PACK).map(k=>`<option value="${esc(k)}"${k===t.preset?" selected":""}>${esc(k)}</option>`).join("");
+  const phrases=Object.keys(TRIP_PHRASES).map(l=>`<details style="margin:4px 0"><summary style="cursor:pointer">${esc(l)}</summary><ul style="margin:6px 0 0 18px;font-size:14px">${TRIP_PHRASES[l].map(([en,loc])=>`<li>${esc(en)}: <b>${esc(loc)}</b></li>`).join("")}</ul></details>`).join("");
+  const catOpts=TRIP_CATS.map(c=>`<option value="${c}">${c}</option>`).join("");
+  return `
+  <h4 style="margin:6px 0;font-size:15px">✅ Trip checklist</h4>
+  ${rows(t.checklist,"checklist")}${addRow("checklist","නව item")}${exportRow("checklist")}
+  <h4 style="margin:14px 0 6px;font-size:15px">🧳 Packing list</h4>
+  <div class="row"><select id="pl-preset" class="ctl" aria-label="Destination preset">${presets}</select><button type="button" class="btn" data-plan-preset>Preset එකතු කරන්න</button></div>
+  ${rows(t.packing,"packing")}${addRow("packing","නව item")}${exportRow("packing")}
+  <h4 style="margin:14px 0 6px;font-size:15px">💰 Budget (LKR)</h4>
+  ${bud.length?bud.map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><span style="flex:1">${esc(x.n)} <span class="mu" style="font-size:12px">· ${esc(x.cat||"Other")}</span></span><span>${(+x.amt||0).toLocaleString()}</span><button type="button" class="lnk" data-plan-bedit="${i}" aria-label="Edit ${esc(x.n)}">✏️</button><button type="button" class="lnk" data-plan-bdel="${i}" aria-label="Delete ${esc(x.n)}">🗑</button></div>`).join(""):`<p class="mu" style="font-size:13px">හිස්.</p>`}
+  <div class="row" style="margin-top:6px;flex-wrap:wrap"><input id="bud-name" class="fi" placeholder="වියදම (උදා: Flight)" aria-label="Expense name" maxlength="60" style="flex:1;min-width:140px"><select id="bud-cat" class="ctl" aria-label="Category">${catOpts}</select><input id="bud-amt" class="fi" placeholder="LKR" aria-label="Amount LKR" inputmode="decimal" style="max-width:120px"><button type="button" class="btn" data-plan-badd>+ එකතු</button></div>
+  <div style="font-weight:700;margin-top:8px">මුළු: ${total.toLocaleString()} LKR</div>${catSum}${foreign}
+  <div class="row" style="margin-top:6px"><input id="bud-rate" class="fi" placeholder="1 foreign = ? LKR" aria-label="Exchange rate" inputmode="decimal" value="${esc(t.rate||"")}"><button type="button" class="btn" data-plan-rate>Rate සුරකින්න</button></div>
+  <h4 style="margin:14px 0 6px;font-size:15px">🚨 Emergency</h4>
+  <p class="mu" style="font-size:13px">යුරෝපයේ GSM emergency number: 112. අනිත් රටවල numbers destination එකේ official site එකෙන් verify කරන්න. Sri Lanka embassy list: mfa.gov.lk</p>
+  <div class="row"><input id="em-num" class="fi" placeholder="ඔයාගේ emergency numbers / embassy" aria-label="Emergency numbers" value="${esc(t.emergency||"")}" maxlength="300"><button type="button" class="btn" data-plan-emerg>සුරකින්න</button></div>
+  <h4 style="margin:14px 0 6px;font-size:15px">🗣️ Phrasebook (උච්චාරණය approximate)</h4>
+  ${phrases}
+  <h4 style="margin:14px 0 6px;font-size:15px">📅 ගමන් දිනය</h4>
+  <div class="row"><input type="date" id="trip-start" class="fi" value="${esc(t.startDate||"")}" aria-label="Trip start date"><button type="button" class="btn" data-plan-start>සුරකින්න</button></div>
+  <div class="mu" style="font-size:13px;margin-top:4px">${esc(tripCountdownText(t))}</div>
+  <h4 style="margin:14px 0 6px;font-size:15px">💱 Currency converter</h4>
+  <div class="row"><input id="cv-amt" class="fi" inputmode="decimal" value="100" aria-label="Amount"><select id="cv-cur" class="ctl" aria-label="Currency">${Object.keys(RATES).filter(c=>c!=="LKR").map(c=>`<option value="${c}"${c==="USD"?" selected":""}>${c}</option>`).join("")}</select></div>
+  <div id="cv-out" style="font-weight:700;margin-top:6px">${esc(cvText("100","USD"))}</div>
+  <h4 style="margin:14px 0 6px;font-size:15px">🌤️ Destination weather</h4>
+  <div class="row"><button type="button" class="btn" data-plan-wx>පළමු ස්ථානයේ weather</button></div>
+  <div id="wx-out" class="mu" style="font-size:13px;margin-top:4px"></div>
+  <h4 style="margin:14px 0 6px;font-size:15px">🗓️ Itinerary</h4>
+  <div class="row" style="margin-bottom:6px;flex-wrap:wrap"><button type="button" class="btn" data-tmap>🗺️ Map එක</button><button type="button" class="btn" data-plan-copy-itin>📋 Itinerary copy</button><button type="button" class="btn" data-plan-share>📲 WhatsApp</button><button type="button" class="btn" data-plan-itin-pdf>🖨️ Itinerary PDF</button></div>
+  ${itin}`;
+}
+function tripText(){
+  const t=tripGet();
+  const box=(x)=>`[${x.done?"x":" "}] ${x.t}`;
+  const bud=(t.budget||[]);
+  const total=bud.reduce((s,x)=>s+(+x.amt||0),0);
+  const lines=["RESearch Travel plan","","Checklist",...t.checklist.map(box),"","Packing",...t.packing.map(box),"","Budget (LKR)",...bud.map(x=>`${x.n} (${x.cat||"Other"}): ${(+x.amt||0).toLocaleString()}`),`Total: ${total.toLocaleString()}`,"","Emergency: "+(t.emergency||"-")];
+  return lines.join("\n");
+}
+function tripExport(kind){
+  const t=tripGet();
+  const list=kind==="packing"?t.packing:t.checklist;
+  const text=(kind==="packing"?"Packing list":"Trip checklist")+"\n\n"+list.map(x=>`[${x.done?"x":" "}] ${x.t}`).join("\n");
+  const a=document.createElement("a");a.href="data:text/plain;charset=utf-8,"+encodeURIComponent(text);a.download=kind+".txt";document.body.appendChild(a);a.click();
+  setTimeout(()=>a.remove(),500);
+}
+function tripPrint(kind){
+  const t=tripGet();
+  const list=kind==="packing"?t.packing:t.checklist;
+  const w=window.open("","_blank");
+  if(!w){alert("Pop-up block වෙලා. Text export use කරන්න.");return;}
+  const body=(kind==="packing"?"Packing list":"Trip checklist")+"\n\n"+list.map(x=>`[${x.done?"x":" "}] ${x.t}`).join("\n");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${kind}</title><style>body{font-family:sans-serif;padding:20px}pre{white-space:pre-wrap;font-family:inherit;font-size:15px}</style></head><body><pre>${esc(body)}</pre></body></html>`);
+  w.document.close();w.focus();w.print();
+}
+function ttMove(id,dir){
+  const all=ttList();const me=all.find(p=>p.id===id);if(!me)return;
+  const same=all.filter(p=>p.day===me.day).sort(ttOrdSort);
+  const i=same.findIndex(p=>p.id===id),j=i+dir;
+  if(j<0||j>=same.length)return;
+  [same[i],same[j]]=[same[j],same[i]];
+  same.forEach((p,k)=>{p.ord=k;});
+  ttStore(all);ttRender();
+}
+function ttLoadLeaflet(){return new Promise((res,rej)=>{
+  if(window.L)return res(window.L);
+  const css=document.createElement("link");css.rel="stylesheet";css.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css";document.head.appendChild(css);
+  const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js";
+  sc.onload=()=>res(window.L);sc.onerror=()=>rej(new Error("leaflet"));document.head.appendChild(sc);
+});}
+function ttMapOpen(){
+  openM("🗺️ My map",`<div id="tt-map" style="height:360px;border-radius:12px"></div><p class="mu" id="tt-map-msg" style="font-size:12px"></p>`,async()=>{
+    const msg=document.getElementById("tt-map-msg");
+    const pts=ttList().filter(p=>p.lat!=null&&p.lng!=null);
+    try{
+      const L=await ttLoadLeaflet();
+      const el=document.getElementById("tt-map");if(!el)return;
+      const m=L.map(el);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+      if(!pts.length){m.setView([7.87,80.77],7);msg.textContent="Coordinates ඇති ස්ථාන නැහැ.";return;}
+      const b=pts.map(p=>[p.lat,p.lng]);
+      pts.forEach(p=>{L.marker([p.lat,p.lng]).addTo(m).bindPopup(`<b>${esc(p.name)}</b>${p.day?"<br>Day "+p.day:""}`);});
+      m.fitBounds(b,{padding:[30,30]});
+      setTimeout(()=>m.invalidateSize(),200);
+    }catch(e){if(msg)msg.textContent="Map load වුණේ නැහැ (internet එක පරීක්ෂා කරන්න).";}
+  });
+}
+document.addEventListener("change",e=>{
+  const c=e.target.closest("[data-plan-tick]");if(!c)return;
+  const [kind,i]=c.dataset.planTick.split(":");const t=tripGet();
+  if(t[kind]&&t[kind][+i]){t[kind][+i].done=c.checked;tripSet(t);ttRender();}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-add],[data-plan-del],[data-plan-preset],[data-plan-badd],[data-plan-bdel],[data-plan-rate],[data-plan-emerg],[data-plan-export],[data-plan-pdf],[data-tmove],[data-tmap]");
+  if(!b)return;
+  if(b.hasAttribute("data-tmap")){ttMapOpen();return;}
+  if(b.dataset.tmove){ttMove(b.dataset.tmove,+b.dataset.tdir);return;}
+  if(b.dataset.planExport){tripExport(b.dataset.planExport);return;}
+  if(b.dataset.planPdf){tripPrint(b.dataset.planPdf);return;}
+  const t=tripGet();
+  if(b.dataset.planAdd){
+    const kind=b.dataset.planAdd, inp=document.getElementById("pl-"+kind+"-new"), v=(inp&&inp.value||"").trim();
+    if(!v)return;
+    t[kind].push({t:v.slice(0,120),done:false});tripSet(t);ttRender();return;
+  }
+  if(b.dataset.planDel){
+    const [kind,i]=b.dataset.planDel.split(":");t[kind].splice(+i,1);tripSet(t);ttRender();return;
+  }
+  if(b.hasAttribute("data-plan-preset")){
+    const sel=document.getElementById("pl-preset");const items=TRIP_PACK[sel?sel.value:""]||[];
+    if(sel)t.preset=sel.value;
+    items.forEach(x=>{if(!t.packing.some(p=>p.t===x))t.packing.push({t:x,done:false});});
+    tripSet(t);ttRender();return;
+  }
+  if(b.hasAttribute("data-plan-badd")){
+    const n=(document.getElementById("bud-name").value||"").trim(), amt=parseFloat(document.getElementById("bud-amt").value);
+    const cat=(document.getElementById("bud-cat")||{}).value||"Other";
+    if(!n||isNaN(amt)||amt<0)return;
+    t.budget=t.budget||[];t.budget.push({n:n.slice(0,60),amt,cat});tripSet(t);ttRender();return;
+  }
+  if(b.dataset.planBdel!==undefined){
+    t.budget.splice(+b.dataset.planBdel,1);tripSet(t);ttRender();return;
+  }
+  if(b.hasAttribute("data-plan-rate")){
+    t.rate=(document.getElementById("bud-rate").value||"").trim();tripSet(t);ttRender();return;
+  }
+  if(b.hasAttribute("data-plan-emerg")){
+    t.emergency=(document.getElementById("em-num").value||"").trim().slice(0,300);tripSet(t);ttRender();return;
+  }
+});
+
+/* ===== v103: Sri Lanka hotels & restaurants in Travel (names only, Google Maps links) ===== */
+const TT_LK={
+  hotel:[
+    ["Galle Fort","The Heritage Hotel","Colonial-style hotel inside Galle Fort"],
+    ["Galle Fort","Galle Fort Hotel","Boutique hotel in a restored 18th-century Dutch mansion"],
+    ["Galle Fort","Prince of Galle","Colonial hotel in a former 18th-century stable"],
+    ["Galle Fort","Fort Bazaar by Teardrop Hotels","Upscale hotel with a spa"],
+    ["Galle Fort","Le Jardin du Fort","Boutique B&B with gardens"],
+    ["Ella","Misty Hills Ella Resort","Hillside resort with mountain views"],
+    ["Ella","Morning Dew Hotel","Boutique hotel with a rooftop pool"],
+    ["Ella","Oak Ray Ella Gap Hotel","Hotel with a pool and garden on the Passara road"],
+    ["Ella","Onestar Ella","Hotel close to the town and Ella Rock trail"],
+    ["Ella","Zion View Ella Green Retreat","Jungle-side hotel near Ella waterfall"],
+    ["Kandy","The Grand Kandyan Hotel","Hillside hotel near the town with a pool"],
+    ["Kandy","Cinnamon Citadel Kandy","Riverside hotel with on-site dining"],
+    ["Kandy","Kandy City Stay","Budget hotel in the city centre"],
+    ["Kandy","Thilanka Hotel - Kandy","Heritage-style hotel with a pool and spa"],
+    ["Kandy","Charlton Kandy Rest","Budget guest house near the Temple of the Tooth"],
+    ["Colombo","Grand Oriental Hotel","Historic harbour-side hotel in Colombo Fort"],
+    ["Colombo","C1 Colombo Fort","Budget hotel and hostel near Fort station"],
+    ["Colombo","The Kingsbury Colombo","Five-star hotel with pool and spa"],
+    ["Colombo","Cinnamon Lakeside Colombo","Luxury hotel by the lake"],
+    ["Colombo","Renuka City Hotel","Mid-range hotel on Galle Road"]
+  ],
+  restaurant:[
+    ["Galle Fort","Moi Galle Fort Restaurant, Bar & Cafe","Lounge, bar and restaurant inside the fort"],
+    ["Galle Fort","The Archives Galle Fort","Fine dining and cocktail bar"],
+    ["Galle Fort","1710","Calm sit-down restaurant with Sri Lankan and international dishes"],
+    ["Galle Fort","Pedlar's Inn Cafe and Restaurant","Seafood and fusion, near Galle beach"],
+    ["Galle Fort","The Arch Restaurant","Fine dining seafood in a historic Dutch building"],
+    ["Kandy","Kurumbunkz Kandy","Rooftop restaurant near the Temple of the Tooth"],
+    ["Kandy","Scooby's Hideaway","Western and Sri Lankan fusion, rooftop terrace"],
+    ["Kandy","The Dope House","Lounge restaurant and bar with city views"],
+    ["Kandy","Cafe Nuwara","Casual Sri Lankan and Western food"],
+    ["Kandy","Hideout Lounge","Lakeside lounge and restaurant"],
+    ["Ella","Rocky Ella Cafe","Eclectic cafe with rooftop seating"],
+    ["Ella","Sleek Spoon Restaurant","Local homestyle dishes, cash only"],
+    ["Ella","Grandma's Kitchen","Home-cooked Sri Lankan meals, cash only"],
+    ["Ella","360 Ella","Multi-level restaurant with rooftop seating"],
+    ["Ella","The Barn by Starbeans","Rustic fusion restaurant in the town centre"],
+    ["Colombo","Chill Colombo","Asian fusion in Port City"],
+    ["Colombo","Tilapiya Colombo","Seafood, BYOB, live music"],
+    ["Colombo","Graze Kitchen","Buffet restaurant in a five-star hotel"],
+    ["Colombo","SunsetBlu","Poolside bar at Hilton Colombo"],
+    ["Colombo","Life's Good Kitchen","Casual homemade comfort food"],
+    ["Hikkaduwa","Restaurant Bonbon","Peaceful restaurant on Galle Road, Hikkaduwa"]
+  ]
+};
+function ttLkSection(type){
+  const list=TT_LK[type]||[];
+  if(!list.length)return "";
+  const cities=[...new Set(list.map(x=>x[0]))];
+  const label=type==="hotel"?"Sri Lanka hotels":"Sri Lanka restaurants";
+  return `<h4 style="margin:14px 0 6px;font-size:15px">🇱🇰 ${label}</h4>`+cities.map(c=>`<div class="mu" data-cityhead="${esc(c)}" style="font-size:12px;margin:8px 0 2px">${esc(c)}</div>`+list.filter(x=>x[0]===c).map(([area,name,note])=>`<div class="card" data-city="${esc(area)}" style="padding:10px 12px"><b style="font-size:14px">${esc(name)}</b>${lkPhotoHtml(name)}<div class="mu" style="font-size:12px">${esc(note)}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:13px"><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(name+" "+area+" Sri Lanka")}" target="_blank" rel="noopener">🗺️ Google Maps</a><button type="button" class="lnk" data-lk-map="${esc(name)}|${esc(area)}">🗺️ Map පෙන්වන්න</button><div class="mapbox" hidden style="width:100%"></div><button type="button" class="lnk" data-lkphoto="${esc(name)}">📷 Photo</button><button type="button" class="lnk" data-lk-add="${esc(name)}|${esc(area)}|${esc(type)}|${esc(note)}">➕ මගේ ස්ථාන වලට + 📷 photo</button></div></div>`).join("")).join("");
+}
+
+/* ===== v104: home screen cards (Travel, quick shortcuts, today in Sri Lanka, saved places, search suggestions) ===== */
+(function(){
+  const host=document.getElementById("rs-home"), sugg=document.getElementById("rs-sugg"), q=document.getElementById("q");
+  if(!host)return;
+  const travelCard=()=>{
+    const places=ttList().filter(p=>p.day>0).sort((a,b)=>(a.day-b.day)||ttOrdSort(a,b));
+    const t=tripGet(), done=t.checklist.filter(x=>x.done).length;
+    const next=places[0];
+    return `<div class="hc"><div class="hc-h">🧭 මගේ Travel</div>${next?`<div><b>Day ${next.day}</b> · ${esc(next.name)}</div>`:`<div class="mu" style="font-size:13px">ඊළඟ trip එකක් එක් කරලා නැහැ.</div>`}<div class="mu" style="font-size:12px">Checklist: ${done}/${t.checklist.length} done · ${esc(tripCountdownText(t))}</div><button type="button" class="hc-btn" data-hbtn="plan">Travel plan බලන්න</button></div>`;
+  };
+  const greetingCard=()=>{
+    const h=new Date().getHours();
+    const part=h<12?["සුභ උදෑසනක්","☀️"]:h<17?["සුභ දහවලක්","🌤️"]:["සුභ සන්ධ්‍යාවක්","🌙"];
+    return `<div class="hc hc-greet"><div style="font-size:18px;font-weight:700">${part[1]} ${esc(part[0])}</div><div class="mu" style="font-size:13px">RESearch වෙත සාදරයෙන් පිළිගනිමු ✨</div></div>`;
+  };
+  const emergencyCard=()=>`<div class="hc"><div class="hc-h">🆘 හදිසි අංක (ශ්‍රී ලංකාව)</div><div class="hc-row"><a class="hc-btn" href="tel:119" style="text-decoration:none">🚓 පොලිසිය 119</a><a class="hc-btn" href="tel:1990" style="text-decoration:none">🚑 ගිලන් රථ 1990</a><a class="hc-btn" href="tel:110" style="text-decoration:none">🚒 ගිනි නිවීම 110</a></div></div>`;
+  const shortcutsCard=()=>`<div class="hc"><div class="hc-h">⚡ ඉක්මන් බොත්තම්</div><div class="hc-row"><button type="button" class="hc-btn" data-hbtn="weather">🌤️ Weather</button><button type="button" class="hc-btn" data-hbtn="exam">🎓 Exam results</button><button type="button" class="hc-btn" data-hbtn="bus">🚌 Bus timetable</button></div></div>`;
+  const todayCard=()=>{
+    const lkr=(RATES&&RATES.LKR)?RATES.LKR.toFixed(2):"—";
+    return `<div class="hc"><div class="hc-h">📊 අද Sri Lanka</div><div class="hc-grid"><div>💵 USD/LKR<b>${esc(lkr)}</b></div><div>🥇 Gold 22K<b>${esc(MARKET.gold22)}</b></div><div>⛽ Petrol 92<b>${esc(MARKET.petrol92)}</b></div><div>🛢 Diesel<b>${esc(MARKET.diesel)}</b></div></div><div id="hc-news" class="mu" style="font-size:13px;margin-top:8px">ප්‍රධාන පුවත් load වෙමින්…</div></div>`;
+  };
+  const savedCard=()=>{
+    const list=ttList().slice(0,3);
+    return `<div class="hc"><div class="hc-h">📌 සුරැකි ස්ථාන</div>${list.length?list.map(p=>`<div style="font-size:14px;margin:3px 0">${esc(TT_TYPES[p.type]||p.type)} · <b>${esc(p.name)}</b></div>`).join(""):`<div class="mu" style="font-size:13px">තවම ස්ථාන නැහැ. Travel → My places වලින් එක් කරන්න.</div>`}<button type="button" class="hc-btn" data-hbtn="mine">සියල්ල බලන්න</button></div>`;
+  };
+  const guideCard=()=>`<div class="hc"><div class="hc-h">🔎 Google search එක ක්‍රියා කරන විදිය</div><div class="mu" style="font-size:13px;line-height:1.7"><div>1. සොයා යෑම (Crawling): Googlebot links හඹා ගොස් පිටු සොයයි</div><div>2. ලේඛනගත කිරීම (Indexing): පිටු Index නම් ගබඩාවේ සුරකියි</div><div>3. පෙළගැස්වීම (Ranking): ගැළපෙන හොඳම ප්‍රතිඵල ඉහළින් පෙන්වයි</div></div><button type="button" class="hc-btn" data-gg="open" style="margin-top:6px">වැඩි විස්තර</button></div>`;
+  function render(){
+    host.innerHTML="";
+    loadHeadlines();
+  }
+  async function loadHeadlines(){
+    const el=document.getElementById("hc-news");if(!el)return;
+    try{
+      const d=await gj("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(NS[0][1]));
+      const items=(d.items||[]).slice(0,3);
+      el.innerHTML=items.length?`<b>ප්‍රධාන පුවත්</b>`+items.map(i=>`<div style="margin:4px 0"><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></div>`).join(""):`<span class="mu">පුවත් දැනට නැහැ.</span>`;
+    }catch(e){el.textContent="පුවත් load වුණේ නැහැ.";}
+  }
+  host.addEventListener("click",e=>{
+    const b=e.target.closest("[data-hbtn]");if(!b)return;
+    const k=b.dataset.hbtn;
+    if(k==="plan"){openTravel();TT_TAB="plan";ttRender();return;}
+    if(k==="mine"){openTravel();TT_TAB="mine";ttRender();return;}
+    if(k==="hotels"||k==="restaurants"){openTravel();TT_TAB=k;ttRender();return;}
+    if(k==="weather"){openWeather();return;}
+    if(k==="exam"){doSearch("Sri Lanka exam results");return;}
+    if(k==="bus"){doSearch("Sri Lanka bus timetable");return;}
+  });
+  render();
+})();
+
+
+/* ===== v108: Google ID token for server-verified identity ===== */
+function authHdr(){return (typeof me!=="undefined"&&me&&me.idToken)?{"x-id-token":me.idToken}:{};}
+
+/* ===== v109: Travel extras — itinerary copy and places search ===== */
+function ttItineraryText(){
+  const days={};
+  ttList().filter(p=>p.day>0).forEach(p=>{(days[p.day]=days[p.day]||[]).push(p);});
+  const keys=Object.keys(days).map(Number).sort((a,b)=>a-b);
+  if(!keys.length)return "Itinerary හිස්.";
+  return keys.map(d=>"Day "+d+"\n"+days[d].slice().sort(ttOrdSort).map((p,i)=>(i+1)+". "+p.name+(p.lat!=null?" ("+p.lat+", "+p.lng+")":"")).join("\n")).join("\n\n");
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-plan-copy-itin]");if(!b)return;
+  const text=ttItineraryText();
+  try{await navigator.clipboard.writeText(text);b.textContent="✓ Copied";setTimeout(()=>{b.textContent="📋 Itinerary copy";},1500);}
+  catch(err){alert(text);}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id!=="tp-find")return;
+  const v=e.target.value.trim().toLowerCase();
+  document.querySelectorAll("#mbd .card").forEach(c=>{
+    if(!c.querySelector("[data-plc-del]"))return;
+    c.style.display=(!v||c.textContent.toLowerCase().includes(v))?"":"none";
+  });
+});
+
+
+/* ===== v110: Travel — trip date countdown, currency converter, destination weather ===== */
+function tripCountdownText(t){
+  if(!t||!t.startDate)return "ගමන් දිනය සකසා නැහැ";
+  const start=new Date(t.startDate+"T00:00:00"), today=new Date();today.setHours(0,0,0,0);
+  const days=Math.round((start-today)/86400000);
+  return days>0?`ගමනට දින ${days} ඉතිරියි`:days===0?"අද ගමන!":`ගමන දින ${-days}කට කලින් වුණා`;
+}
+function cvText(amt,cur){
+  const a=parseFloat(amt), r=RATES&&RATES[cur], lkr=RATES&&RATES.LKR;
+  if(isNaN(a)||!r||!lkr)return "—";
+  return `${a.toLocaleString()} ${cur} ≈ ${(a/r*lkr).toLocaleString(undefined,{maximumFractionDigits:2})} LKR`;
+}
+async function ttWeather(){
+  const out=document.getElementById("wx-out");if(!out)return;
+  const p=ttList().filter(x=>x.lat!=null&&x.lng!=null).sort((a,b)=>((a.day||99)-(b.day||99))||ttOrdSort(a,b))[0];
+  if(!p){out.textContent="Coordinates ඇති ස්ථානයක් නැහැ.";return;}
+  out.textContent="Weather load වෙමින්…";
+  try{
+    const d=await gj(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&current_weather=true`);
+    const c=d.current_weather;
+    out.textContent=`${p.name}: ${Math.round(c.temperature)}°C, සුළං ${c.windspeed} km/h`;
+  }catch(e){out.textContent="Weather load වුණේ නැහැ (internet එක බලන්න).";}
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-plan-start]")){
+    const v=(document.getElementById("trip-start")||{}).value||"";
+    const t=tripGet();t.startDate=v;tripSet(t);ttRender();return;
+  }
+  if(e.target.closest("[data-plan-wx]")){ttWeather();return;}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id!=="cv-amt"&&e.target.id!=="cv-cur")return;
+  const a=(document.getElementById("cv-amt")||{}).value, c=(document.getElementById("cv-cur")||{}).value;
+  const out=document.getElementById("cv-out");if(out)out.textContent=cvText(a,c);
+});
+
+
+/* ===== v112: Abroad tab — destination details (time difference, currency, plug, emergency) ===== */
+const TT_COUNTRIES=[
+  {n:"Japan",zone:"Asia/Tokyo",cur:"JPY",plug:"A/B · 100V",em:"Police 110 · Ambulance/Fire 119"},
+  {n:"Thailand",zone:"Asia/Bangkok",cur:"THB",plug:"A/B/C · 230V",em:"Police 191 · Medical 1669"},
+  {n:"UAE (Dubai)",zone:"Asia/Dubai",cur:"AED",plug:"G · 230V",em:"Police 999 · Ambulance 998"},
+  {n:"Singapore",zone:"Asia/Singapore",cur:"SGD",plug:"G · 230V",em:"Police 999 · Ambulance 995"},
+  {n:"Malaysia",zone:"Asia/Kuala_Lumpur",cur:"MYR",plug:"G · 240V",em:"Emergency 999 or 112"},
+  {n:"Qatar",zone:"Asia/Qatar",cur:"QAR",plug:"G · 240V",em:"Emergency 999"},
+  {n:"Saudi Arabia",zone:"Asia/Riyadh",cur:"SAR",plug:"G · 230V",em:"Police 999 · Ambulance 997"},
+  {n:"India",zone:"Asia/Kolkata",cur:"INR",plug:"C/D/M · 230V",em:"112 (confirm locally)"},
+  {n:"Vietnam",zone:"Asia/Ho_Chi_Minh",cur:"VND",plug:"A/C · 220V",em:"Police 113 · Ambulance 115"},
+  {n:"South Korea",zone:"Asia/Seoul",cur:"KRW",plug:"C/F · 220V",em:"Police 112 · Ambulance/Fire 119"},
+  {n:"United Kingdom",zone:"Europe/London",cur:"GBP",plug:"G · 230V",em:"999 or 112"},
+  {n:"France",zone:"Europe/Paris",cur:"EUR",plug:"C/E · 230V",em:"112 (EU) · Police 17"},
+  {n:"Germany",zone:"Europe/Berlin",cur:"EUR",plug:"C/F · 230V",em:"112 (EU) · Police 110"},
+  {n:"Italy",zone:"Europe/Rome",cur:"EUR",plug:"C/F/L · 230V",em:"112 (EU)"},
+  {n:"USA (New York)",zone:"America/New_York",cur:"USD",plug:"A/B · 120V",em:"911"},
+  {n:"Canada (Toronto)",zone:"America/Toronto",cur:"CAD",plug:"A/B · 120V",em:"911"},
+  {n:"Australia (Sydney)",zone:"Australia/Sydney",cur:"AUD",plug:"I · 230V",em:"000"}
+];
+function tzOffsetMin(zone){
+  const d=new Date();
+  const f=new Intl.DateTimeFormat("en-US",{timeZone:zone,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const p=Object.fromEntries(f.formatToParts(d).map(x=>[x.type,x.value]));
+  const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+  return Math.round((asUTC-d.getTime())/60000);
+}
+function ttCountryInfo(name){
+  const c=TT_COUNTRIES.find(x=>x.n===name);if(!c)return "";
+  const diff=tzOffsetMin(c.zone)-tzOffsetMin("Asia/Colombo");
+  const sign=diff>=0?"+":"−", abs=Math.abs(diff), h=Math.floor(abs/60), m=abs%60;
+  const timeTxt=diff===0?"Sri Lanka සමඟ එකම වේලාව":`Sri Lanka ට වඩා ${sign}${h}ම${m?" "+m+"මි":""}`;
+  const perLkr=(RATES&&RATES[c.cur]&&RATES.LKR)?`1 ${c.cur} ≈ ${(RATES.LKR/RATES[c.cur]).toFixed(2)} LKR`:`${c.cur} rate load වුණේ නැහැ`;
+  return `<div class="card" style="font-size:14px"><b>${esc(c.n)}</b>
+    <div>🕒 ${esc(timeTxt)}</div>
+    <div>💱 ${esc(c.cur)} · ${esc(perLkr)}</div>
+    <div>🔌 Plug: ${esc(c.plug)}</div>
+    <div>🚨 Emergency: ${esc(c.em)}</div>
+    <div class="mu" style="font-size:12px;margin-top:6px">Emergency numbers සහ visa rules වෙනස් වෙන්න පුළුවන්. Official site එකෙන් confirm කරන්න.</div></div>`;
+}
+function ttCountrySection(){
+  const opts=TT_COUNTRIES.map(c=>`<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
+  return `<div class="card" style="margin-bottom:10px"><label class="mu" style="font-size:12px;display:block;margin-bottom:4px">රට තෝරන්න</label>
+    <select id="ab-country" class="ctl" aria-label="Destination country" style="width:100%">${opts}</select>
+    <div id="ab-info" style="margin-top:8px">${ttCountryInfo(TT_COUNTRIES[0].n)}</div></div>`;
+}
+document.addEventListener("change",e=>{
+  if(e.target.id!=="ab-country")return;
+  const box=document.getElementById("ab-info");if(box)box.innerHTML=ttCountryInfo(e.target.value);
+});
+
+
+/* ===== v113: Restaurant & hotel cards — add to My places with a photo ===== */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lk-add]");if(!b)return;
+  const [name,area,type,note]=b.dataset.lkAdd.split("|");
+  TT_TAB="mine";ttRender();
+  const nm=document.getElementById("tp-name"),tp=document.getElementById("tp-type"),nt=document.getElementById("tp-note"),st=document.getElementById("tp-status");
+  if(nm)nm.value=name;
+  if(tp)tp.value=type==="hotel"?"hotel":"restaurant";
+  if(nt)nt.value=(area?area+" · ":"")+(note||"");
+  if(st)st.textContent="📷 Photo එක තෝරලා සුරකින්න. Coordinates ඕන නම් Google Maps එකෙන් ස්ථානය තෝරලා latitude/longitude copy කරන්න.";
+  const form=document.getElementById("tp-name");if(form)form.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+
+/* ===== v114: Google Maps embedded inside RESearch (no API key needed) ===== */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-map-embed],[data-lk-map]");if(!b)return;
+  const card=b.closest(".card");const box=card&&card.querySelector(".mapbox");if(!box)return;
+  if(!box.hidden){box.hidden=true;box.innerHTML="";b.textContent=b.dataset.mapEmbed?"🗺️ Map පෙන්වන්න":"🗺️ Map පෙන්වන්න";return;}
+  let src;
+  if(b.dataset.mapEmbed){src="https://www.google.com/maps?q="+encodeURIComponent(b.dataset.mapEmbed)+"&z=15&output=embed";}
+  else{const [n,a]=b.dataset.lkMap.split("|");src="https://www.google.com/maps?q="+encodeURIComponent(n+" "+a+" Sri Lanka")+"&z=14&output=embed";}
+  box.innerHTML=`<iframe title="Google Map" src="${src}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:240px;border:0;border-radius:10px"></iframe>`;
+  box.hidden=false;
+  b.textContent="🗺️ Map වහන්න";
+});
+
+
+/* ===== v115: home greeting + emergency numbers card (Home) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>.hc-greet{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 18%,transparent),transparent);text-align:center}.hc-greet div:first-child{letter-spacing:.2px}</style>');
+
+
+/* ===== v116: ikman shortcut and per-language text size (Sinhala and Tamil are set larger) ===== */
+(function(){
+  const st=document.createElement("style");
+  st.textContent='html[data-lang="si"] body,html[data-lang="ta"] body{line-height:1.7}'
+    +'html[data-lang="si"]{font-size:calc(16px * var(--rs-fs,1) * 1.1)}'
+    +'html[data-lang="ta"]{font-size:calc(16px * var(--rs-fs,1) * 1.06)}';
+  document.head.appendChild(st);
+  function setLangAttr(){
+    const l=(typeof UL==="string"&&UL&&UL!=="auto")?UL:((navigator.language||"en").slice(0,2));
+    document.documentElement.dataset.lang=(l==="si"||l==="ta")?l:"en";
+  }
+  document.addEventListener("rs:lang",setLangAttr);
+  setLangAttr();
+})();
+
+
+/* ===== v118: Sri Lanka tools moved from Home into Travel (🇱🇰 ශ්‍රී ලංකා tab) ===== */
+const TT_LK_TOOLS=[["🎓 Exam results","https://www.doenets.lk"],["💼 Job notices","https://www.topjobs.lk"],["🚌 Bus timetable","https://www.sltb.gov.lk"],["🌦️ Weather (DMC)","https://www.meteo.gov.lk"],["📜 Government notices","https://www.gov.lk"]];
+function ttLankaTab(){
+  const lkr=(RATES&&RATES.LKR)?RATES.LKR.toFixed(2):"—";
+  return `<h4 style="margin:6px 0;font-size:15px">🔗 ශ්‍රී ලංකා සේවා</h4>
+  <div class="grid">${TT_LK_TOOLS.map(([n,u])=>`<a class="btn" style="text-decoration:none;display:block" target="_blank" rel="noopener" href="${esc(u)}">${esc(n)}</a>`).join("")}</div>
+  <h4 style="margin:14px 0 6px;font-size:15px">⚡ ඉක්මන් බොත්තම්</h4>
+  <div class="row" style="flex-wrap:wrap">
+    <button type="button" class="btn" data-lkq="weather">🌤️ Weather</button>
+    <button type="button" class="btn" data-lkq="exam">🎓 Exam results</button>
+    <button type="button" class="btn" data-lkq="bus">🚌 Bus timetable</button>
+  </div>
+  <h4 style="margin:14px 0 6px;font-size:15px">📊 අද Sri Lanka</h4>
+  <div class="card"><div class="hc-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px">
+    <div>💵 USD/LKR<b style="display:block;font-size:15px">${esc(lkr)}</b></div>
+    <div>🥇 Gold 22K<b style="display:block;font-size:15px">${esc(MARKET.gold22)}</b></div>
+    <div>⛽ Petrol 92<b style="display:block;font-size:15px">${esc(MARKET.petrol92)}</b></div>
+    <div>🛢 Diesel<b style="display:block;font-size:15px">${esc(MARKET.diesel)}</b></div>
+  </div>
+  <div id="lk-news" class="mu" style="font-size:13px;margin-top:8px">ප්‍රධාන පුවත් load වෙමින්…</div></div>`;
+}
+async function ttLoadLkNews(){
+  const el=document.getElementById("lk-news");if(!el)return;
+  try{
+    const d=await gj("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(NS[0][1]));
+    const items=(d.items||[]).slice(0,3);
+    el.innerHTML=items.length?`<b>ප්‍රධාන පුවත්</b>`+items.map(i=>`<div style="margin:4px 0"><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a></div>`).join(""):`<span class="mu">පුවත් දැනට නැහැ.</span>`;
+  }catch(e){el.textContent="පුවත් load වුණේ නැහැ.";}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lkq]");if(!b)return;
+  const k=b.dataset.lkq;
+  if(k==="weather"){openWeatherCity();return;}
+  if(k==="exam"){doSearch("Sri Lanka exam results");return;}
+  if(k==="bus"){doSearch("Sri Lanka bus timetable");return;}
+});
+
+
+/* ===== v119: hide unwanted search suggestions (word list from config.js moderation.blockedWords) ===== */
+function sugBlocked(text){
+  const list=((window.RS_CONFIG||{}).moderation||{}).blockedWords||[];
+  const t=String(text||"").toLowerCase();
+  return list.some(w=>w&&t.includes(String(w).toLowerCase()));
+}
+
+
+/* ===== v120: weather city picker, faster search (shorts/videos render after main results), Travel labels per language, search cache note ===== */
+window.WX_CITIES={"Colombo":[6.93,79.85],"Kandy":[7.29,80.63],"Galle":[6.03,80.22],"Jaffna":[9.66,80.02],"Trincomalee":[8.57,81.23],"Anuradhapura":[8.31,80.40],"Batticaloa":[7.71,81.70],"Nuwara Eliya":[6.97,80.78],"Matara":[5.95,80.54]};
+function openWeatherCity(){
+  const cur=localStorage.getItem("rs_wx_city")||"Colombo";
+  const opts=Object.keys(WX_CITIES).map(c=>`<option value="${esc(c)}"${c===cur?" selected":""}>${esc(c)}</option>`).join("");
+  openM("☁️ කාලගුණය — ප්‍රදේශය","<label class=\"mu\" style=\"font-size:13px;display:block;margin-bottom:6px\">ප්‍රදේශය තෝරන්න</label><select id=\"wx-city\" class=\"ctl\" aria-label=\"Weather city\" style=\"width:100%\">"+opts+"</select><button type=\"button\" class=\"btn pri\" id=\"wx-go\" style=\"margin-top:10px;width:100%\">☁️ කාලගුණය පෙන්වන්න</button>",()=>{
+    const go=document.getElementById("wx-go");
+    if(go)go.addEventListener("click",()=>{const sel=document.getElementById("wx-city");if(sel)localStorage.setItem("rs_wx_city",sel.value);openWeather();});
+  });
+}
+/* Shorts and videos render after the main results, so the page shows results sooner */
+(function(){
+  const seqWrap=window.doSearch;
+  let seq=0;
+  window.doSearch=function(){seq++;window.__rsSeq=seq;return seqWrap.apply(this,arguments);};
+  ["renderShorts","renderVideos"].forEach(name=>{
+    const orig=window[name];if(typeof orig!=="function")return;
+    window[name]=function(){
+      const args=arguments,mine=window.__rsSeq,self=this;
+      setTimeout(()=>{if(window.__rsSeq===mine)orig.apply(self,args);},600);
+    };
+  });
+})();
+/* Travel labels: Sinhala (default), English or Tamil, following the app language */
+const TT_LANG_HEAD=[
+  ["Trip checklist","ගමන් පරීක්ෂා ලැයිස්තුව","பயணச் சரிபார்ப்பு பட்டியல்"],
+  ["Packing list","බෑගයට දැමිය යුතු දේ","பேக்கிங் பட்டியல்"],
+  ["Budget (LKR)","අයවැය (LKR)","வரவுசெலவு (LKR)"],
+  ["Emergency","හදිසි අවස්ථා","அவசரநிலை"],
+  ["Phrasebook","වචන පොත","சொற்றொடர் நூல்"],
+  ["Itinerary","සංචාර සැලැස්ම","பயணத் திட்டம்"],
+  ["Currency converter","මුදල් පරිවර්තකය","நாணய மாற்றி"],
+  ["Destination weather","ගමනාන්ත කාලගුණය","இலக்கு வானிலை"],
+  ["Trip date","ගමන් දිනය","பயண நாள்"]
+];
+const TT_LANG_TABS=[
+  ["🏨 හෝටල්","🏨 Hotels","🏨 ஹோட்டல்கள்"],
+  ["🍽️ අවන්හල්","🍽️ Restaurants","🍽️ உணவகங்கள்"],
+  ["🌍 විදේශ","🌍 Abroad","🌍 வெளிநாடு"],
+  ["📌 මගේ ස්ථාන","📌 My places","📌 என் இடங்கள்"],
+  ["🗓️ සැලැස්ම","🗓️ Plan","🗓️ திட்டம்"],
+  ["🇱🇰 ශ්‍රී ලංකා","🇱🇰 Sri Lanka","🇱🇰 இலங்கை"]
+];
+function ttLang(){
+  const v=(typeof UL==="string"&&UL&&UL!=="auto")?UL:(navigator.language||"en").slice(0,2);
+  return ["en","si","ta"].includes(v)?v:"en";
+}
+function ttLocalize(html){
+  const l=ttLang();let out=html;
+  if(l!=="si")TT_LANG_TABS.forEach(([si,en,ta])=>{out=out.split(si).join(l==="en"?en:ta);});
+  if(l!=="en")TT_LANG_HEAD.forEach(([en,si,ta])=>{out=out.split(en).join(l==="si"?si:ta);});
+  return out;
+}
+
+
+/* ===== v121: main screen text follows the app language (Sinhala, English, Tamil) and text size is set per language ===== */
+const HOME_I18N=[
+  {en:"Search the world in any language",si:"ඕනෑම භාෂාවකින් ලොව සොයන්න",ta:"எந்த மொழியிலும் உலகைத் தேடுங்கள்"},
+  {en:"I'm Feeling Lucky",si:"මට වාසනාව",ta:"அதிர்ஷ்டம்"},
+  {en:"Sri Lanka tools",si:"ශ්‍රී ලංකා මෙවලම්",ta:"இலங்கை கருவிகள்"},
+  {en:"Popular sites",si:"ජනප්‍රිය අඩවි",ta:"பிரபல தளங்கள்"},
+  {en:"Exam results",si:"විභාග ප්‍රතිඵල",ta:"தேர்வு முடிவுகள்"},
+  {en:"Bus timetable",si:"බස් කාලසටහන",ta:"பேருந்து நேரம்"},
+  {en:"Weather",si:"කාලගුණය",ta:"வானிலை"},
+  {en:"Weather (DMC)",si:"කාලගුණය (DMC)",ta:"வானிலை (DMC)"},
+  {en:"Job notices",si:"රැකියා දැන්වීම්",ta:"வேலை அறிவிப்புகள்"},
+  {en:"Government notices",si:"රජයේ දැන්වීම්",ta:"அரசு அறிவிப்புகள்"},
+  {en:"Today Sri Lanka",si:"අද ශ්‍රී ලංකාව",ta:"இன்று இலங்கை"},
+  {en:"Top news",si:"ප්‍රධාන පුවත්",ta:"முக்கியச் செய்திகள்"},
+  {en:"Good morning",si:"සුභ උදෑසනක්",ta:"காலை வணக்கம்"},
+  {en:"Good afternoon",si:"සුභ දහවලක්",ta:"மதிய வணக்கம்"},
+  {en:"Good evening",si:"සුභ සන්ධ්‍යාවක්",ta:"மாலை வணக்கம்"},
+  {en:"Welcome to RESearch",si:"RESearch වෙත සාදරයෙන් පිළිගනිමු",ta:"RESearch க்கு வரவேற்கிறோம்"},
+  {en:"Emergency numbers (Sri Lanka)",si:"හදිසි අංක (ශ්‍රී ලංකාව)",ta:"அவசர எண்கள் (இலங்கை)"},
+  {en:"Police 119",si:"පොලිසිය 119",ta:"காவல்துறை 119"},
+  {en:"Ambulance 1990",si:"ගිලන් රථ 1990",ta:"ஆம்புலன்ஸ் 1990"},
+  {en:"Fire 110",si:"ගිනි නිවීම 110",ta:"தீயணைப்பு 110"},
+  {en:"Gold 22K",si:"රන් 22K",ta:"தங்கம் 22K"},
+  {en:"Petrol 92",si:"පෙට්‍රල් 92",ta:"பெட்ரோல் 92"},
+  {en:"Diesel",si:"ඩීසල්",ta:"டீசல்"},
+  {en:"Saved places",si:"සුරැකි ස්ථාන",ta:"சேமித்த இடங்கள்"},
+  {en:"Quick",si:"ඉක්මන් බොත්තම්",ta:"விரைவு"}
+];
+function homeLang(){
+  const v=(typeof UL==="string"&&UL&&UL!=="auto")?UL:(navigator.language||"en").slice(0,2);
+  return ["en","si","ta"].includes(v)?v:"en";
+}
+function homeKeyOf(text){
+  const core=text.replace(/^[^\p{L}\p{N}]+/u,"").trim();
+  return HOME_I18N.find(e=>e.en===core||e.si===core||e.ta===core)||null;
+}
+function translateHome(){
+  const roots=[document.getElementById("home"),document.getElementById("rs-home")].filter(Boolean);
+  const lang=homeLang();
+  roots.forEach(root=>{
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[];let n;while((n=walker.nextNode()))nodes.push(n);
+    nodes.forEach(node=>{
+      if(node.parentElement&&/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(node.parentElement.tagName))return;
+      const raw=node.textContent;if(!raw||!raw.trim())return;
+      if(!node.__rsKey){const e=homeKeyOf(raw);if(!e)return;node.__rsKey=e;}
+      const prefix=(raw.match(/^[^\p{L}\p{N}]*/u)||[""])[0];
+      const trail=(raw.match(/\s*$/)||[""])[0];
+      node.textContent=prefix+node.__rsKey[lang]+trail;
+    });
+  });
+}
+(function(){
+  const st=document.createElement("style");
+  st.textContent='html[data-lang="si"]{font-size:calc(16px * var(--rs-fs,1) * 1.14)}'
+    +'html[data-lang="ta"]{font-size:calc(16px * var(--rs-fs,1) * 1.1)}'
+    +'html[data-lang="si"] #home .hc-h,html[data-lang="si"] #home b{font-size:1.05em}';
+  document.head.appendChild(st);
+})();
+document.addEventListener("rs:lang",()=>{translateHome();});
+translateHome();
+
+
+/* ===== v122: Travel texts follow the app language (UI labels, headings, buttons, placeholders, checklist, phrasebook) ===== */
+const TT_I18N=[
+  {si:"හෝටල්",en:"Hotels",ta:"ஹோட்டல்கள்"},
+  {si:"අවන්හල්",en:"Restaurants",ta:"உணவகங்கள்"},
+  {si:"විදේශ",en:"Abroad",ta:"வெளிநாடு"},
+  {si:"මගේ ස්ථාන",en:"My places",ta:"என் இடங்கள்"},
+  {si:"සැලැස්ම",en:"Plan",ta:"திட்டம்"},
+  {si:"ශ්‍රී ලංකා",en:"Sri Lanka",ta:"இலங்கை"},
+  {si:"Hotels සොයන්න:",en:"Search hotels:",ta:"ஹோட்டல்களைத் தேடு:"},
+  {si:"Restaurants සොයන්න:",en:"Search restaurants:",ta:"உணவகங்களைத் தேடு:"},
+  {si:"මා ළඟ",en:"Near me",ta:"அருகில்"},
+  {si:"ඔයා සුරැකූ hotels",en:"Your saved hotels",ta:"நீங்கள் சேமித்த ஹோட்டல்கள்"},
+  {si:"ඔයා සුරැකූ restaurants",en:"Your saved restaurants",ta:"நீங்கள் சேமித்த உணவகங்கள்"},
+  {si:"Sri Lanka hotels",en:"Sri Lanka hotels",ta:"இலங்கை ஹோட்டல்கள்"},
+  {si:"Sri Lanka restaurants",en:"Sri Lanka restaurants",ta:"இலங்கை உணவகங்கள்"},
+  {si:"Map පෙන්වන්න",en:"Show map",ta:"வரைபடம் காட்டு"},
+  {si:"Map වහන්න",en:"Hide map",ta:"வரைபடத்தை மூடு"},
+  {si:"මගේ ස්ථාන වලට + 📷 photo",en:"Add to my places + 📷 photo",ta:"என் இடங்களில் சேர் + 📷 புகைப்படம்"},
+  {si:"Google Maps ගෙන් බලන්න",en:"Open in Google Maps",ta:"Google Maps இல் பார்க்கவும்"},
+  {si:"තවම නැහැ. \"My places\" වලින් එක් කරන්න.",en:"None yet. Add from \"My places\".",ta:"இன்னும் இல்லை. \"என் இடங்கள்\" இல் சேர்க்கவும்."},
+  {si:"විදේශ ගමන් සඳහා ප්‍රයෝජනවත් links. Visa සහ passport නීති වෙනස් වෙනවා, තීරණයට කලින් official site එකෙන් confirm කරන්න.",en:"Useful links for foreign travel. Visa and passport rules change; confirm on the official site before deciding.",ta:"வெளிநாட்டுப் பயணத்திற்கான பயனுள்ள இணைப்புகள். விசா மற்றும் கடவுச்சீட்டு விதிகள் மாறக்கூடும்; முடிவெடுக்கும் முன் அதிகாரப்பூர்வ தளத்தில் உறுதிப்படுத்தவும்."},
+  {si:"රට තෝරන්න",en:"Choose country",ta:"நாட்டைத் தேர்வு செய்க"},
+  {si:"හදිසි අවස්ථා numbers සහ visa rules වෙනස් වෙන්න පුළුවන්. Official site එකෙන් confirm කරන්න.",en:"Emergency numbers and visa rules may change. Confirm on the official site.",ta:"அவசர எண்களும் விசா விதிகளும் மாறலாம். அதிகாரப்பூர்வ தளத்தில் உறுதிப்படுத்தவும்."},
+  {si:"Sri Lanka Immigration (passport & visa)",en:"Sri Lanka Immigration (passport & visa)",ta:"இலங்கை குடியேற்றம் (கடவுச்சீட்டு & விசா)"},
+  {si:"Sri Lanka Foreign Ministry",en:"Sri Lanka Foreign Ministry",ta:"இலங்கை வெளியுறவு அமைச்சு"},
+  {si:"Sri Lanka Tourism",en:"Sri Lanka Tourism",ta:"இலங்கை சுற்றுலா"},
+  {si:"Wikivoyage travel guides",en:"Wikivoyage travel guides",ta:"Wikivoyage பயண வழிகாட்டிகள்"},
+  {si:"+ නව ස්ථානයක් එක් කරන්න",en:"Add new place",ta:"புதிய இடத்தைச் சேர்"},
+  {si:"Hotel",en:"Hotel",ta:"ஹோட்டல்"},
+  {si:"Restaurant",en:"Restaurant",ta:"உணவகம்"},
+  {si:"Place",en:"Place",ta:"இடம்"},
+  {si:"Day: නැත",en:"Day: none",ta:"நாள்: இல்லை"},
+  {si:"මගේ location",en:"My location",ta:"என் இருப்பிடம்"},
+  {si:"Photos (උපරිම 4, විශාලත්වය අඩු වෙනවා)",en:"Photos (up to 4, resized automatically)",ta:"புகைப்படங்கள் (அதிகபட்சம் 4, தானாக அளவு மாற்றப்படும்)"},
+  {si:"සුරකින්න",en:"Save",ta:"சேமி"},
+  {si:"තවම ස්ථාන නැහැ.",en:"No places yet.",ta:"இன்னும் இடங்கள் இல்லை."},
+  {si:"මේවා මේ device එකේ විතරයි. අනිත් අය ට පෙන්වීමට cloud සැකසුම් (Supabase/R2) ඕන.",en:"These are stored only on this device. Showing them to others needs cloud setup (Supabase/R2).",ta:"இவை இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும். மற்றவர்களுக்குக் காட்ட கிளவுட் அமைப்பு (Supabase/R2) தேவை."},
+  {si:"ස්ථාන සොයන්න (නම / විස්තරය)",en:"Search places (name / note)",ta:"இடங்களைத் தேடு (பெயர் / விவரம்)"},
+  {si:"නම",en:"Name",ta:"பெயர்"},
+  {si:"විස්තරය",en:"Note",ta:"விவரம்"},
+  {si:"Latitude",en:"Latitude",ta:"அட்சரேகை"},
+  {si:"Longitude",en:"Longitude",ta:"தீர்க்கரேகை"},
+  {si:"Video link (YouTube / TikTok / Facebook / Instagram)",en:"Video link (YouTube / TikTok / Facebook / Instagram)",ta:"வீடியோ இணைப்பு (YouTube / TikTok / Facebook / Instagram)"},
+  {si:"ගමන් පරීක්ෂා ලැයිස්තුව",en:"Trip checklist",ta:"பயணச் சரிபார்ப்பு பட்டியல்"},
+  {si:"Passport validity checked (rules differ by country)",en:"Passport validity checked (rules differ by country)",ta:"கடவுச்சீட்டு செல்லுபடி சரிபார்க்கப்பட்டது (நாடுகளுக்கு ஏற்ப விதிகள் வேறுபடும்)"},
+  {si:"Visa or entry permit confirmed",en:"Visa or entry permit confirmed",ta:"விசா அல்லது நுழைவு அனுமதி உறுதி"},
+  {si:"Flight tickets saved",en:"Flight tickets saved",ta:"விமான டிக்கெட்டுகள் சேமிக்கப்பட்டன"},
+  {si:"Hotel bookings saved",en:"Hotel bookings saved",ta:"ஹோட்டல் முன்பதிவுகள் சேமிக்கப்பட்டன"},
+  {si:"Travel insurance",en:"Travel insurance",ta:"பயணக் காப்பீடு"},
+  {si:"Bank and cards informed",en:"Bank and cards informed",ta:"வங்கி மற்றும் அட்டைகள் அறிவிக்கப்பட்டன"},
+  {si:"SIM or eSIM arranged",en:"SIM or eSIM arranged",ta:"SIM அல்லது eSIM ஏற்பாடு"},
+  {si:"Copies of documents saved offline",en:"Copies of documents saved offline",ta:"ஆவணங்களின் நகல்கள் ஆஃப்லைனில் சேமிப்பு"},
+  {si:"+ එකතු",en:"+ Add",ta:"+ சேர்"},
+  {si:"බෑගයට දැමිය යුතු දේ",en:"Packing list",ta:"பேக்கிங் பட்டியல்"},
+  {si:"Preset එකතු කරන්න",en:"Add preset",ta:"முன்னமைவைச் சேர்"},
+  {si:"හිස්.",en:"Empty.",ta:"காலி."},
+  {si:"අයවැය (LKR)",en:"Budget (LKR)",ta:"வரவுசெலவு (LKR)"},
+  {si:"ප්‍රවාහනය",en:"Transport",ta:"போக்குவரத்து"},
+  {si:"නවාතැන්",en:"Stay",ta:"தங்குமிடம்"},
+  {si:"ආහාර",en:"Food",ta:"உணவு"},
+  {si:"ක්‍රියාකාරකම්",en:"Activities",ta:"நடவடிக்கைகள்"},
+  {si:"මිලදී ගැනීම්",en:"Shopping",ta:"ஷாப்பிங்"},
+  {si:"වෙනත්",en:"Other",ta:"மற்றவை"},
+  {si:"Rate සුරකින්න",en:"Save rate",ta:"விகிதத்தைச் சேமி"},
+  {si:"හදිසි අවස්ථා",en:"Emergency",ta:"அவசரநிலை"},
+  {si:"වචන පොත (උච්චාරණය approximate)",en:"Phrasebook (approximate pronunciation)",ta:"சொற்றொடர் நூல் (தோராயமான உச்சரிப்பு)"},
+  {si:"ජපන්",en:"Japanese",ta:"ஜப்பானியம்"},
+  {si:"තායි",en:"Thai",ta:"தாய்"},
+  {si:"අරාබි",en:"Arabic",ta:"அரபு"},
+  {si:"ප්‍රංශ",en:"French",ta:"பிரெஞ்சு"},
+  {si:"ආයුබෝවන්:",en:"Hello:",ta:"வணக்கம்:"},
+  {si:"ස්තුතියි:",en:"Thank you:",ta:"நன்றி:"},
+  {si:"සමාවන්න:",en:"Excuse me / sorry:",ta:"மன்னிக்கவும்:"},
+  {si:"වැසිකිළිය කොහේද?:",en:"Where is the toilet?:",ta:"கழிப்பறை எங்கே?:"},
+  {si:"කීයද?:",en:"How much?:",ta:"எவ்வளவு?:"},
+  {si:"ඔයා ඉංග්‍රීසි කතා කරනවාද?:",en:"Do you speak English?:",ta:"நீங்கள் ஆங்கிலம் பேசுவீர்களா?:"},
+  {si:"රසයි:",en:"Delicious:",ta:"சுவையானது:"},
+  {si:"කරුණාකර:",en:"Please:",ta:"தயவுசெய்து:"},
+  {si:"ගමන් දිනය",en:"Trip date",ta:"பயண நாள்"},
+  {si:"ගමන් දිනය සකසා නැහැ",en:"Trip date not set",ta:"பயண நாள் அமைக்கப்படவில்லை"},
+  {si:"මුදල් පරිවර්තකය",en:"Currency converter",ta:"நாணய மாற்றி"},
+  {si:"පළමු ස්ථානයේ weather",en:"Weather at first place",ta:"முதல் இடத்தின் வானிலை"},
+  {si:"Itinerary copy",en:"Copy itinerary",ta:"பயணத் திட்டத்தை நகலெடு"},
+  {si:"✓ Copied",en:"✓ Copied",ta:"✓ நகலெடுக்கப்பட்டது"},
+  {si:"දිශා",en:"Directions",ta:"வழி"},
+  {si:"Delete",en:"Delete",ta:"நீக்கு"},
+  {si:"▶ Video",en:"▶ Video",ta:"▶ வீடியோ"},
+  {si:"ශ්‍රී ලංකා සේවා",en:"Sri Lanka services",ta:"இலங்கை சேவைகள்"},
+  {si:"ඉක්මන් බොත්තම්",en:"Quick buttons",ta:"விரைவு பொத்தான்கள்"},
+  {si:"අද Sri Lanka",en:"Today Sri Lanka",ta:"இன்று இலங்கை"},
+  {si:"ප්‍රධාන පුවත් load වෙමින්…",en:"Loading top news…",ta:"முக்கியச் செய்திகள் ஏற்றப்படுகின்றன…"}
+];
+function ttLangNow(){
+  const v=(typeof UL==="string"&&UL&&UL!=="auto")?UL:(navigator.language||"en").slice(0,2);
+  return ["en","si","ta"].includes(v)?v:"en";
+}
+function translateTextIn(root,list){
+  const lang=ttLangNow();
+  const find=(text)=>{const core=text.replace(/^[^\p{L}\p{N}]+/u,"").trim();return list.find(e=>e.en===core||e.si===core||e.ta===core)||null;};
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];let n;while((n=walker.nextNode()))nodes.push(n);
+  nodes.forEach(node=>{
+    if(node.parentElement&&/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(node.parentElement.tagName))return;
+    const raw=node.textContent;if(!raw||!raw.trim())return;
+    if(!node.__rsTt){const e=find(raw);if(!e)return;node.__rsTt=e;}
+    const prefix=(raw.match(/^[^\p{L}\p{N}]*/u)||[""])[0];
+    const trail=(raw.match(/\s*$/)||[""])[0];
+    node.textContent=prefix+node.__rsTt[lang]+trail;
+  });
+  root.querySelectorAll("[placeholder],[aria-label]").forEach(el=>{
+    ["placeholder","aria-label"].forEach(attr=>{
+      const v=el.getAttribute(attr);if(!v)return;
+      const key=el.__rsAttr&&el.__rsAttr[attr];
+      const e=key||list.find(x=>x.en===v||x.si===v||x.ta===v);
+      if(!e)return;
+      el.__rsAttr=el.__rsAttr||{};el.__rsAttr[attr]=e;
+      el.setAttribute(attr,e[lang]);
+    });
+  });
+  root.querySelectorAll("option").forEach(o=>{
+    const t=o.textContent.trim();if(!t)return;
+    const e=o.__rsOpt||list.find(x=>x.en===t||x.si===t||x.ta===t);
+    if(!e)return;o.__rsOpt=e;o.textContent=e[lang];
+  });
+}
+/* Travel tab: after each render, and on language change, translate the tab content */
+const _ttRenderOrig=ttRender;
+ttRender=function(){_ttRenderOrig.apply(this,arguments);const mbd=document.getElementById("mbd");if(mbd&&mbd.isConnected)translateTextIn(mbd,TT_I18N.concat(HOME_I18N));};
+document.addEventListener("rs:lang",()=>{const mbd=document.getElementById("mbd");if(mbd&&mbd.isConnected)translateTextIn(mbd,TT_I18N.concat(HOME_I18N));});
+
+
+/* ===== v123: Bonbon (Hikkaduwa) and a photo per Sri Lanka card, stored on this device ===== */
+function lkPhotoHtml(name){
+  const p=RS.get("rs_lkphotos",{})[name];
+  return p?`<img src="${esc(p)}" alt="${esc(name)}" loading="lazy" style="width:100%;border-radius:10px;margin:6px 0;max-height:200px;object-fit:cover">`:"";
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lkphoto]");if(!b)return;
+  const name=b.dataset.lkphoto;
+  const inp=document.createElement("input");
+  inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);
+  inp.addEventListener("change",async()=>{
+    const f=inp.files&&inp.files[0];inp.remove();
+    if(!f||!f.type.startsWith("image/"))return;
+    try{
+      const url=await ttCompress(f);
+      const map=RS.get("rs_lkphotos",{});
+      map[name]=url;
+      localStorage.setItem("rs_lkphotos",JSON.stringify(map));
+      ttRender();
+    }catch(err){alert("Photo එක සුරකින්න බැහැ. වෙනත් photo එකක් උත්සාහ කරන්න.");}
+  });
+  inp.click();
+});
+
+
+/* ===== v124: owner-only setup details; public pages show none ===== */
+if(!window.RS_DEBUG){const st=document.createElement("style");st.textContent="#svc{display:none!important}";document.head.appendChild(st);}
+
+
+/* ===== v125: Travel — more Sri Lanka places, edit places and budget rows, visited places, filters, city buttons, reset, WhatsApp share, itinerary PDF ===== */
+/* 7) More Sri Lanka places (names and areas checked on Google Places; notes are short descriptions written here) */
+TT_LK.hotel.push(
+  ["Negombo","Hotel J Negombo","Beachfront hotel with a pool and rooftop bar"],
+  ["Negombo","Negombo Boutique Villa","Villa with a pool, close to the station"],
+  ["Negombo","Daffon Villa Guest House","Family guest house near the airport road"],
+  ["Mirissa","The Slow Vegan Hotel","Beachside hotel with vegan kitchen"],
+  ["Mirissa","Hotel Vacanza","Guest house in the centre, close to the beach"],
+  ["Mirissa","Kiss Blossom","Quiet hotel a short ride from Mirissa town"],
+  ["Sigiriya","Sanu Homestay","Family homestay with home-cooked meals"],
+  ["Sigiriya","Akash TreeHouse","Treehouse-style hotel in nature"],
+  ["Sigiriya","Sigiriya's Heaven Villa","Small villa, walking distance to Lion Rock"],
+  ["Nuwara Eliya","Jetwing St. Andrews","Colonial-style hotel in the town"],
+  ["Nuwara Eliya","Queenswood Cottage","Cottage hotel near the town and lake"],
+  ["Nuwara Eliya","La Luna Cabins","Cabins with views of Piduruthalagala"],
+  ["Unawatuna","Angel Beach Unawatuna","Beachfront boutique resort"],
+  ["Unawatuna","Agnus Unawatuna","Upmarket hotel with a pool"],
+  ["Unawatuna","Unawatuna Guest","Guest house with a café in the centre"]
+);
+TT_LK.restaurant.push(
+  ["Mirissa","Concept La Mer","Seafood restaurant and cocktail bar"],
+  ["Mirissa","Petti Petti Mirissa","Beachfront restaurant with rooftop seating"],
+  ["Mirissa","Tuana Mirissa","Restaurant and cocktail lounge"],
+  ["Mirissa","Ikiri Mirissa","Fusion café and bar in the town"],
+  ["Sigiriya","Sigiriya Wew Thawulla Restaurant","Sri Lankan and fusion food by the lake"],
+  ["Sigiriya","Chill Hut sigiriya","Casual Sri Lankan restaurant, open-air"],
+  ["Sigiriya","Alloro Chooti Restaurant Sigiriya","Local Sri Lankan restaurant"],
+  ["Nuwara Eliya","Ceylon Kitchen","Family Sri Lankan and international restaurant"],
+  ["Nuwara Eliya","Eat More Restaurant","Casual Sri Lankan restaurant"],
+  ["Nuwara Eliya","Themparadu","Open-air restaurant overlooking Victoria Park"],
+  ["Nuwara Eliya","Scented Garden Pub & Cafe Blackpool","Farm-style pub and café by a stream"]
+);
+
+/* 3) edit a budget row: load it into the form, then save the change */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-bedit]");if(!b)return;
+  const t=tripGet();const i=+b.dataset.planBedit;const x=(t.budget||[])[i];if(!x)return;
+  window.BUD_EDIT=i;
+  document.getElementById("bud-name").value=x.n;
+  document.getElementById("bud-amt").value=x.amt;
+  const c=document.getElementById("bud-cat");if(c)c.value=x.cat||"Other";
+  const add=document.querySelector("[data-plan-badd]");if(add)add.textContent="💾 යාවත්කාල කරන්න";
+  document.getElementById("bud-name").scrollIntoView({behavior:"smooth",block:"center"});
+},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-badd]");if(!b||window.BUD_EDIT===undefined||window.BUD_EDIT===null)return;
+  e.stopImmediatePropagation();
+  const t=tripGet();const i=window.BUD_EDIT;
+  const n=(document.getElementById("bud-name").value||"").trim(), amt=parseFloat(document.getElementById("bud-amt").value);
+  const cat=(document.getElementById("bud-cat")||{}).value||"Other";
+  if(!n||isNaN(amt)||amt<0||!t.budget||!t.budget[i])return;
+  t.budget[i]={n:n.slice(0,60),amt,cat};tripSet(t);
+  window.BUD_EDIT=null;ttRender();
+},true);
+
+/* 1) edit a saved place: the form is filled and saving updates it */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plc-edit]");if(!b)return;
+  const p=ttList().find(x=>x.id===b.dataset.plcEdit);if(!p)return;
+  window.TT_EDIT_ID=p.id;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v;};
+  set("tp-name",p.name);set("tp-type",p.type);set("tp-lat",p.lat==null?"":p.lat);set("tp-lng",p.lng==null?"":p.lng);
+  set("tp-day",String(p.day||0));set("tp-note",p.note||"");set("tp-video",(p.videos&&p.videos[0])||"");
+  const sv=document.querySelector("[data-plc-save]");if(sv)sv.textContent="💾 යාවත්කාල කරන්න";
+  const st=document.getElementById("tp-status");if(st)st.textContent="Edit mode: වෙනස් කරලා යාවත්කාල කරන්න.";
+  document.getElementById("tp-name").scrollIntoView({behavior:"smooth",block:"center"});
+},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plc-save]");if(!b||!window.TT_EDIT_ID)return;
+  e.stopImmediatePropagation();
+  const get=id=>(document.getElementById(id)||{value:""}).value.trim();
+  const name=get("tp-name");
+  const latS=get("tp-lat"),lngS=get("tp-lng");
+  let lat=null,lng=null;
+  if(latS||lngS){lat=parseFloat(latS);lng=parseFloat(lngS);if(isNaN(lat)||isNaN(lng)||lat<-90||lat>90||lng<-180||lng>180){const st=document.getElementById("tp-status");if(st)st.textContent="Latitude/Longitude නිවැරදි නැහැ.";return;}}
+  const video=get("tp-video");
+  if(!name){const st=document.getElementById("tp-status");if(st)st.textContent="නම ඇතුළත් කරන්න.";return;}
+  if(video&&!ttVideoOk(video)){const st=document.getElementById("tp-status");if(st)st.textContent="Video link: YouTube, TikTok, Facebook හෝ Instagram පමණයි.";return;}
+  const list=ttList();const i=list.findIndex(x=>x.id===window.TT_EDIT_ID);
+  if(i<0){window.TT_EDIT_ID=null;return;}
+  list[i]=Object.assign({},list[i],{type:get("tp-type")||list[i].type,name,lat,lng,day:parseInt(get("tp-day"),10)||0,note:get("tp-note").slice(0,500),videos:video?[video]:[]});
+  ttStore(list);window.TT_EDIT_ID=null;TT_TAB="mine";ttRender();
+},true);
+
+/* 6) visited toggle */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plc-visit]");if(!b)return;
+  const list=ttList();const p=list.find(x=>x.id===b.dataset.plcVisit);if(!p)return;
+  p.visited=!p.visited;ttStore(list);ttRender();
+});
+
+/* 5) combined filters for My places (type, day, visited and the text search) */
+function ttApplyPlaceFilters(){
+  const q=((document.getElementById("tp-find")||{}).value||"").trim().toLowerCase();
+  const ty=(document.getElementById("tp-f-type")||{}).value||"";
+  const dy=(document.getElementById("tp-f-day")||{}).value;
+  const vi=(document.getElementById("tp-f-visit")||{}).value||"";
+  document.querySelectorAll("#mbd .card[data-type]").forEach(c=>{
+    const okQ=!q||c.textContent.toLowerCase().includes(q);
+    const okT=!ty||c.dataset.type===ty;
+    const okD=(dy===undefined||dy==="")||String(c.dataset.day)===dy;
+    const okV=!vi||c.dataset.visited===vi;
+    c.style.display=(okQ&&okT&&okD&&okV)?"":"none";
+  });
+}
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  if(["tp-find","tp-f-type","tp-f-day","tp-f-visit"].includes(e.target.id))ttApplyPlaceFilters();
+}));
+
+/* 8) city buttons for hotels and restaurants (Sri Lanka list) */
+const _ttRender2=ttRender;
+ttRender=function(){
+  _ttRender2.apply(this,arguments);
+  const mbd=document.getElementById("mbd");if(!mbd||!(TT_TAB==="hotels"||TT_TAB==="restaurants"))return;
+  const cities=[...new Set(Array.from(mbd.querySelectorAll("[data-cityhead]")).map(x=>x.dataset.cityhead))];
+  if(!cities.length)return;
+  const bar=document.createElement("div");bar.className="row";bar.style.cssText="flex-wrap:wrap;margin:6px 0";
+  bar.innerHTML=`<button type="button" class="pill pill-btn on" data-cityf="">සියල්ල</button>`+cities.map(c=>`<button type="button" class="pill pill-btn" data-cityf="${esc(c)}">${esc(c)}</button>`).join("");
+  const first=mbd.querySelector("[data-cityhead]");if(first)first.parentNode.insertBefore(bar,first);
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-cityf]");if(!b)return;
+  const city=b.dataset.cityf;
+  document.querySelectorAll("#mbd [data-cityf]").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("#mbd [data-city]").forEach(c=>{c.style.display=(!city||c.dataset.city===city)?"":"none";});
+  document.querySelectorAll("#mbd [data-cityhead]").forEach(h=>{h.style.display=(!city||h.dataset.cityhead===city)?"":"none";});
+});
+
+/* 4) reset ticks */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-reset]");if(!b)return;
+  const kind=b.dataset.planReset;const t=tripGet();
+  (t[kind]||[]).forEach(x=>{x.done=false;});
+  tripSet(t);ttRender();
+});
+
+/* 9) WhatsApp share of the itinerary (opens WhatsApp with the text ready to send) */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-share]");if(!b)return;
+  window.open("https://wa.me/?text="+encodeURIComponent(ttItineraryText()),"_blank");
+});
+
+/* 2) itinerary as a printable page with the place photos (save as PDF from the print dialog) */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-plan-itin-pdf]");if(!b)return;
+  const days={};ttList().filter(p=>p.day>0).forEach(p=>{(days[p.day]=days[p.day]||[]).push(p);});
+  const keys=Object.keys(days).map(Number).sort((a,b)=>a-b);
+  const body=keys.length?keys.map(d=>`<h2>Day ${d}</h2>`+days[d].slice().sort(ttOrdSort).map(p=>`<div style="margin:10px 0"><b>${esc(p.name)}</b>${p.note?`<div>${esc(p.note)}</div>`:""}${(p.photos||[]).map(src=>`<img src="${esc(src)}" style="max-width:100%;max-height:260px;margin:6px 0;border-radius:6px">`).join("")}</div>`).join("")).join(""):"<p>Itinerary හිස්.</p>";
+  const w=window.open("","_blank");
+  if(!w){alert("Pop-up block වෙලා. Itinerary copy use කරන්න.");return;}
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Itinerary</title><style>body{font-family:sans-serif;padding:20px}h2{margin-top:18px}</style></head><body><h1>RESearch — Itinerary</h1>${body}</body></html>`);
+  w.document.close();w.focus();w.print();
+});
+
+
+/* ===== v126: Sri Lanka hotel and restaurant descriptions in Sinhala and Tamil ===== */
+TT_I18N.push(
+  {en:"Colonial-style hotel inside Galle Fort",si:"ගාල්ල කොටුව ඇතුළේ යටත් විජිත ශෛලියේ හෝටලය",ta:"காலி கோட்டைக்குள் காலனித்துவ பாணி ஹோட்டல்"},
+  {en:"Boutique hotel in a restored 18th-century Dutch mansion",si:"18වන සියවසේ ලන්දේසි මාලිගාවක ප්‍රතිසංස්කරණය කළ බුටික් හෝටලය",ta:"18ஆம் நூற்றாண்டு டச்சு மாளிகையை மீட்டெடுத்த சிறிய ஹோட்டல்"},
+  {en:"Colonial hotel in a former 18th-century stable",si:"පැරණි 18වන සියවසේ අශ්වශාලාවක යටත් විජිත හෝටලය",ta:"பழைய 18ஆம் நூற்றாண்டு குதிரை லாயத்தில் காலனித்துவ ஹோட்டல்"},
+  {en:"Upscale hotel with a spa",si:"ස්පා සහිත උසස් හෝටලය",ta:"ஸ்பா வசதியுடன் உயர்தர ஹோட்டல்"},
+  {en:"Boutique B&B with gardens",si:"උයන් සහිත බුටික් B&B",ta:"தோட்டங்களுடன் கூடிய சிறிய B&B"},
+  {en:"Hillside resort with mountain views",si:"කඳු දර්ශන සහිත කඳු බෑවුම් නිවාඩු නිකේතනය",ta:"மலைக் காட்சிகளுடன் கூடிய மலைச் சரிவு ரிசார்ட்"},
+  {en:"Boutique hotel with a rooftop pool",si:"වහලේ පිහිනුම් තටාකය සහිත බුටික් හෝටලය",ta:"கூரையில் நீச்சல் குளம் உள்ள சிறிய ஹோட்டல்"},
+  {en:"Hotel with a pool and garden on the Passara road",si:"පසරා මාර්ගයේ පිහිනුම් තටාකය සහ උද්‍යානය සහිත හෝටලය",ta:"பசறை சாலையில் நீச்சல் குளமும் தோட்டமும் உள்ள ஹோட்டல்"},
+  {en:"Hotel close to the town and Ella Rock trail",si:"නගරයට සහ ඇල්ල රොක් මාර්ගයට ළඟ හෝටලය",ta:"நகரத்திற்கும் எல்லா ராக் பாதைக்கும் அருகில் உள்ள ஹோட்டல்"},
+  {en:"Jungle-side hotel near Ella waterfall",si:"ඇල්ල ජලපාතයට ළඟ වනාන්තර පසෙකින් ඇති හෝටලය",ta:"எல்லா நீர்வீழ்ச்சிக்கு அருகில் காட்டுப் பகுதியில் உள்ள ஹோட்டல்"},
+  {en:"Hillside hotel near the town with a pool",si:"නගරයට ළඟ පිහිනුම් තටාකය සහිත කඳු බෑවුම් හෝටලය",ta:"நகருக்கு அருகில் நீச்சல் குளமுள்ள மலைச் சரிவு ஹோட்டல்"},
+  {en:"Riverside hotel with on-site dining",si:"ගංගා ඉවුරේ, ආහාර ශාලාව සහිත හෝටලය",ta:"ஆற்றங்கரையில் உணவகம் உள்ள ஹோட்டல்"},
+  {en:"Budget hotel in the city centre",si:"නගර මධ්‍යයේ බජට් හෝටලය",ta:"நகர மையத்தில் சிக்கன விலை ஹோட்டல்"},
+  {en:"Heritage-style hotel with a pool and spa",si:"පිහිනුම් තටාකය සහ ස්පා සහිත උරුම ශෛලියේ හෝටලය",ta:"நீச்சல் குளம் மற்றும் ஸ்பா உள்ள பாரம்பரிய பாணி ஹோட்டல்"},
+  {en:"Budget guest house near the Temple of the Tooth",si:"දළදා මාළිගාවට ළඟ බජට් අමුත්තන් නිවාසය",ta:"தலதா மாளிகைக்கு அருகில் சிக்கன விலை விருந்தினர் இல்லம்"},
+  {en:"Historic harbour-side hotel in Colombo Fort",si:"කොළඹ කොටුවේ වරායට ළඟ ඓතිහාසික හෝටලය",ta:"கொழும்பு கோட்டையில் துறைமுகத்திற்கு அருகில் வரலாற்று ஹோட்டல்"},
+  {en:"Budget hotel and hostel near Fort station",si:"කොටුව දුම්රිය ස්ථානයට ළඟ බජට් හෝටලය සහ හොස්ටලය",ta:"கோட்டை ரயில் நிலையத்திற்கு அருகில் சிக்கன விலை ஹோட்டல் மற்றும் விடுதி"},
+  {en:"Five-star hotel with pool and spa",si:"පිහිනුම් තටාකය සහ ස්පා සහිත පස් තරු හෝටලය",ta:"நீச்சல் குளம் மற்றும் ஸ்பா உள்ள ஐந்து நட்சத்திர ஹோட்டல்"},
+  {en:"Luxury hotel by the lake",si:"විලට ළඟ සුඛෝපභෝගී හෝටලය",ta:"ஏரிக்கரையில் ஆடம்பர ஹோட்டல்"},
+  {en:"Mid-range hotel on Galle Road",si:"ගාල්ල මාර්ගයේ මධ්‍යම පරාස හෝටලය",ta:"காலி சாலையில் நடுத்தர விலை ஹோட்டல்"},
+  {en:"Lounge, bar and restaurant inside the fort",si:"කොටුව ඇතුළේ ලවුන්ජ්, බාර් සහ අවන්හල",ta:"கோட்டைக்குள் லவுஞ்ச், பார் மற்றும் உணவகம்"},
+  {en:"Fine dining and cocktail bar",si:"උසස් ආහාර සහ කොක්ටේල් බාර්",ta:"உயர்தர உணவு மற்றும் காக்டெய்ல் பார்"},
+  {en:"Calm sit-down restaurant with Sri Lankan and international dishes",si:"ශ්‍රී ලාංකික සහ ජාත්‍යන්තර ආහාර සහිත සන්සුන් අවන්හල",ta:"இலங்கை மற்றும் சர்வதேச உணவுகளுடன் அமைதியான உணவகம்"},
+  {en:"Seafood and fusion, near Galle beach",si:"ගාල්ල වෙරළට ළඟ මුහුදු ආහාර සහ ෆියුෂන්",ta:"காலி கடற்கரைக்கு அருகில் கடல் உணவு மற்றும் ஃபியூஷன்"},
+  {en:"Fine dining seafood in a historic Dutch building",si:"ඓතිහාසික ලන්දේසි ගොඩනැගිල්ලක උසස් මුහුදු ආහාර",ta:"வரலாற்று டச்சுக் கட்டிடத்தில் உயர்தர கடல் உணவு"},
+  {en:"Rooftop restaurant near the Temple of the Tooth",si:"දළදා මාළිගාවට ළඟ වහල සහිත අවන්හල",ta:"தலதா மாளிகைக்கு அருகில் கூரை உணவகம்"},
+  {en:"Western and Sri Lankan fusion, rooftop terrace",si:"බටහිර සහ ශ්‍රී ලාංකික ෆියුෂන්, වහල් තට්ටුව",ta:"மேற்கத்திய மற்றும் இலங்கை ஃபியூஷன், கூரை மொட்டை மாடி"},
+  {en:"Lounge restaurant and bar with city views",si:"නගර දර්ශන සහිත ලවුන්ජ් අවන්හල සහ බාර්",ta:"நகரக் காட்சிகளுடன் லவுஞ்ச் உணவகம் மற்றும் பார்"},
+  {en:"Casual Sri Lankan and Western food",si:"සාමාන්‍ය ශ්‍රී ලාංකික සහ බටහිර ආහාර",ta:"சாதாரண இலங்கை மற்றும் மேற்கத்திய உணவு"},
+  {en:"Lakeside lounge and restaurant",si:"විල් තීරයේ ලවුන්ජ් සහ අවන්හල",ta:"ஏரிக்கரை லவுஞ்ச் மற்றும் உணவகம்"},
+  {en:"Eclectic cafe with rooftop seating",si:"වහලේ ආසන සහිත විවිධ රසවින්දන කැෆේ",ta:"கூரை இருக்கை உள்ள பல்வேறு வகை கஃபே"},
+  {en:"Local homestyle dishes, cash only",si:"දේශීය ගෙදර ආහාර, මුදල් පමණයි",ta:"உள்ளூர் வீட்டு உணவு, பணம் மட்டும்"},
+  {en:"Home-cooked Sri Lankan meals, cash only",si:"ගෙදර පිසූ ශ්‍රී ලාංකික ආහාර, මුදල් පමණයි",ta:"வீட்டில் சமைத்த இலங்கை உணவு, பணம் மட்டும்"},
+  {en:"Multi-level restaurant with rooftop seating",si:"වහලේ ආසන සහිත බහු මහල් අවන්හල",ta:"கூரை இருக்கை உள்ள பல மாடி உணவகம்"},
+  {en:"Rustic fusion restaurant in the town centre",si:"නගර මධ්‍යයේ ග්‍රාමීය ෆියුෂන් අවන්හල",ta:"நகர மையத்தில் கிராமிய ஃபியூஷன் உணவகம்"},
+  {en:"Asian fusion in Port City",si:"Port City හි ආසියානු ෆියුෂන්",ta:"போர்ட் சிட்டியில் ஆசிய ஃபியூஷன்"},
+  {en:"Seafood, BYOB, live music",si:"මුහුදු ආහාර, BYOB, සජීවී සංගීතය",ta:"கடல் உணவு, BYOB, நேரடி இசை"},
+  {en:"Buffet restaurant in a five-star hotel",si:"පස් තරු හෝටලයක බුෆේ අවන්හල",ta:"ஐந்து நட்சத்திர ஹோட்டலில் பஃபே உணவகம்"},
+  {en:"Poolside bar at Hilton Colombo",si:"හිල්ටන් කොළඹ පිහිනුම් තටාකය අසල බාර්",ta:"ஹில்டன் கொழும்பில் நீச்சல் குளத்தருகில் பார்"},
+  {en:"Casual homemade comfort food",si:"සාමාන්‍ය ගෙදර සකසූ ආහාර",ta:"சாதாரண வீட்டு ஆறுதல் உணவு"},
+  {en:"Peaceful restaurant on Galle Road, Hikkaduwa",si:"හික්කඩුව ගාල්ල මාර්ගයේ සන්සුන් අවන්හල",ta:"ஹிக்கடுவ காலி சாலையில் அமைதியான உணவகம்"},
+  {en:"Beachfront hotel with a pool and rooftop bar",si:"වෙරළ ආසන්නයේ පිහිනුම් තටාකය සහ වහලේ බාර් සහිත හෝටලය",ta:"கடற்கரையில் நீச்சல் குளமும் கூரை பாரும் உள்ள ஹோட்டல்"},
+  {en:"Villa with a pool, close to the station",si:"පිහිනුම් තටාකය සහිත විලා, දුම්රිය ස්ථානයට ළඟ",ta:"நீச்சல் குளமுள்ள வில்லா, ரயில் நிலையத்திற்கு அருகில்"},
+  {en:"Family guest house near the airport road",si:"ගුවන් තොටුපළ මාර්ගයට ළඟ පවුල් අමුත්තන් නිවාසය",ta:"விமான நிலையச் சாலைக்கு அருகில் குடும்ப விருந்தினர் இல்லம்"},
+  {en:"Beachside hotel with vegan kitchen",si:"වීගන් කුස්සිය සහිත වෙරළ පාර්ශ්ව හෝටලය",ta:"வீகன் சமையலறை உள்ள கடற்கரை ஹோட்டல்"},
+  {en:"Guest house in the centre, close to the beach",si:"මධ්‍යයේ, වෙරළට ළඟ අමුත්තන් නිවාසය",ta:"மையத்தில், கடற்கரைக்கு அருகில் விருந்தினர் இல்லம்"},
+  {en:"Quiet hotel a short ride from Mirissa town",si:"මිරිස්ස නගරයෙන් කෙටි ගමනකින් ඇති නිහඬ හෝටලය",ta:"மிரிஸ்ஸா நகரிலிருந்து குறுகிய தூரத்தில் அமைதியான ஹோட்டல்"},
+  {en:"Family homestay with home-cooked meals",si:"ගෙදර පිසූ ආහාර සහිත පවුල් හෝම්ස්ටේ",ta:"வீட்டுச் சமையல் உணவுடன் குடும்ப ஹோம்ஸ்டே"},
+  {en:"Treehouse-style hotel in nature",si:"ස්වභාවධර්මයේ ගස් ගෙයක් ශෛලියේ හෝටලය",ta:"இயற்கையில் மரவீடு பாணி ஹோட்டல்"},
+  {en:"Small villa, walking distance to Lion Rock",si:"කුඩා විලා, සිංහගිරියට පයින් යා හැකි දුරින්",ta:"சிறிய வில்லா, சிகிரியாவிற்கு நடந்து செல்லும் தூரத்தில்"},
+  {en:"Colonial-style hotel in the town",si:"නගරයේ යටත් විජිත ශෛලියේ හෝටලය",ta:"நகரில் காலனித்துவ பாணி ஹோட்டல்"},
+  {en:"Cottage hotel near the town and lake",si:"නගරයට සහ විලට ළඟ කොටේජ් හෝටලය",ta:"நகரம் மற்றும் ஏரிக்கு அருகில் காட்டேஜ் ஹோட்டல்"},
+  {en:"Cabins with views of Piduruthalagala",si:"පිදුරුතලාගල දර්ශන සහිත කැබින්",ta:"பிடுருதலாகல காட்சியுடன் அறைகள்"},
+  {en:"Beachfront boutique resort",si:"වෙරළ පාර්ශ්ව බුටික් රිසෝට්",ta:"கடற்கரை சிறிய ரிசார்ட்"},
+  {en:"Upmarket hotel with a pool",si:"පිහිනුම් තටාකය සහිත උසස් හෝටලය",ta:"நீச்சல் குளமுள்ள உயர்தர ஹோட்டல்"},
+  {en:"Guest house with a café in the centre",si:"මධ්‍යයේ කැෆේ සහිත අමුත්තන් නිවාසය",ta:"மையத்தில் கஃபே உள்ள விருந்தினர் இல்லம்"},
+  {en:"Seafood restaurant and cocktail bar",si:"මුහුදු ආහාර අවන්හල සහ කොක්ටේල් බාර්",ta:"கடல் உணவு உணவகம் மற்றும் காக்டெய்ல் பார்"},
+  {en:"Beachfront restaurant with rooftop seating",si:"වෙරළ පාර්ශ්ව අවන්හල, වහලේ ආසන සහිත",ta:"கடற்கரை உணவகம், கூரை இருக்கைகளுடன்"},
+  {en:"Restaurant and cocktail lounge",si:"අවන්හල සහ කොක්ටේල් ලවුන්ජ්",ta:"உணவகம் மற்றும் காக்டெய்ல் லவுஞ்ச்"},
+  {en:"Fusion café and bar in the town",si:"නගරයේ ෆියුෂන් කැෆේ සහ බාර්",ta:"நகரில் ஃபியூஷன் கஃபே மற்றும் பார்"},
+  {en:"Sri Lankan and fusion food by the lake",si:"විල අසල ශ්‍රී ලාංකික සහ ෆියුෂන් ආහාර",ta:"ஏரியருகே இலங்கை மற்றும் ஃபியூஷன் உணவு"},
+  {en:"Casual Sri Lankan restaurant, open-air",si:"විවෘත අහසේ සාමාන්‍ය ශ්‍රී ලාංකික අවන්හල",ta:"திறந்தவெளி சாதாரண இலங்கை உணவகம்"},
+  {en:"Local Sri Lankan restaurant",si:"දේශීය ශ්‍රී ලාංකික අවන්හල",ta:"உள்ளூர் இலங்கை உணவகம்"},
+  {en:"Family Sri Lankan and international restaurant",si:"පවුල් ශ්‍රී ලාංකික සහ ජාත්‍යන්තර අවන්හල",ta:"குடும்ப இலங்கை மற்றும் சர்வதேச உணவகம்"},
+  {en:"Casual Sri Lankan restaurant",si:"සාමාන්‍ය ශ්‍රී ලාංකික අවන්හල",ta:"சாதாரண இலங்கை உணவகம்"},
+  {en:"Open-air restaurant overlooking Victoria Park",si:"වික්ටෝරියා උද්‍යානය දක්වන විවෘත අහසේ අවන්හල",ta:"விக்டோரியா பூங்காவைப் பார்க்கும் திறந்தவெளி உணவகம்"},
+  {en:"Farm-style pub and café by a stream",si:"දොළ අසල ගොවි ශෛලියේ පබ් සහ කැෆේ",ta:"ஓடையருகே பண்ணை பாணி பப் மற்றும் கஃபே"}
+);
+
+
+/* ===== v127: more hotels and restaurants across the island (verified on Google Places) with Sinhala and Tamil descriptions ===== */
+TT_LK.hotel.push(
+  ["Colombo","Galle Face Hotel","Colonial heritage hotel by the ocean"],
+  ["Colombo","Regency by Galle Face","Historic hotel with sea views"],
+  ["Colombo","New Colonial Hotel","Basic old-world hotel opposite Fort station"],
+  ["Anuradhapura","Rajarata Hotel - Anuradhapura","Laid-back hotel near the sacred sites, with a pool"],
+  ["Anuradhapura","The Ivy Lake","Modern hotel a short walk from the railway station"],
+  ["Anuradhapura","The Sanctuary at Tissawewa","Colonial-style hotel in gardens near the sacred sites"],
+  ["Anuradhapura","Hotel Alakamanda","Temple-inspired hotel with a pool, near the town centre"],
+  ["Polonnaruwa","Green Kingdom Resort","Resort near the Kumara Pokuna pond"],
+  ["Polonnaruwa","Royal Nest Hotel Polonnaruwa","Friendly hotel with its own restaurant"],
+  ["Polonnaruwa","Hotel Sudu Araliya","Waterfront hotel beside Parakrama Samudraya"],
+  ["Polonnaruwa","EKHO Lake House","Boutique lake-edge hotel with terraces"],
+  ["Trincomalee","lobster inn","Guest house a short walk from the beach"],
+  ["Trincomalee","Blue Diamond Resort","Relaxed guesthouse in Uppuveli with a pool"],
+  ["Trincomalee","Sajee Residence - Trincomalee","Family-run resort on Kandy Road"],
+  ["Trincomalee","Trinco Blu by Cinnamon","Upmarket beachfront hotel with a spa"],
+  ["Arugam Bay","Stay Golden","Family-run beachfront bungalows with yoga"],
+  ["Arugam Bay","Paddyway Resort","Resort near the main street and the beach"],
+  ["Arugam Bay","Upali Beach Surf Resort","Thatched cabanas beside the surf point"],
+  ["Arugam Bay","Tropicana Home Stay","Homestay a short walk from the beach"],
+  ["Jaffna","Jetwing Mahesa Bhawan","Small private villa hotel in the city centre"],
+  ["Jaffna","Jetwing Jaffna","Seven-storey hotel in the town centre"],
+  ["Jaffna","The Thinnai","All-suite hotel near the Palaly road"],
+  ["Jaffna","North Gate Hotel","Upscale hotel on Station Road"],
+  ["Bentota","Amber house Lanka","Riverside guest house with a hot tub"],
+  ["Bentota","OYO 241 Chami Villa Bentota","Simple hotel with balconies and a garden"],
+  ["Bentota","Canal Villa Bentota","Riverside lodging near Bentota beach"],
+  ["Bentota","Riviera Tide Hotel and Restaurant","Boutique hotel with a restaurant, a short walk from the beach"]
+);
+TT_LK.restaurant.push(
+  ["Jaffna","Jaffna Authentic Cuisine / JAC Dining","Northern Jaffna dishes in a century-old house"],
+  ["Jaffna","Zoco Jaffna","Trendy sit-down café and restaurant"],
+  ["Jaffna","Salem RR Biriyani Jaffna","South Indian biriyani restaurant"],
+  ["Jaffna","Amudham Restaurant","Jaffna dishes on the third floor of The Thinnai"],
+  ["Trincomalee","Neem Tree Garden Restaurant, Trincomalee","Fusion and Italian food in a heritage garden"],
+  ["Trincomalee","Saffron Lounge – Alas Garden","Casual café with local and international food"],
+  ["Trincomalee","Coral Bae Restaurant","Seafood restaurant on Beach Road"],
+  ["Trincomalee","Cafe on the 18th","Beachfront café with seafood and vegan dishes"],
+  ["Bentota","The Wave Beach Restaurant","Beachfront seafood restaurant with live music"],
+  ["Bentota","Vintage Restaurant","European-style restaurant on Pitaramba Road"],
+  ["Bentota","NOVA SEAFOOD RESTAURANT","Family-run seafood restaurant beside the railway"],
+  ["Bentota","Malli's Seafood Restaurant Riverside","Seafood restaurant on the Bentota river"]
+);
+TT_I18N.push(
+  {en:"Colonial heritage hotel by the ocean",si:"සාගර ඉවුර අසල යටත් විජිත උරුම හෝටලය",ta:"கடல் அருகே காலனித்துவ பாரம்பரிய ஹோட்டல்"},
+  {en:"Historic hotel with sea views",si:"මුහුදු දර්ශන සහිත ඓතිහාසික හෝටලය",ta:"கடல் காட்சியுடன் வரலாற்று ஹோட்டல்"},
+  {en:"Basic old-world hotel opposite Fort station",si:"කොටුව දුම්රිය ස්ථානය ඉදිරියේ පැරණි ලෝකයේ මූලික හෝටලය",ta:"கோட்டை ரயில் நிலையத்திற்கு எதிரே பழமையான அடிப்படை ஹோட்டல்"},
+  {en:"Laid-back hotel near the sacred sites, with a pool",si:"පූජනීය ස්ථානවලට ළඟ පිහිනුම් තටාකය සහිත සන්සුන් හෝටලය",ta:"புனித தலங்களுக்கு அருகில் நீச்சல் குளமுள்ள அமைதியான ஹோட்டல்"},
+  {en:"Modern hotel a short walk from the railway station",si:"දුම්රිය ස්ථානයට කෙටි දුරින් නවීන හෝටලය",ta:"ரயில் நிலையத்திற்கு குறுகிய நடை தூரத்தில் நவீன ஹோட்டல்"},
+  {en:"Colonial-style hotel in gardens near the sacred sites",si:"උද්‍යාන මැද පූජනීය ස්ථානවලට ළඟ යටත් විජිත ශෛලියේ හෝටලය",ta:"தோட்டங்களுக்கு நடுவே புனித தலங்களுக்கு அருகில் காலனித்துவ பாணி ஹோட்டல்"},
+  {en:"Temple-inspired hotel with a pool, near the town centre",si:"විහාර ශෛලියෙන් සැලසුම් කළ පිහිනුම් තටාකය සහිත හෝටලය",ta:"கோயில் பாணி வடிவமைப்புடன் நீச்சல் குளமுள்ள ஹோட்டல்"},
+  {en:"Resort near the Kumara Pokuna pond",si:"කුමාර පොකුණ අසල රිසෝට්",ta:"குமார பொக்குண அருகில் ரிசார்ட்"},
+  {en:"Friendly hotel with its own restaurant",si:"තමන්ගේම අවන්හල සහිත මිත්‍රශීලී හෝටලය",ta:"சொந்த உணவகமுள்ள நட்பான ஹோட்டல்"},
+  {en:"Waterfront hotel beside Parakrama Samudraya",si:"පරාක්‍රම සමුද්‍රය අසල ජල තීරයේ හෝටලය",ta:"பராக்கிரம சமுத்திரம் அருகில் நீர்க்கரை ஹோட்டல்"},
+  {en:"Boutique lake-edge hotel with terraces",si:"තට්ටු සහිත විල් තීරයේ බුටික් හෝටලය",ta:"மொட்டை மாடிகளுடன் ஏரிக்கரை சிறிய ஹோட்டல்"},
+  {en:"Guest house a short walk from the beach",si:"වෙරළට කෙටි ගමනකින් අමුත්තන් නිවාසය",ta:"கடற்கரைக்கு குறுகிய நடையில் விருந்தினர் இல்லம்"},
+  {en:"Relaxed guesthouse in Uppuveli with a pool",si:"උප්පුවැලි හි පිහිනුම් තටාකය සහිත සන්සුන් අමුත්තන් නිවාසය",ta:"உப்புவெளியில் நீச்சல் குளமுள்ள அமைதியான விருந்தினர் இல்லம்"},
+  {en:"Family-run resort on Kandy Road",si:"කන්ද මාර්ගයේ පවුලක් විසින් පවත්වන රිසෝට්",ta:"கண்டி சாலையில் குடும்பம் நடத்தும் ரிசார்ட்"},
+  {en:"Upmarket beachfront hotel with a spa",si:"ස්පා සහිත වෙරළ පාර්ශ්ව උසස් හෝටලය",ta:"ஸ்பா வசதியுள்ள கடற்கரை உயர்தர ஹோட்டல்"},
+  {en:"Family-run beachfront bungalows with yoga",si:"යෝග සහිත පවුලක් විසින් පවත්වන වෙරළ පාර්ශ්ව බංගලා",ta:"யோகா வசதியுடன் குடும்பம் நடத்தும் கடற்கரை பங்களாக்கள்"},
+  {en:"Resort near the main street and the beach",si:"ප්‍රධාන වීදිය සහ වෙරළට ළඟ රිසෝට්",ta:"முக்கிய தெருவுக்கும் கடற்கரைக்கும் அருகில் ரிசார்ட்"},
+  {en:"Thatched cabanas beside the surf point",si:"සර්ෆ් ස්ථානයට ළඟ ඇතිර වහලෙන් කැබානා",ta:"சர்ஃப் பாயிண்ட் அருகில் ஓலைக் கூரை அறைகள்"},
+  {en:"Homestay a short walk from the beach",si:"වෙරළට කෙටි ගමනකින් හෝම්ස්ටේ",ta:"கடற்கரைக்கு குறுகிய நடையில் ஹோம்ஸ்டே"},
+  {en:"Small private villa hotel in the city centre",si:"නගර මධ්‍යයේ කුඩා පෞද්ගලික විලා හෝටලය",ta:"நகர மையத்தில் சிறிய தனியார் வில்லா ஹோட்டல்"},
+  {en:"Seven-storey hotel in the town centre",si:"නගර මධ්‍යයේ මහල් හත්ක හෝටලය",ta:"நகர மையத்தில் ஏழு மாடி ஹோட்டல்"},
+  {en:"All-suite hotel near the Palaly road",si:"පලාලි මාර්ගයට ළඟ සියලු කාමර සූට් හෝටලය",ta:"பலாலி சாலைக்கு அருகில் அனைத்து அறை சூட் ஹோட்டல்"},
+  {en:"Upscale hotel on Station Road",si:"දුම්රිය මාර්ගයේ උසස් හෝටලය",ta:"ரயில் நிலைய சாலையில் உயர்தர ஹோட்டல்"},
+  {en:"Riverside guest house with a hot tub",si:"හොට් ටබ් සහිත ගං ඉවුරේ අමුත්තන් නිවාසය",ta:"ஹாட் டப் உள்ள ஆற்றங்கரை விருந்தினர் இல்லம்"},
+  {en:"Simple hotel with balconies and a garden",si:"බැල්කනි සහ උයන සහිත සරල හෝටලය",ta:"பால்கனிகளும் தோட்டமும் உள்ள எளிய ஹோட்டல்"},
+  {en:"Riverside lodging near Bentota beach",si:"බෙන්තොට වෙරළට ළඟ ගං ඉවුරේ නවාතැන",ta:"பெந்தோட்டை கடற்கரைக்கு அருகில் ஆற்றங்கரை தங்குமிடம்"},
+  {en:"Boutique hotel with a restaurant, a short walk from the beach",si:"අවන්හල සහිත, වෙරළට කෙටි ගමනක බුටික් හෝටලය",ta:"உணவகமுள்ள, கடற்கரைக்கு குறுகிய நடையில் சிறிய ஹோட்டல்"},
+  {en:"Northern Jaffna dishes in a century-old house",si:"සියවසක් පැරණි නිවසක උතුරු ජාෆ්නා ආහාර",ta:"நூற்றாண்டுப் பழமையான வீட்டில் வடக்கு யாழ்ப்பாண உணவு"},
+  {en:"Trendy sit-down café and restaurant",si:"ප්‍රවණතා සහිත අවන්හල සහ කැෆේ",ta:"நவீன உணவகம் மற்றும் கஃபே"},
+  {en:"South Indian biriyani restaurant",si:"දකුණු ඉන්දියානු බිරියානි අවන්හල",ta:"தென்னிந்திய பிரியாணி உணவகம்"},
+  {en:"Jaffna dishes on the third floor of The Thinnai",si:"The Thinnai හි තුන්වන මහලේ යාපනය ආහාර",ta:"The Thinnai இன் மூன்றாம் மாடியில் யாழ்ப்பாண உணவு"},
+  {en:"Fusion and Italian food in a heritage garden",si:"උරුම උද්‍යානයක ෆියුෂන් සහ ඉතාලි ආහාර",ta:"பாரம்பரியத் தோட்டத்தில் ஃபியூஷன் மற்றும் இத்தாலிய உணவு"},
+  {en:"Casual café with local and international food",si:"දේශීය සහ ජාත්‍යන්තර ආහාර සහිත සාමාන්‍ය කැෆේ",ta:"உள்ளூர் மற்றும் சர்வதேச உணவுடன் சாதாரண கஃபே"},
+  {en:"Seafood restaurant on Beach Road",si:"බීච් පාර මත මුහුදු ආහාර අවන්හල",ta:"பீச் சாலையில் கடல் உணவு உணவகம்"},
+  {en:"Beachfront café with seafood and vegan dishes",si:"මුහුදු ආහාර සහ වීගන් ආහාර සහිත වෙරළ කැෆේ",ta:"கடல் உணவு மற்றும் வீகன் உணவுடன் கடற்கரை கஃபே"},
+  {en:"Beachfront seafood restaurant with live music",si:"සජීවී සංගීතය සහිත වෙරළ පාර්ශ්ව මුහුදු ආහාර අවන්හල",ta:"நேரடி இசையுடன் கடற்கரை கடல் உணவு உணவகம்"},
+  {en:"European-style restaurant on Pitaramba Road",si:"පිටරඹ මාර්ගයේ යුරෝපීය ශෛලියේ අවන්හල",ta:"பிட்டரம்ப சாலையில் ஐரோப்பிய பாணி உணவகம்"},
+  {en:"Family-run seafood restaurant beside the railway",si:"දුම්රිය මාර්ගය අසල පවුලක් විසින් පවත්වන මුහුදු ආහාර අවන්හල",ta:"இரயில் பாதையருகில் குடும்பம் நடத்தும் கடல் உணவு உணவகம்"},
+  {en:"Seafood restaurant on the Bentota river",si:"බෙන්තොට ගඟ මත මුහුදු ආහාර අවන්හල",ta:"பெந்தோட்டை ஆற்றின் மீது கடல் உணவு உணவகம்"}
+);
+
+
+/* ===== v128: hotel and restaurant data loaded from places.json (update the file, no code change needed) ===== */
+(function(){
+  const bundledHotel=TT_LK.hotel.slice(), bundledRest=TT_LK.restaurant.slice();
+  fetch("places.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||!Array.isArray(j.hotel)||!Array.isArray(j.restaurant))return;
+    const hotel=j.hotel.filter(p=>p&&p.city&&p.name).map(p=>[p.city,p.name,p.note||""]);
+    const rest=j.restaurant.filter(p=>p&&p.city&&p.name).map(p=>[p.city,p.name,p.note||""]);
+    if(!hotel.length&&!rest.length)return;
+    TT_LK.hotel.length=0;TT_LK.restaurant.length=0;
+    hotel.forEach(x=>TT_LK.hotel.push(x));rest.forEach(x=>TT_LK.restaurant.push(x));
+    j.hotel.concat(j.restaurant).forEach(p=>{if(p.note&&(p.si||p.ta))TT_I18N.push({en:p.note,si:p.si||p.note,ta:p.ta||p.note});});
+    const mbd=document.getElementById("mbd");
+    if(mbd&&mbd.isConnected&&(TT_TAB==="hotels"||TT_TAB==="restaurants"))ttRender();
+  }).catch(()=>{ /* keep the built-in list when places.json is missing or unreadable */ });
+})();
+
+
+/* ===== v129: Sri Lanka travel guide for visitors (Travel → Sri Lanka tab) ===== */
+TRIP_PACK["Sri Lanka: rain"]=["Umbrella or rain jacket","Quick-dry clothes","Waterproof bag cover","Mosquito repellent"];
+TRIP_PACK["Sri Lanka: beach"]=["Swimwear","Reef-safe sunscreen","Flip-flops","Dry bag","Light cover-up for temples"];
+TRIP_PACK["Sri Lanka: hill country"]=["Warm layers (Ella / Nuwara Eliya nights are cool)","Rain jacket","Sturdy shoes for trails","Sweater"];
+TRIP_PHRASES["Sinhala"]=[["Hello","Ayubowan"],["Thank you","Istuti"],["How much?","Kiyada?"],["Where?","Kohedha?"],["Please","Karunakara"],["Stop here, please","Methana nawathanna"]];
+const _ttLankaTab0=ttLankaTab;
+ttLankaTab=function(){return _ttLankaTab0()+ttLankaTravelInfo();};
+function ttLankaTravelInfo(){
+  return `<h4 style="margin:14px 0 6px;font-size:15px">🧭 සංචාරක තොරතුරු (ශ්‍රී ලංකාව)</h4>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>🛂 ETA (ප්‍රවේශ පත්‍රය)</b></summary>
+    <p class="mu" style="font-size:13px">විදේශිකයන්ට ශ්‍රී ලංකාවට ඇතුළු වීමට ETA අවශ්‍ය වෙන්න පුළුවන්. රටවල් අනුව නීති වෙනස් වෙනවා. ගමනට කලින් official ETA site එකෙන් තමන්ගේ රට සඳහා තොරතුරු confirm කරන්න.</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.eta.gov.lk">ETA official site ↗</a></details>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>🚓 සංචාරක පොලිස් (Tourist Police)</b></summary>
+    <p class="mu" style="font-size:13px">Tourist Police hotline: <b>1912</b> (ගමනට කලින් verify කරන්න). හදිසි අවස්ථාවක පොලිසිය 119 සහ ගිලන් රථ 1990.</p>
+    <a class="btn" href="tel:1912" style="text-decoration:none">📞 1912</a></details>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>🚆 ප්‍රවාහනය</b></summary>
+    <p class="mu" style="font-size:13px">දුම්රිය: ගාල්ල, කන්ඩි, Ella වැනි මාර්ග ජනප්‍රියයි. ටිකට් සහ කාලසටහන official railway site එකෙන් බලන්න.<br>බස්: දේශීය බස් ලාභයි, නමුත් වේලා නිශ්චිත නැහැ.<br>Tuk-tuk: මීටරය (meter) ක්‍රියාත්මක කරන්න කියන්න, නැත්නම් ගමනට කලින් මිල එකඟ කරන්න.</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.railway.gov.lk">Railway site ↗</a></details>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>⚠️ ආරක්ෂාව සහ සලකුණු</b></summary>
+    <ul class="mu" style="font-size:13px;margin-left:18px">
+      <li>රාත්‍රී ගමන් වලට ආරක්ෂිත ප්‍රවාහනය තෝරන්න.</li>
+      <li>වෙරළේ ශක්තිමත් රළ (strong currents) තියෙන්න පුළුවන්. Lifeguard හෝ flag බලලා තීරණය කරන්න.</li>
+      <li>"අද පමණයි", "විශේෂ මිල" කියන scam වලට හා ගයිඩ් ගෙවීමට කලින් ගිවිසුම් කරන්න.</li>
+      <li>Passport copy එකක් සහ ඇසුරුම් ලැයිස්තුව online එකේත් තියාගන්න.</li>
+    </ul></details>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>💵 දවසකට වියදම් ගණනය (LKR)</b></summary>
+    <div class="row" style="flex-wrap:wrap"><input id="sl-days" class="fi" placeholder="දින ගණන" inputmode="numeric" style="max-width:120px"><input id="sl-hotel" class="fi" placeholder="Hotel / දවසකට" inputmode="decimal" style="max-width:150px"><input id="sl-food" class="fi" placeholder="ආහාර / දවසකට" inputmode="decimal" style="max-width:150px"><input id="sl-trans" class="fi" placeholder="ප්‍රවාහනය / දවසකට" inputmode="decimal" style="max-width:150px"></div>
+    <button type="button" class="btn" data-sl-calc style="margin-top:6px">ගණනය කරන්න</button>
+    <div id="sl-out" style="font-weight:700;margin-top:6px"></div>
+    <div class="mu" style="font-size:12px">ආසන්න අගයන්. ඔයාගේ වැඩි වියදම් ඇතුළත් කරන්න.</div></details>
+  <details class="card" style="margin-bottom:6px"><summary style="cursor:pointer"><b>🗣️ සිංහල වචන</b></summary>
+    <p class="mu" style="font-size:13px">Plan tab එකේ Phrasebook එකේ "Sinhala" ලෙස ඇත (උච්චාරණය approximate).</p></details>
+  <p class="mu" style="font-size:12px">Itinerary: Places වලට Day දුන්නම, Plan tab එකේ Day route link එක automatic පෙන්වනවා.</p>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-sl-calc]");if(!b)return;
+  const n=(id)=>parseFloat((document.getElementById(id)||{}).value)||0;
+  const days=Math.max(0,Math.floor(n("sl-days")));
+  const per=n("sl-hotel")+n("sl-food")+n("sl-trans");
+  const out=document.getElementById("sl-out");
+  if(!days){out.textContent="දින ගණන දාන්න.";return;}
+  out.textContent=`දවසකට ${per.toLocaleString()} LKR × ${days} දින = ${(per*days).toLocaleString()} LKR`;
+});
+
+
+/* ===== v130: small "How Google search works" card on the home screen, full guide in a popup ===== */
+const GG_GUIDE=`
+<pre style="white-space:pre-wrap;font-size:12px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px">Links & Sitemaps → Crawling (Googlebot) → Indexing → Ranking → SERP</pre>
+<h4 style="margin:10px 0 4px;font-size:15px">1. Crawling (සොයා යෑම)</h4>
+<ul class="mu" style="font-size:13px;margin-left:18px"><li>Googlebot (Spider) links හරහා අලුත් පිටු සොයයි.</li><li>Text, රූප සහ වීඩියෝ කියවයි. Alt text සහ captions උදව් වේ.</li><li>XML Sitemap වැදගත් පිටු ලැයිස්තුව Google වෙත දෙයි.</li></ul>
+<h4 style="margin:10px 0 4px;font-size:15px">2. Indexing (ලේඛනගත කිරීම)</h4>
+<ul class="mu" style="font-size:13px;margin-left:18px"><li>පිටු Index නම් දැවැන්ත ගබඩාවේ පොතක පටුනක් වගේ සුරකියි.</li><li>Google සෙවූ විට සජීවීව අන්තර්ජාලය නොසොයයි, Index එකෙන් සොයයි.</li></ul>
+<h4 style="margin:10px 0 4px;font-size:15px">3. Ranking (පෙළගැස්වීම)</h4>
+<ul class="mu" style="font-size:13px;margin-left:18px"><li>Relevance, Quality & Authority, Usability සහ Context (ස්ථානය, භාෂාව) සලකයි.</li><li>E-E-A-T, Core Web Vitals සහ Freshness ද වැදගත් වේ.</li></ul>
+<p class="mu" style="font-size:12px">සටහන: robots.txt crawling පාලනය කරයි, noindex index වීම වළක්වයි. සීමිත (login/gated) පිටු සාමාන්‍යයෙන් Index නොවේ.</p>`;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-gg]");if(!b)return;
+  openM("🔎 Google search එක ක්‍රියා කරන විදිය",GG_GUIDE);
+});
+HOME_I18N.push(
+  {en:"How Google search works",si:"Google search එක ක්‍රියා කරන විදිය",ta:"Google தேடல் எவ்வாறு செயல்படுகிறது"},
+  {en:"1. Crawling: Googlebot follows links to find pages",si:"1. සොයා යෑම (Crawling): Googlebot links හඹා ගොස් පිටු සොයයි",ta:"1. வலம் வருதல்: Googlebot இணைப்புகளைப் பின்தொடர்ந்து பக்கங்களைக் கண்டறியும்"},
+  {en:"2. Indexing: pages are saved in a search index",si:"2. ලේඛනගත කිරීම (Indexing): පිටු Index ගබඩාවේ සුරකියි",ta:"2. குறியீடு: பக்கங்கள் தேடல் குறியீட்டில் சேமிக்கப்படும்"},
+  {en:"3. Ranking: the best matching results are shown first",si:"3. පෙළගැස්වීම (Ranking): ගැළපෙන හොඳම ප්‍රතිඵල ඉහළින් පෙන්වයි",ta:"3. தரவரிசை: பொருத்தமான சிறந்த முடிவுகள் முதலில் காட்டப்படும்"},
+  {en:"More details",si:"වැඩි විස්තර",ta:"மேலும் விவரங்கள்"}
+);
+
+
+/* ===== v132: capital city for each destination in the Abroad tab (well-known facts; the list can be extended from Wikidata) ===== */
+(function(){
+  const CAPITALS={
+    "Japan":"Tokyo","Thailand":"Bangkok","UAE (Dubai)":"Abu Dhabi (Dubai is a city, not the capital)",
+    "Singapore":"Singapore","Malaysia":"Kuala Lumpur","Qatar":"Doha","Saudi Arabia":"Riyadh",
+    "India":"New Delhi","Vietnam":"Hanoi","South Korea":"Seoul","United Kingdom":"London",
+    "France":"Paris","Germany":"Berlin","Italy":"Rome","USA (New York)":"Washington, D.C.",
+    "Canada (Toronto)":"Ottawa","Australia (Sydney)":"Canberra"
+  };
+  TT_COUNTRIES.forEach(c=>{ c.cap=CAPITALS[c.n]||""; });
+})();
+const _ttCountryInfo0=ttCountryInfo;
+ttCountryInfo=function(name){
+  const html=_ttCountryInfo0(name);
+  const c=TT_COUNTRIES.find(x=>x.n===name);
+  if(!c||!c.cap||!html)return html;
+  return html.replace("<div>🕒", `<div>🏛️ Capital: ${esc(c.cap)}</div><div>🕒`);
+};
+
+
+/* ===== v134: Live cricket shortcut in the bottom bar (opens live score pages) ===== */
+document.addEventListener("click",e=>{
+  const b=e.target.closest('[data-bnav="cricket"]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openCricket();
+},true);
+
+
+/* ===== v135: cricket panel — national teams (official boards) and live score links; no scores are invented ===== */
+const CRICKET_TEAMS=[
+  ["🇱🇰 Sri Lanka","https://www.srilankacricket.lk"],
+  ["🇮🇳 India","https://www.bcci.tv"],
+  ["🏴 England","https://www.ecb.co.uk"],
+  ["🇦🇺 Australia","https://www.cricket.com.au"],
+  ["🇵🇰 Pakistan","https://www.pcb.com.pk"],
+  ["🇿🇦 South Africa","https://www.cricket.co.za"],
+  ["🇳🇿 New Zealand","https://www.nzc.nz"],
+  ["🌴 West Indies","https://www.windiescricket.com"]
+];
+let CRICKET_LIVE_CACHE=null;
+function parseCricketScoreLocal(title){
+  const s=String(title||""), teams=s.split(/\s+v\s+|\s+vs\s+/i).map(x=>x.trim());
+  const side=p=>{
+    if(!p)return null;
+    const sc=p.match(/(\d+)(?:\/(\d+))?/), ov=p.match(/\((\d+(?:\.\d+)?)\s*ov/i);
+    const name=p.replace(/\(.*?\)/g,"").replace(/\d+(?:\/\d+)?\*?/g,"").replace(/\s+/g," ").trim();
+    const runs=sc?parseInt(sc[1],10):null, wkts=sc&&sc[2]!=null?parseInt(sc[2],10):null;
+    let overs=null;
+    if(ov){const [w,b]=ov[1].split(".");overs=parseInt(w,10)+(b?parseInt(b,10)/6:0);}
+    return {name,runs,wkts,overs,rawOv:ov?ov[1]:null,batting:p.includes("*")};
+  };
+  return {a:side(teams[0]),b:side(teams[1]),done:/\b(won by|match drawn|match tied|no result|abandoned)\b/i.test(s)};
+}
+function analyzeCricketLocal(m){
+  const p=parseCricketScoreLocal(m.title), notes=[];
+  if(p.done)notes.push("🏁 Match අවසන් / Result ප්‍රකාශිතයි.");
+  const active=p.a?.batting?p.a:(p.b?.batting?p.b:(p.b?.overs?p.b:p.a)), other=active===p.a?p.b:p.a;
+  if(active&&active.runs!=null&&active.overs&&active.overs>0){
+    notes.push(`📈 ${active.name||"Batting"}: ${active.runs}${active.wkts!=null?"/"+active.wkts:""} (${active.rawOv} ov) · CRR: ${(active.runs/active.overs).toFixed(2)}`);
+    if(other&&other.runs!=null&&!p.done&&active.overs<50){
+      const target=other.runs+1, need=target-active.runs;
+      if(need>0){
+        const fmt=active.overs>20||other.runs>240?50:20, rrr=(need/Math.max(0.1,fmt-active.overs)).toFixed(2);
+        notes.push(`🎯 Target: ${target} | තව ලකුණු ${need} ක් අවශ්‍යයි (RRR: ${rrr})`);
+        if(+rrr<=5.5)notes.push("💡 Batting කණ්ඩායමට ඉතා හොඳ අවස්ථාවක්.");
+        else if(+rrr>=9.5||(active.wkts!=null&&active.wkts>=7))notes.push("🔥 Bowling කණ්ඩායමට වැඩි වාසියක් / පීඩනය වැඩියි.");
+        else notes.push("⚖️ තරගය තවමත් සමබර මට්ටමක පවතිනවා.");
+      }
+    }else if(!p.done&&active.overs<=20){
+      notes.push(`🔮 T20 Projected (~20 ov): ~${Math.round((active.runs/active.overs)*20)} ලකුණු`);
+    }
+  }
+  return notes;
+}
+async function fetchCricketLive(){
+  const wReady=AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_");
+  if(wReady){
+    try{
+      const d=await gj(`${AI_WORKER_URL}?type=cricket`);
+      if(d&&(d.matches||d.news)){CRICKET_LIVE_CACHE=d;return d;}
+    }catch(e){}
+  }
+  let matches=[], news=[];
+  try{
+    const r=await gj(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://static.cricinfo.com/rss/livescores.xml")}`);
+    matches=(r.items||[]).slice(0,15).map(i=>({title:i.title||"",desc:i.description&&i.description!==i.title?i.description:"",url:i.link||""})).filter(x=>x.title);
+  }catch(e){}
+  try{
+    const nr=await gj(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://news.google.com/rss/search?q=cricket+live+score+Sri+Lanka&hl=en&gl=LK&ceid=LK:en")}`);
+    news=(nr.items||[]).slice(0,6).map(i=>({title:i.title||"",url:i.link||"",source:"Google News"})).filter(x=>x.title);
+  }catch(e){}
+  CRICKET_LIVE_CACHE={matches,news,updatedAt:new Date().toISOString()};
+  return CRICKET_LIVE_CACHE;
+}
+async function askCricketBot(question){
+  const q=String(question||"Live matches විස්තර කියන්න").trim();
+  const lang=UL==="auto"?detect(q):UL;
+  const wReady=AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_");
+  if(wReady){
+    try{
+      const d=await gj(`${AI_WORKER_URL}?type=cricket_ai&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`);
+      if(d&&d.answer)return d;
+    }catch(e){}
+  }
+  const live=CRICKET_LIVE_CACHE||await fetchCricketLive();
+  const ql=q.toLowerCase();
+  const aliases=[
+    ["sri lanka",["sri lanka","sl","lanka","ලංකා","ශ්‍රී ලංකා"]],
+    ["india",["india","ind","ඉන්දියා"]],["australia",["australia","aus","ඕස්ට්‍රේලියා"]],
+    ["england",["england","eng","එංගලන්ත"]],["pakistan",["pakistan","pak","පාකිස්තාන"]],
+    ["south africa",["south africa","sa","proteas"]],["new zealand",["new zealand","nz","kiwis"]],
+    ["bangladesh",["bangladesh","ban"]],["west indies",["west indies","wi","windies"]],["afghanistan",["afghanistan","afg"]]
+  ];
+  const hit=aliases.find(([,ks])=>ks.some(k=>new RegExp(`(^|\\b|\\s)${k}($|\\b|\\s)`,"i").test(ql)));
+  let pool=live.matches||[];
+  if(hit){
+    const [tn,ks]=hit;
+    const flt=pool.filter(m=>ks.some(k=>m.title.toLowerCase().includes(k))||m.title.toLowerCase().includes(tn));
+    if(flt.length)pool=flt;
+    else{
+      const tnNews=(live.news||[]).filter(n=>n.title.toLowerCase().includes(tn));
+      const out=[`🏏 දැනට **${tn.toUpperCase()}** සඳහා Live match එකක් feed එකේ හමු වුණේ නැහැ.`];
+      if(tnNews.length){out.push("\n📰 **අලුත් පුවත්:**");tnNews.slice(0,4).forEach(n=>out.push(`• ${n.title}`));}
+      if(live.matches.length){out.push("\n🔴 **වෙනත් Live Matches:**");live.matches.slice(0,4).forEach(m=>out.push(`• ${m.title}`));}
+      return{answer:out.join("\n"),matches:live.matches,news:live.news};
+    }
+  }
+  const wantsAnalysis=/win|chance|predict|rate|target|crr|rrr|analysis|විස්තර|කොහොමද|දිනයි|ලකුණු|summary|highlight/i.test(ql);
+  const wantsNews=/news|headline|update|පුවත්|අලුත්/i.test(ql);
+  if(pool.length&&(!wantsNews||hit||wantsAnalysis)){
+    const top=pool.slice(0,hit||wantsAnalysis?4:6);
+    const lines=[`🏏 **Live Cricket Status (${top.length} matches):**`];
+    top.forEach(m=>{lines.push(`\n• **${m.title}**`);analyzeCricketLocal(m).forEach(n=>lines.push(`  ${n}`));});
+    if(live.news?.length&&(wantsNews||wantsAnalysis)){lines.push("\n📰 **Latest Headlines:**");live.news.slice(0,3).forEach(n=>lines.push(`• ${n.title}`));}
+    return{answer:lines.join("\n"),matches:live.matches,news:live.news};
+  }
+  if(wantsNews&&live.news?.length){
+    return{answer:"📰 **අලුත්ම Cricket පුවත්:**\n"+live.news.slice(0,6).map(n=>`• ${n.title}`).join("\n"),matches:live.matches,news:live.news};
+  }
+  const r=await wiki("cricket "+q,lang==="si"?"si":"en");
+  return{answer:r.text||(live.matches.length?"🏏 **Live Matches:**\n"+live.matches.map(m=>`• ${m.title}`).join("\n"):"දැනට live matches නැහැ."),matches:live.matches,news:live.news};
+}
+function fmtCricketBotHTML(txt){
+  return esc(txt||"").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,"<br>");
+}
+function openCricket(){
+  const favKey="rs_cr_fav";
+  let fav=RS.get(favKey,"sri lanka"), autoOn=false, autoTimer=null;
+  const favTeams=[["sri lanka","🇱🇰 SL"],["india","🇮🇳 IND"],["australia","🇦🇺 AUS"],["england","🏴 ENG"],["pakistan","🇵🇰 PAK"],["south africa","🇿🇦 SA"],["new zealand","🇳🇿 NZ"]];
+  const rows=CRICKET_TEAMS.map(([n,u])=>`<tr${n.toLowerCase().includes(fav)?' style="font-weight:700;background:rgba(79,70,229,.08)"':""}><td style="padding:6px;border-bottom:1px solid var(--bd)">${esc(n)}</td><td style="padding:6px;border-bottom:1px solid var(--bd);text-align:right"><a href="${esc(u)}" target="_blank" rel="noopener">Official site ↗</a></td></tr>`).join("");
+  openM("🏏 Live Cricket & AI Bot",`
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <h4 style="margin:0;font-size:15px">🔴 Live Matches</h4>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn" id="crAuto" style="padding:4px 10px;font-size:12px">⏱️ Auto 30s: OFF</button>
+        <button type="button" class="btn" id="crRef" style="padding:4px 10px;font-size:12px">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="crFavBar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+      ${favTeams.map(([k,lbl])=>`<button type="button" class="btn" data-cfav="${k}" style="font-size:11px;padding:3px 8px;${fav===k?"border-color:var(--ac);background:var(--ac);color:#fff":""}">${lbl}</button>`).join("")}
+    </div>
+    <div id="crLive" style="display:grid;gap:6px;margin-bottom:12px"><div class="mu" style="font-size:13px">Live matches පරීක්ෂා කරමින්…</div></div>
+
+    <div class="card" style="padding:10px;margin:10px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b style="font-size:14px">🤖 Live Cricket AI Bot</b>
+        <span class="mu" style="font-size:11px">100% Keyless · Live Data</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="crChips">
+        <button type="button" class="btn" data-cq="දැනට පවතින live matches විස්තර කියන්න" style="font-size:12px;padding:4px 9px">🔴 Live විස්තර</button>
+        <button type="button" class="btn" data-cq="Sri Lanka cricket match හා අලුත් පුවත් මොනවාද?" style="font-size:12px;padding:4px 9px">🇱🇰 Sri Lanka</button>
+        <button type="button" class="btn" data-cq="Run rate, target සහ win chance විශ්ලේෂණය කරන්න" style="font-size:12px;padding:4px 9px">📈 Run Rate &amp; Target</button>
+        <button type="button" class="btn" data-cq="අලුත්ම cricket news මොනවාද?" style="font-size:12px;padding:4px 9px">📰 News</button>
+      </div>
+      <div class="chat" id="crChat" style="max-height:210px;min-height:110px;overflow-y:auto;margin-bottom:8px">
+        <div class="m b">ආයුබෝවන්! 🏏 මම Live Cricket AI Bot. දැනට පවතින matches ගැන ඕනෑම ප්‍රශ්නයක් අහන්න.</div>
+      </div>
+      <div class="fu"><input id="crIn" placeholder="Match එක ගැන අහන්න (උදා: SL score කීයද?)…"><button class="btn pri" id="crSend" type="button">Ask AI</button></div>
+    </div>
+
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-weight:600;font-size:14px">🏆 ජාතික කණ්ඩායම් &amp; Official Links</summary>
+      <div style="display:grid;gap:8px;margin-top:8px">
+        <a class="btn pri" target="_blank" rel="noopener" href="https://www.espncricinfo.com/live-cricket-score" style="text-decoration:none;display:block">ESPNcricinfo — Live scores ↗</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://www.cricbuzz.com/cricket-match/live-scores" style="text-decoration:none;display:block">Cricbuzz — Live scores ↗</a>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px"><tbody>${rows}</tbody></table>
+      <p class="mu" style="font-size:12px;margin-top:8px">ICC ශ්‍රේණිගත කිරීම්: <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">icc-cricket.com/rankings ↗</a></p>
+    </details>`,()=>{
+    const paintLive=(d)=>{
+      const box=$("#crLive");if(!box){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}return;}
+      let ms=[...((d&&d.matches)||[])];
+      if(fav)ms.sort((a,b)=>(b.title.toLowerCase().includes(fav)?1:0)-(a.title.toLowerCase().includes(fav)?1:0));
+      if(!ms.length){
+        box.innerHTML='<div class="mu" style="font-size:13px">දැනට live match feed එකේ active matches නැහැ. පහත AI Bot එකෙන් හෝ ESPNcricinfo වලින් බලන්න.</div>';
+        return;
+      }
+      box.innerHTML=ms.slice(0,6).map((m,idx)=>{
+        const isFav=fav&&m.title.toLowerCase().includes(fav);
+        const notes=analyzeCricketLocal(m);
+        return `<div class="card" style="padding:9px 11px;margin:0;${isFav?"border-color:var(--ac)":""}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="font-size:13px;font-weight:700;flex:1">${isFav?"⭐ ":""}${esc(m.title)}</div>
+            <button type="button" class="btn" data-cm="${idx}" style="font-size:11px;padding:4px 8px;white-space:nowrap">🤖 AI විස්තර</button>
+          </div>
+          ${notes[0]?`<div class="mu" style="font-size:11px;margin-top:4px">${esc(notes[0])}</div>`:""}
+        </div>`;
+      }).join("");
+      box.querySelectorAll("[data-cm]").forEach(btn=>{
+        btn.onclick=()=>{const m=ms[+btn.dataset.cm];if(m)sendBot(`මේ match එක ගැන විස්තර කියන්න: ${m.title}`);};
+      });
+    };
+    const loadLive=async()=>{
+      const box=$("#crLive");if(box)box.innerHTML='<div class="mu" style="font-size:13px">Live matches ලබාගනිමින්…</div>';
+      const d=await fetchCricketLive();paintLive(d);
+    };
+    const sendBot=async(txt)=>{
+      const q=(txt||$("#crIn").value).trim();if(!q)return;
+      if(!txt)$("#crIn").value="";
+      const ch=$("#crChat");if(!ch)return;
+      ch.insertAdjacentHTML("beforeend",`<div class="m u">${esc(q)}</div><div class="m b" id="crPd">Live data බලමින්…</div>`);
+      ch.scrollTop=1e9;
+      const res=await askCricketBot(q);
+      const pd=$("#crPd");
+      if(pd){pd.innerHTML=fmtCricketBotHTML(res.answer||"විස්තර ලබාගැනීමට නොහැකි වුණා.");pd.removeAttribute("id");}
+      ch.scrollTop=1e9;
+    };
+    $("#crFavBar").onclick=e=>{
+      const b=e.target.closest("[data-cfav]");if(!b)return;
+      fav=b.dataset.cfav;RS.set(favKey,fav);
+      $("#crFavBar").querySelectorAll("[data-cfav]").forEach(x=>{
+        const on=x.dataset.cfav===fav;
+        x.style.borderColor=on?"var(--ac)":"";x.style.background=on?"var(--ac)":"";x.style.color=on?"#fff":"";
+      });
+      if(CRICKET_LIVE_CACHE)paintLive(CRICKET_LIVE_CACHE);
+    };
+    $("#crAuto").onclick=()=>{
+      autoOn=!autoOn;
+      $("#crAuto").textContent=autoOn?"🟢 Auto 30s: ON":"⏱️ Auto 30s: OFF";
+      if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+      if(autoOn)autoTimer=setInterval(()=>{if(!$("#crLive")){clearInterval(autoTimer);autoTimer=null;return;}loadLive();},30000);
+    };
+    $("#crRef").onclick=loadLive;
+    $("#crSend").onclick=()=>sendBot();
+    $("#crIn").onkeydown=e=>{if(e.key==="Enter")sendBot();};
+    $("#crChips").onclick=e=>{const b=e.target.closest("[data-cq]");if(b)sendBot(b.dataset.cq);};
+    loadLive();
+  });
+}
+
+
+/* ===== v138: camera button replaced by a "+" quick-add menu ===== */
+(function(){
+  const lens=document.getElementById("lens");
+  if(!lens)return;
+  lens.textContent="+";
+  lens.title="Quick add";
+  lens.setAttribute("aria-label","Quick add");
+  lens.style.fontSize="26px";
+  lens.style.fontWeight="700";
+  lens.style.lineHeight="1";
+})();
+document.addEventListener("click",e=>{
+  const b=e.target.closest("#lens");if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const item=(label,fn)=>`<button type="button" class="btn" data-qa="${esc(fn)}" style="display:block;width:100%;text-align:left;margin:6px 0">${esc(label)}</button>`;
+  openM("➕ Quick add",`<p class="mu" style="font-size:13px">ඔබට අවශ්‍ය දේ තෝරන්න.</p>
+    ${item("📌 Travel ස්ථානයක් එකතු කරන්න","place")}
+    ${item("🧭 Travel tab එක","travel")}
+    ${item("🔖 Saved","saved")}
+    ${item("🏏 Cricket","cricket")}
+    ${item("🛒 Wishlist","wishlist")}
+    ${item("⚙️ Settings","settings")}`);
+},true);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-qa]");if(!b)return;
+  const k=b.dataset.qa;
+  if(k==="place"){openTravel();TT_TAB="mine";ttRender();setTimeout(()=>{const n=document.getElementById("tp-name");if(n)n.focus();},50);return;}
+  if(k==="travel"){openTravel();return;}
+  if(k==="saved"){const x=document.querySelector('[data-bnav="saved"]');if(x)x.click();return;}
+  if(k==="cricket"){openCricket();return;}
+  if(k==="wishlist"){openWishlist();return;}
+  if(k==="settings"){const x=document.querySelector('[data-bnav="settings"]');if(x)x.click();return;}
+});
+
+
+/* ===== v139: Popular sites editable by anyone (add, change, delete, reset) — kept on this device ===== */
+const QL_DEFAULT=[["▶️","YouTube","https://www.youtube.com"],["🛍️","Daraz","https://www.daraz.lk"],["🏷️","Ikman","https://ikman.lk"],["📰","News","https://www.adaderana.lk"],["🎓","Exam Results","https://www.doenets.lk"],["📘","EChem","https://echem.lk"],["🎓","AP Classes","https://ap.lk"],["⚛️","RW Physics","https://rwphysics.com/classes-list/"],["➗","TB Maths","https://tbmaths.lk"]];
+function qlGet(){
+  try{const v=JSON.parse(localStorage.getItem("rs_qlinks")||"null");if(Array.isArray(v)&&v.length)return v.filter(x=>x&&x.name&&/^https?:\/\//i.test(x.url));}catch(e){}
+  return QL_DEFAULT.map(([e,n,u])=>({emoji:e,name:n,url:u}));
+}
+function qlSet(list){try{localStorage.setItem("rs_qlinks",JSON.stringify(list.slice(0,40)));return true;}catch(e){return false;}}
+function qlDraw(){
+  const g=document.querySelector(".qlinks .ql-g");if(!g)return;
+  g.innerHTML=qlGet().map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.emoji||"🔗")} ${esc(x.name)}</a>`).join("");
+}
+function qlEdit(){
+  let work=qlGet().map(x=>({emoji:x.emoji||"",name:x.name,url:x.url}));
+  const rowsHtml=()=>work.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><input data-f="emoji" data-i="${i}" value="${esc(x.emoji)}" style="width:52px" aria-label="Icon"><input data-f="name" data-i="${i}" value="${esc(x.name)}" style="flex:1" aria-label="Name"><input data-f="url" data-i="${i}" value="${esc(x.url)}" style="flex:2" aria-label="Link"><button type="button" class="lnk" data-ql-del="${i}" aria-label="Delete">🗑</button></div>`).join("");
+  const html=`<p class="mu" style="font-size:13px">සයිට් එකතු, වෙනස් කරන්න හෝ මකන්න. Save කළ පසු ඔබේ device එකේ මේ ලැයිස්තුව පෙනෙනවා.</p>
+    <div id="ql-rows">${rowsHtml()}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-ql-save>💾 Save</button><button type="button" class="btn" data-ql-reset>↺ Default</button></div>
+    <h4 style="margin:12px 0 4px;font-size:14px">+ නව සයිට් එකක්</h4>
+    <div class="row" style="flex-wrap:wrap"><input id="ql-new-emoji" placeholder="🔗" style="width:52px" aria-label="New icon"><input id="ql-new-name" placeholder="නම" style="flex:1" aria-label="New name"><input id="ql-new-url" placeholder="https://..." style="flex:2" aria-label="New link"><button type="button" class="btn" data-ql-add>+ Add</button></div>
+    <div id="ql-msg" class="mu" role="status" style="font-size:12px;margin-top:6px"></div>`;
+  openM("✏️ Popular sites",html,()=>{
+    const mbd=document.getElementById("mbd");
+    const msg=t=>{const m=document.getElementById("ql-msg");if(m)m.textContent=t;};
+    const pull=()=>{mbd.querySelectorAll("[data-f]").forEach(inp=>{const i=+inp.dataset.i;if(work[i])work[i][inp.dataset.f]=inp.value.trim();});};
+    const redraw=()=>{const r=document.getElementById("ql-rows");if(r)r.innerHTML=rowsHtml();};
+    mbd.onclick=e=>{
+      const t=e.target.closest("[data-ql-del],[data-ql-save],[data-ql-reset],[data-ql-add]");if(!t)return;
+      if(t.hasAttribute("data-ql-del")){pull();work.splice(+t.dataset.qlDel,1);redraw();return;}
+      if(t.hasAttribute("data-ql-add")){
+        const name=(document.getElementById("ql-new-name").value||"").trim();
+        const url=(document.getElementById("ql-new-url").value||"").trim();
+        const emoji=(document.getElementById("ql-new-emoji").value||"").trim()||"🔗";
+        if(!name){msg("නම දාන්න.");return;}
+        if(!/^https?:\/\//i.test(url)){msg("Link එක https:// වලින් පටන් ගන්න.");return;}
+        pull();work.push({emoji:emoji.slice(0,4),name:name.slice(0,30),url:url.slice(0,300)});redraw();
+        document.getElementById("ql-new-name").value="";document.getElementById("ql-new-url").value="";
+        msg("එක් කළා. Save කරන්න.");return;
+      }
+      if(t.hasAttribute("data-ql-reset")){work=QL_DEFAULT.map(([e,n,u])=>({emoji:e,name:n,url:u}));redraw();msg("Default ලැයිස්තුව. Save කරන්න.");return;}
+      if(t.hasAttribute("data-ql-save")){
+        pull();
+        const clean=work.filter(x=>x.name&&/^https?:\/\//i.test(x.url));
+        if(!clean.length){msg("අවම වශයෙන් එක සයිට් එකක් තිබිය යුතුයි.");return;}
+        if(!qlSet(clean)){msg("Save වුණේ නැහැ (storage පිරී ඇත).");return;}
+        qlDraw();msg("සුරකින ලදී ✓");
+      }
+    };
+  });
+}
+(function(){
+  const nav=document.querySelector(".qlinks");if(!nav)return;
+  const g=nav.querySelector(".ql-g");
+  const b=document.createElement("button");
+  b.type="button";b.className="lnk";b.id="qlEdit";b.textContent="✏️ Edit sites";
+  b.style.cssText="display:block;margin:0 auto 6px;font-size:13px";
+  b.addEventListener("click",qlEdit);
+  nav.insertBefore(b,g);
+  qlDraw();
+})();
+
+
+/* ===== v141: Wishlist from a Google Sheet published as CSV (no API key). Set wishlistCsvUrl in config.js. ===== */
+const WL_ALIAS={"name":"name","නම":"name","item":"name","description":"description","විස්තරය":"description","note":"description","price":"price","මිල":"price","මිල (lkr)":"price","link":"link","url":"link","priority":"priority","ප්‍රමුඛතාවය":"priority"};
+function csvParse(text){
+  const rows=[];let row=[],field="",q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){if(text[i+1]==='"'){field+='"';i++;}else q=false;}
+      else field+=ch;
+    }else{
+      if(ch==='"')q=true;
+      else if(ch===','){row.push(field);field="";}
+      else if(ch==='\r'){/* ignore */}
+      else if(ch==='\n'){row.push(field);rows.push(row);row=[];field="";}
+      else field+=ch;
+    }
+  }
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function wishlistFromCsv(text){
+  const rows=csvParse(text);if(rows.length<2)return [];
+  const cols=rows[0].map(h=>WL_ALIAS[h.trim().toLowerCase()]||WL_ALIAS[h.trim()]||null);
+  const prio={high:0,medium:1,low:2};
+  return rows.slice(1).map(r=>{
+    const o={};cols.forEach((k,i)=>{if(k)o[k]=(r[i]||"").trim();});return o;
+  }).filter(o=>o.name).map(o=>({
+    name:o.name.slice(0,120),
+    description:(o.description||"").slice(0,300),
+    price:o.price||"",
+    priceNum:parseFloat(String(o.price).replace(/[^0-9.]/g,""))||null,
+    link:/^https:\/\//i.test(o.link||"")?o.link:"",
+    priority:o.priority||"",
+    rank:prio[(o.priority||"").toLowerCase()]??3
+  })).sort((a,b)=>a.rank-b.rank);
+}
+async function wishlistLoad(){
+  const url=((window.RS_CONFIG||{}).wishlistCsvUrl||"").trim();
+  if(!url)return {error:"setup"};
+  try{
+    const r=await fetch(url,{cache:"no-cache"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const items=wishlistFromCsv(await r.text());
+    const at=Date.now();
+    try{localStorage.setItem("rs_wishlist_cache",JSON.stringify({at,items}));}catch(e){}
+    return {items,at};
+  }catch(e){
+    const c=JSON.parse(localStorage.getItem("rs_wishlist_cache")||"null");
+    if(c&&c.items)return {items:c.items,at:c.at,stale:true};
+    return {error:"net"};
+  }
+}
+function wishlistHtml(res){
+  if(res.error==="setup")return `<div class="mu" style="font-size:13px;line-height:1.6">
+    <b>Wishlist setup</b><ol style="margin:6px 0 0 18px">
+      <li>Google Sheet එකක් හදලා පළමු පේළියට headers දාන්න: <code>name, description, price, link, priority</code> (සිංහල headers ද ගන්නවා: නම, විස්තරය, මිල, link, ප්‍රමුඛතාවය).</li>
+      <li>File → Share → Publish to web → Sheet තෝරලා format: CSV.</li>
+      <li>ලැබෙන URL එක <code>config.js</code> → <code>wishlistCsvUrl</code> වලට දාන්න, deploy කරන්න.</li>
+    </ol><p style="margin-top:8px">Publish කළ sheet එක public වෙනවා. පුද්ගලික දත්ත දාන්න එපා.</p></div>`;
+  if(res.error)return `<p class="mu">Wishlist load වුණේ නැහැ. Internet එක බලලා නැවත උත්සාහ කරන්න.</p>`;
+  if(!res.items.length)return `<p class="mu">Wishlist එක හිස්.</p>`;
+  const badge={0:"🔴 High",1:"🟠 Medium",2:"🟢 Low",3:""};
+  const meta=`<div class="mu" style="font-size:12px;margin-bottom:6px">${res.stale?"Offline cache. ":""}${new Date(res.at).toLocaleString()}</div>`;
+  return meta+res.items.map(it=>`<div class="card" style="padding:10px 12px;margin:6px 0">
+    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(it.name)}</b><span class="mu" style="font-size:12px;white-space:nowrap">${esc(badge[it.rank]||"")}</span></div>
+    ${it.description?`<div class="mu" style="font-size:13px;margin-top:3px">${esc(it.description)}</div>`:""}
+    <div style="font-size:13px;margin-top:4px">${it.price?`💰 ${esc(it.price)} LKR`:""}${it.link?` · <a href="${esc(it.link)}" target="_blank" rel="noopener">🔗 බලන්න</a>`:""}</div>
+  </div>`).join("")+`<button type="button" class="btn" id="wl-refresh" style="margin-top:8px">↻ Refresh</button>`;
+}
+function openWishlist(){
+  openM("🛒 Wishlist",`<p class="mu" role="status">Wishlist load වෙමින්…</p>`,async()=>{
+    const res=await wishlistLoad();
+    const mbd=document.getElementById("mbd");if(!mbd)return;
+    mbd.innerHTML=wishlistHtml(res);
+    const b=document.getElementById("wl-refresh");
+    if(b)b.addEventListener("click",()=>openWishlist());
+  });
+}
+
+
+/* ===== v143-v148: TikTok-style full-screen Shorts player (swipe/scroll feed, double-tap like, uploads, shared & discover) ===== */
+(function(){
+  const css=`
+  #shortsPanel{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:none;flex-direction:column;font-family:inherit;overscroll-behavior:contain}
+  #shortsPanel.open{display:flex}
+  #shortsPanel .shorts-wrap{display:block!important;color:var(--fg,#111);background:var(--bg,#fff);border-radius:14px;padding:12px}
+  .tt-top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 14px 18px;background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,0) 100%);pointer-events:none}
+  .tt-top>*{pointer-events:auto}
+  .tt-icon-btn{background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .15s}
+  .tt-icon-btn:active{transform:scale(.92)}
+  .tt-tabs{display:flex;gap:16px;align-items:center}
+  .tt-tab{background:none;border:0;color:rgba(255,255,255,.65);font-size:15px;font-weight:600;padding:6px 2px;cursor:pointer;position:relative;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .tt-tab.on{color:#fff}
+  .tt-tab.on::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:2px;background:#fe2c55}
+  .tt-stage{position:relative;flex:1;width:100%;max-width:440px;margin:0 auto;height:100%;overflow:hidden;background:#000}
+  @media(min-width:520px){.tt-stage{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}}
+  .tt-feed{height:100%;width:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
+  .tt-feed::-webkit-scrollbar{display:none}
+  .tt-slide{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .tt-media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+  .tt-media-wrap iframe,.tt-media-wrap video,.tt-media-wrap img{width:100%;height:100%;border:0;display:block}
+  .tt-media-wrap video,.tt-media-wrap img{object-fit:contain;background:#000}
+  .tt-tap{position:absolute;inset:0;z-index:4;pointer-events:auto}
+  .tt-slide[data-kind="yt"] .tt-tap,.tt-slide[data-kind="tt"] .tt-tap{bottom:54px;right:72px}
+  .tt-grad-bot{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:5}
+  .tt-meta{position:absolute;left:14px;right:78px;bottom:20px;z-index:6;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  .tt-author{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .tt-badge{font-size:11px;font-weight:600;background:rgba(255,255,255,.18);padding:2px 7px;border-radius:999px}
+  .tt-cap{font-size:13px;color:rgba(255,255,255,.9);line-height:1.35;margin-bottom:8px}
+  .tt-sound{font-size:12px;color:rgba(255,255,255,.85);display:flex;align-items:center;gap:6px}
+  @keyframes igPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+  @keyframes ttHeartBurst{0%{transform:translate(-50%,-50%) scale(.3) rotate(-12deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25) rotate(8deg);opacity:1}100%{transform:translate(-50%,-75%) scale(1.55) rotate(0deg);opacity:0}}
+  @keyframes ttSpin{to{transform:rotate(360deg)}}
+  .ig-pop{animation:igPop .35s ease}
+  .tt-heart{position:absolute;z-index:15;font-size:74px;pointer-events:none;animation:ttHeartBurst .75s ease-out forwards;filter:drop-shadow(0 4px 12px rgba(0,0,0,.45))}
+  .tt-pause-ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:14;width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:26px;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s}
+  .tt-pause-ind.show{opacity:1}
+  .ig-rail{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;gap:14px;align-items:center;z-index:10}
+  .ig-rail .tt-act{display:flex;flex-direction:column;align-items:center}
+  .ig-rail button{background:rgba(0,0,0,.42);backdrop-filter:blur(4px);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}
+  .ig-rail button:active{transform:scale(.9)}
+  .ig-rail button:disabled{opacity:.35;cursor:default}
+  .ig-rail small{display:block;color:#fff;font-size:11px;font-weight:600;margin-top:3px;text-align:center;text-shadow:0 1px 3px #000}
+  .tt-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#fe2c55,#25f4ee);display:grid;place-items:center;font-size:18px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .tt-disc{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,#444 26%,#111 28%,#222 70%,#111 100%);border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:13px;animation:ttSpin 4s linear infinite;margin-top:2px}
+  .tt-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2);z-index:12;pointer-events:none}
+  .tt-prog>i{display:block;height:100%;width:0%;background:#fe2c55;transition:width .1s linear}
+  .tt-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:rgba(255,255,255,.8);gap:12px}
+  .tt-empty .btn{background:#fe2c55;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-weight:600;cursor:pointer}
+  .tt-toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(24,24,28,.92);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);opacity:0;pointer-events:none;transition:opacity .2s;max-width:88%;text-align:center}
+  .tt-toast.show{opacity:1}
+  .tt-sheet-bg{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+  .tt-sheet-bg.open{display:flex}
+  .tt-sheet{width:100%;max-width:440px;background:#16161a;color:#fff;border-radius:18px 18px 0 0;padding:16px 16px 24px;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -8px 30px rgba(0,0,0,.6)}
+  .tt-sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;font-size:16px}
+  .tt-sheet input[type="url"]{width:100%;box-sizing:border-box;background:#24242a;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+  .tt-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tt-sheet .tt-btn{background:#2a2a32;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .tt-sheet .tt-btn.pri{background:#fe2c55}
+  .tt-sheet .tt-btn.full{grid-column:1/-1;background:linear-gradient(90deg,#25f4ee,#fe2c55);color:#000}
+  .tt-discover-pane{position:absolute;inset:0;z-index:18;background:var(--bg,#fff);color:var(--fg,#111);overflow-y:auto;padding:64px 12px 24px;display:none}
+  .tt-discover-pane.open{display:block}`;
+  document.head.insertAdjacentHTML("beforeend",`<style>${css}</style>`);
+})();
+
+const SV_KEY="rs_shorts_local";
+const SV_UP_TYPES=["video/mp4","video/webm","image/jpeg","image/png","image/webp"];
+const SV_UP_MAX=50*1024*1024;
+let shortsHome=null, svTab="foryou", svObserver=null, svMuted=false, svSpeed=1, svToastTimer=null;
+
+function svParse(raw){
+  const u=String(raw||"").trim();
+  let m=u.match(/(?:youtube\.com\/shorts\/|youtu\.be\/|youtube\.com\/watch\?(?:[^#]*&)?v=)([A-Za-z0-9_-]{6,20})/);
+  if(m)return {p:"yt",id:m[1]};
+  m=u.match(/tiktok\.com\/(?:@[^/\s]+\/video\/|embed\/v2\/|share\/video\/)(\d{8,25})/);
+  if(m)return {p:"tt",id:m[1]};
+  return null;
+}
+function svLoadLocal(){try{const v=JSON.parse(localStorage.getItem(SV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+function svSave(list){
+  const shared=window.SV_SHARED||[];
+  const onlyLocal=(list||[]).filter(x=>!x.shared&&x.p!=="up"&&!shared.some(s=>s.p===x.p&&s.id===x.id));
+  try{localStorage.setItem(SV_KEY,JSON.stringify(onlyLocal.slice(0,100)));return true;}catch(e){return false;}
+}
+function svLoad(){
+  const local=svLoadLocal();
+  const shared=(window.SV_SHARED||[]).filter(s=>!local.some(l=>l.p===s.p&&l.id===s.id));
+  return [...local,...shared.map(s=>({...s,shared:true}))];
+}
+function svWorkerBase(){
+  const u=(window.RS_CONFIG||{}).workerUrl||"";
+  return u&&!u.includes("PASTE_")?u.replace(/\/+$/,""):"";
+}
+function svEmbed(it,autoplay){
+  if(it.p==="yt"){
+    const id=encodeURIComponent(it.id);
+    return `https://www.youtube.com/embed/${id}?playsinline=1&rel=0&loop=1&playlist=${id}${autoplay?"&autoplay=1":""}`;
+  }
+  return `https://www.tiktok.com/embed/v2/${encodeURIComponent(it.id)}`;
+}
+function igKey(it){return it?it.p+":"+it.id:"";}
+function igSet(name){try{return new Set(JSON.parse(localStorage.getItem(name)||"[]"));}catch(e){return new Set();}}
+function igPut(name,set){try{localStorage.setItem(name,JSON.stringify([...set]));}catch(e){}}
+function svFilteredList(){
+  const all=svLoad();
+  if(svTab==="saved"){
+    const saved=igSet("rs_shorts_saved");
+    return all.filter(it=>saved.has(igKey(it)));
+  }
+  return all;
+}
+function igCur(){
+  const L=svFilteredList();
+  const i=Math.max(0,Math.min(window.SV_I||0,Math.max(0,L.length-1)));
+  return {item:L[i],list:L,i};
+}
+function svToast(msg){
+  const el=document.getElementById("ttToast");
+  if(!el||!msg)return;
+  el.textContent=msg;
+  el.classList.add("show");
+  clearTimeout(svToastTimer);
+  svToastTimer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+function svStopAllMedia(){
+  const panel=document.getElementById("shortsPanel");
+  if(!panel)return;
+  panel.querySelectorAll("video").forEach(v=>{try{v.pause();}catch(e){}});
+  panel.querySelectorAll("iframe").forEach(f=>{
+    if(f.getAttribute("src")){f.dataset.src=f.getAttribute("src");f.removeAttribute("src");}
+  });
+}
+function svActivateSlide(idx){
+  const feed=document.getElementById("ttFeed");
+  if(!feed)return;
+  window.SV_I=idx;
+  const slides=feed.querySelectorAll(".tt-slide");
+  slides.forEach((s,i)=>{
+    const active=i===idx;
+    s.dataset.active=active?"1":"0";
+    const vid=s.querySelector("video");
+    if(vid){
+      vid.muted=svMuted;
+      vid.playbackRate=svSpeed;
+      if(active){vid.play().catch(()=>{});}
+      else{try{vid.pause();}catch(e){}}
+    }
+    const ifr=s.querySelector("iframe");
+    if(ifr){
+      if(active){
+        const src=ifr.dataset.src;
+        if(src&&ifr.getAttribute("src")!==src)ifr.setAttribute("src",src);
+      }else if(ifr.getAttribute("src")){
+        ifr.dataset.src=ifr.getAttribute("src");
+        ifr.removeAttribute("src");
+      }
+    }
+  });
+}
+function svScrollTo(idx){
+  const feed=document.getElementById("ttFeed");
+  if(!feed)return;
+  const slides=feed.querySelectorAll(".tt-slide");
+  if(idx<0||idx>=slides.length)return;
+  slides[idx].scrollIntoView({behavior:"smooth",block:"start"});
+}
+function svToggleSheet(force){
+  const bg=document.getElementById("ttSheetBg");
+  if(!bg)return;
+  const open=force!==undefined?force:!bg.classList.contains("open");
+  bg.classList.toggle("open",open);
+  if(open){const inp=document.getElementById("svIn");if(inp)setTimeout(()=>inp.focus(),80);}
+}
+function svSwitchTab(tab){
+  svTab=tab;
+  const panel=document.getElementById("shortsPanel");
+  if(!panel)return;
+  panel.querySelectorAll(".tt-tab").forEach(b=>b.classList.toggle("on",b.dataset.ttTab===tab));
+  const disc=document.getElementById("shortsDiscoverPane");
+  if(disc){
+    const isDisc=tab==="discover";
+    disc.classList.toggle("open",isDisc);
+    if(isDisc)svStopAllMedia();
+    else svActivateSlide(window.SV_I||0);
+  }
+  if(tab!=="discover"){window.SV_I=0;renderSV();}
+}
+
+async function svLoadShared(){
+  if(window.SV_SHARED_LOADED)return;
+  window.SV_SHARED_LOADED=true;
+  const base=svWorkerBase();if(!base)return;
+  try{
+    const r=await fetch(base+"/shorts",{cache:"no-cache"});
+    const d=await r.json();
+    window.SV_SHARED=(d.items||[]).filter(x=>x&&x.p&&x.id).map(x=>({p:x.p,id:x.id,key:x.key,src:x.src,kind:x.kind,type:x.type}));
+    renderSV();
+  }catch(e){window.SV_SHARED_LOADED=false;}
+}
+async function svShare(){
+  const inp=document.getElementById("svIn");const url=((inp&&inp.value)||"").trim();
+  if(!svParse(url)){svToast("link එක වලංගු නැහැ.");return;}
+  const base=svWorkerBase();
+  if(!base){svToast("Share කරන්න දැනට ලබාගත නොහැකියි.");return;}
+  try{
+    const r=await fetch(base+"/shorts/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===429){svToast("විනාඩියකට submit ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");return;}
+    if(!r.ok){svToast(d.error||"Share වුණේ නැහැ.");return;}
+    if(inp)inp.value="";
+    svToggleSheet(false);
+    if(d.status==="approved"){
+      window.SV_SHARED_LOADED=false;svLoadShared();
+      svToast("Share කළා ✓ හැමෝටම පෙනේ.");
+    }else if(d.status==="exists")svToast("මේක දැනටමත් හැමෝටම පෙන්වනවා ✓");
+    else svToast("Share කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+  }catch(e){svToast("Share වුණේ නැහැ (internet).");}
+}
+async function igShare(it){
+  if(!it)return;
+  const base=svWorkerBase();
+  const url=it.p==="yt"?`https://www.youtube.com/shorts/${it.id}`
+    :it.p==="up"?(base?base+(it.src||""):location.href)
+    :`https://www.tiktok.com/@_/video/${it.id}`;
+  try{
+    if(navigator.share){await navigator.share({title:"RESearch Shorts",url});return;}
+    if(navigator.clipboard){await navigator.clipboard.writeText(url);svToast("Link copy කළා ✓");return;}
+  }catch(e){return;}
+  svToast(url);
+}
+async function svUploadFile(f){
+  if(!f)return;
+  if(!SV_UP_TYPES.includes(f.type))return svToast("මෙම file type එක අනුමත නැහැ (mp4, webm, jpg, png, webp).");
+  if(f.size>SV_UP_MAX)return svToast("File එක 50MB ට වැඩියි.");
+  const base=svWorkerBase();if(!base)return svToast("Upload දැනට ලබාගත නොහැකියි.");
+  svToast("Upload වෙමින්… කරුණාකර රැඳී සිටින්න.");
+  try{
+    const r=await fetch(base+"/shorts/upload",{method:"POST",headers:{"Content-Type":f.type},body:f});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===429)return svToast("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
+    if(!r.ok)return svToast(d.error||"Upload වුණේ නැහැ.");
+    svToggleSheet(false);
+    svToast("Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+  }catch(e){svToast("Upload වුණේ නැහැ (internet).");}
+}
+function svPickFile(){
+  const inp=document.createElement("input");
+  inp.type="file";inp.accept=SV_UP_TYPES.join(",");inp.style.display="none";document.body.appendChild(inp);
+  const clean=()=>{if(inp.parentNode)inp.remove();};
+  inp.addEventListener("change",()=>{const f=inp.files&&inp.files[0];clean();svUploadFile(f);});
+  inp.addEventListener("cancel",clean);
+  inp.click();
+}
+function igRenderSlide(slide,it,idx,total){
+  const k=igKey(it);
+  const liked=igSet("rs_shorts_likes").has(k), saved=igSet("rs_shorts_saved").has(k);
+  const rail=slide.querySelector(".ig-rail");
+  if(!rail)return;
+  const canDel=!it.shared&&it.p!=="up";
+  rail.innerHTML=`
+    <div class="tt-avatar" aria-hidden="true">${it.p==="yt"?"▶":it.p==="up"?(it.kind==="video"?"🎬":"🖼️"):"♪"}</div>
+    <div class="tt-act"><button type="button" data-ig="like" aria-label="Like" aria-pressed="${liked}">${liked?"❤️":"🤍"}</button><small>${liked?"1":"0"}</small></div>
+    <div class="tt-act"><button type="button" data-ig="save" aria-label="Save" aria-pressed="${saved}">${saved?"🔖":"🏷️"}</button><small>${saved?"Saved":"Save"}</small></div>
+    <div class="tt-act"><button type="button" data-ig="share" aria-label="Share">📤</button><small>Share</small></div>
+    ${it.p==="up"&&it.kind==="video"?`<div class="tt-act"><button type="button" data-ig="mute" aria-label="${svMuted?"Unmute":"Mute"}">${svMuted?"🔇":"🔊"}</button><small>${svMuted?"Muted":"Sound"}</small></div><div class="tt-act"><button type="button" data-ig="speed" aria-label="Playback speed" style="font-size:13px;font-weight:700">${svSpeed}x</button><small>Speed</small></div>`:""}
+    ${canDel?`<div class="tt-act"><button type="button" data-ig="del" aria-label="Remove this short">🗑️</button></div>`:""}
+    <div class="tt-act"><button type="button" data-ig="up" aria-label="Previous short" ${idx<=0?"disabled":""}>⬆️</button></div>
+    <div class="tt-act"><button type="button" data-ig="down" aria-label="Next short" ${idx>=total-1?"disabled":""}>⬇️</button></div>
+    <div class="tt-disc" aria-hidden="true">🎵</div>`;
+}
+function svSpawnHeart(slide,x,y){
+  const h=document.createElement("div");
+  h.className="tt-heart";h.textContent="❤️";
+  h.style.left=x+"px";h.style.top=y+"px";
+  slide.appendChild(h);
+  setTimeout(()=>h.remove(),760);
+}
+function svLikeKey(key,onlyAdd){
+  const set=igSet("rs_shorts_likes");
+  if(onlyAdd&&set.has(key))return false;
+  if(set.has(key))set.delete(key);else set.add(key);
+  igPut("rs_shorts_likes",set);
+  return true;
+}
+
+function renderSV(msg){
+  if(msg)svToast(msg);
+  const feed=document.getElementById("ttFeed");
+  if(!feed)return;
+  if(svObserver){svObserver.disconnect();svObserver=null;}
+  const list=svFilteredList();
+  if(!list.length){
+    const emptyMsg=svTab==="saved"
+      ?"ඔයා තවම Shorts save කරලා නැහැ. 🏷️ Save ඔබලා එකතු කරගන්න."
+      :"ඔයාගේ Shorts feed එක හිස්. + ඔබලා YouTube Shorts, TikTok links හෝ Video/Photo upload කරන්න.";
+    feed.innerHTML=`<div class="tt-empty"><div style="font-size:44px">🎬</div><p style="margin:0;font-size:14px;max-width:290px;line-height:1.5">${esc(emptyMsg)}</p>${svTab==="foryou"?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn" id="ttEmptyAdd">+ Add / Upload</button><button type="button" class="btn" id="ttEmptyDisc" style="background:#26262e">🔍 Discover Shorts</button></div>`:""}</div>`;
+    const eb=document.getElementById("ttEmptyAdd");
+    if(eb)eb.onclick=()=>svToggleSheet(true);
+    const ed=document.getElementById("ttEmptyDisc");
+    if(ed)ed.onclick=()=>svSwitchTab("discover");
+    return;
+  }
+  if(window.SV_I==null||window.SV_I<0||window.SV_I>=list.length)window.SV_I=0;
+  const base=svWorkerBase();
+  feed.innerHTML="";
+  list.forEach((it,idx)=>{
+    const slide=document.createElement("div");
+    slide.className="tt-slide";
+    slide.dataset.idx=String(idx);
+    slide.dataset.kind=it.p;
+    const handle=it.p==="yt"?"@YouTube_Shorts":it.p==="up"?(it.kind==="video"?"@Community_Video":"@Community_Photo"):"@TikTok";
+    const badge=it.shared?"Shared":(it.p==="up"?"Upload":"My List");
+    let mediaHTML="";
+    if(it.p==="up"){
+      const url=esc(base+(it.src||""));
+      if(it.kind==="video"){
+        mediaHTML=`<video class="sv-media" src="${url}" playsinline loop preload="metadata"></video><div class="tt-prog"><i></i></div><div class="tt-pause-ind">▶</div>`;
+      }else{
+        mediaHTML=`<img class="sv-media" src="${url}" alt="Shared photo" loading="lazy">`;
+      }
+    }else{
+      const src=esc(svEmbed(it,idx===window.SV_I));
+      mediaHTML=`<iframe title="${esc(handle)} ${idx+1}" ${idx===window.SV_I?`src="${src}"`:`data-src="${src}"`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    }
+    slide.innerHTML=`
+      <div class="tt-media-wrap">${mediaHTML}</div>
+      <div class="tt-tap"></div>
+      <div class="tt-grad-bot"></div>
+      <div class="tt-meta">
+        <div class="tt-author">${esc(handle)} <span class="tt-badge">${esc(badge)}</span></div>
+        <div class="tt-cap">${idx+1} / ${list.length}</div>
+        <div class="tt-sound">🎵 Original Sound · RESearch Shorts</div>
+      </div>
+      <div class="ig-rail"></div>`;
+    igRenderSlide(slide,it,idx,list.length);
+
+    const vid=slide.querySelector("video");
+    if(vid){
+      const bar=slide.querySelector(".tt-prog>i");
+      vid.addEventListener("timeupdate",()=>{
+        if(bar&&vid.duration)bar.style.width=((vid.currentTime/vid.duration)*100)+"%";
+      });
+    }
+    let lastTap=0,tapTimer=null;
+    const tap=slide.querySelector(".tt-tap");
+    tap.addEventListener("click",e=>{
+      const now=Date.now();
+      if(now-lastTap<280){
+        clearTimeout(tapTimer);lastTap=0;
+        const rect=slide.getBoundingClientRect();
+        svSpawnHeart(slide,e.clientX-rect.left,e.clientY-rect.top);
+        svLikeKey(igKey(it),true);
+        igRenderSlide(slide,it,idx,list.length);
+        const lb=slide.querySelector('[data-ig="like"]');
+        if(lb)lb.classList.add("ig-pop");
+        return;
+      }
+      lastTap=now;
+      if(vid){
+        tapTimer=setTimeout(()=>{
+          const ind=slide.querySelector(".tt-pause-ind");
+          if(vid.paused){vid.play().catch(()=>{});if(ind){ind.textContent="▶";ind.classList.add("show");setTimeout(()=>ind.classList.remove("show"),380);}}
+          else{vid.pause();if(ind){ind.textContent="⏸";ind.classList.add("show");setTimeout(()=>ind.classList.remove("show"),450);}}
+        },220);
+      }
+    });
+
+    slide.querySelector(".ig-rail").addEventListener("click",e=>{
+      const b=e.target.closest("[data-ig]");if(!b)return;
+      const act=b.dataset.ig;
+      const key=igKey(it);
+      if(act==="like"){
+        svLikeKey(key,false);
+        igRenderSlide(slide,it,idx,list.length);
+        const nb=slide.querySelector('[data-ig="like"]');
+        if(nb&&igSet("rs_shorts_likes").has(key))nb.classList.add("ig-pop");
+        return;
+      }
+      if(act==="save"){
+        const set=igSet("rs_shorts_saved");
+        if(set.has(key))set.delete(key);else set.add(key);
+        igPut("rs_shorts_saved",set);
+        if(svTab==="saved"&&!set.has(key))renderSV("Saved වලින් ඉවත් කළා.");
+        else igRenderSlide(slide,it,idx,list.length);
+        return;
+      }
+      if(act==="share"){igShare(it);return;}
+      if(act==="mute"){
+        svMuted=!svMuted;
+        feed.querySelectorAll("video").forEach(v=>{v.muted=svMuted;});
+        igRenderSlide(slide,it,idx,list.length);
+        return;
+      }
+      if(act==="speed"){
+        svSpeed=svSpeed===1?1.5:svSpeed===1.5?2:1;
+        feed.querySelectorAll("video").forEach(v=>{v.playbackRate=svSpeed;});
+        igRenderSlide(slide,it,idx,list.length);
+        svToast(`Speed: ${svSpeed}x`);
+        return;
+      }
+      if(act==="del"){
+        const local=svLoadLocal().filter(x=>!(x.p===it.p&&x.id===it.id));
+        svSave(local);
+        window.SV_I=Math.max(0,idx-1);
+        renderSV("ඉවත් කළා.");
+        return;
+      }
+      if(act==="up"){svScrollTo(idx-1);return;}
+      if(act==="down"){svScrollTo(idx+1);return;}
+    });
+
+    feed.appendChild(slide);
+  });
+
+  if(typeof IntersectionObserver==="function"){
+    svObserver=new IntersectionObserver(entries=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting&&en.intersectionRatio>=0.6){
+          svActivateSlide(+en.target.dataset.idx);
+        }
+      });
+    },{root:feed,threshold:0.6});
+    feed.querySelectorAll(".tt-slide").forEach(s=>svObserver.observe(s));
+  }
+  svScrollTo(window.SV_I||0);
+  svActivateSlide(window.SV_I||0);
+  svLoadShared();
+}
+
+function openShortsPanel(){
+  let panel=document.getElementById("shortsPanel");
+  if(!panel){
+    panel=document.createElement("div");
+    panel.id="shortsPanel";
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-label","Shorts");
+    panel.innerHTML=`
+      <div class="tt-stage">
+        <div class="tt-top">
+          <button type="button" id="shortsClose" class="tt-icon-btn" aria-label="Close">✕</button>
+          <div class="tt-tabs" role="tablist">
+            <button type="button" class="tt-tab on" data-tt-tab="foryou">For You</button>
+            <button type="button" class="tt-tab" data-tt-tab="saved">Saved</button>
+            <button type="button" class="tt-tab" data-tt-tab="discover">Discover</button>
+          </div>
+          <button type="button" id="ttOpenAdd" class="tt-icon-btn" aria-label="Add or upload short">＋</button>
+        </div>
+        <div class="tt-feed" id="ttFeed"></div>
+        <div class="tt-discover-pane" id="shortsDiscoverPane"><div id="shortsSlot"></div></div>
+        <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
+        <div class="tt-sheet-bg" id="ttSheetBg">
+          <div class="tt-sheet">
+            <div class="tt-sheet-h"><span>🎬 Add to Shorts</span><button type="button" id="ttSheetClose" class="tt-icon-btn" aria-label="Close sheet">✕</button></div>
+            <input id="svIn" type="url" placeholder="YouTube Shorts හෝ TikTok link දාන්න..." aria-label="Shorts link">
+            <div class="tt-sheet-actions">
+              <button type="button" class="tt-btn pri" id="svAdd">+ My Feed</button>
+              <button type="button" class="tt-btn" id="svShare">🌍 Share Everyone</button>
+              <button type="button" class="tt-btn full" id="svUpload">📤 Upload Video / Photo (max 50MB)</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(panel);
+    panel.querySelector("#shortsClose").addEventListener("click",closeShortsPanel);
+    panel.querySelector("#ttOpenAdd").addEventListener("click",()=>svToggleSheet(true));
+    panel.querySelector("#ttSheetClose").addEventListener("click",()=>svToggleSheet(false));
+    panel.querySelector("#ttSheetBg").addEventListener("click",e=>{if(e.target.id==="ttSheetBg")svToggleSheet(false);});
+    panel.querySelectorAll(".tt-tab").forEach(b=>b.addEventListener("click",()=>svSwitchTab(b.dataset.ttTab)));
+    panel.querySelector("#svAdd").addEventListener("click",()=>{
+      const inp=document.getElementById("svIn");const it=svParse(inp&&inp.value);
+      if(!it){svToast("link එක වලංගු නැහැ. YouTube Shorts හෝ tiktok.com/@user/video/... link එකක් දෙන්න.");return;}
+      const rest=svLoadLocal().filter(x=>!(x.p===it.p&&x.id===it.id));
+      svSave([it,...rest]);
+      if(inp)inp.value="";
+      svTab="foryou";
+      panel.querySelectorAll(".tt-tab").forEach(b=>b.classList.toggle("on",b.dataset.ttTab==="foryou"));
+      document.getElementById("shortsDiscoverPane")?.classList.remove("open");
+      window.SV_I=0;
+      svToggleSheet(false);
+      renderSV("එකතු කළා ✓");
+    });
+    panel.querySelector("#svShare").addEventListener("click",svShare);
+    panel.querySelector("#svUpload").addEventListener("click",svPickFile);
+  }
+  const sw=document.querySelector(".shorts-wrap");
+  const slot=document.getElementById("shortsSlot");
+  if(sw&&slot){
+    if(!shortsHome)shortsHome=sw.parentNode;
+    slot.appendChild(sw);
+  }else if(slot){
+    slot.innerHTML='<p class="mu">Shorts දැනට ලබාගත නොහැකියි.</p>';
+  }
+  panel.classList.add("open");
+  renderSV();
+}
+function closeShortsPanel(){
+  svStopAllMedia();
+  svToggleSheet(false);
+  const panel=document.getElementById("shortsPanel");
+  const sw=panel&&panel.querySelector(".shorts-wrap");
+  if(sw&&shortsHome)shortsHome.appendChild(sw);
+  if(panel)panel.classList.remove("open");
+}
+document.addEventListener("keydown",e=>{
+  const panel=document.getElementById("shortsPanel");
+  if(!panel||!panel.classList.contains("open"))return;
+  if(e.key==="Escape"){
+    const bg=document.getElementById("ttSheetBg");
+    if(bg&&bg.classList.contains("open"))svToggleSheet(false);
+    else closeShortsPanel();
+    return;
+  }
+  if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();svScrollTo((window.SV_I||0)+1);}
+  if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();svScrollTo((window.SV_I||0)-1);}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest('[data-bnav="shorts"]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openShortsPanel();
+},true);

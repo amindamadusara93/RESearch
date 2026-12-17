@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RESearch Control Panel</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--fg:#1f2330;--mu:#6b7280;--bd:#e5e7eb;--ac:#4f46e5;--bad:#dc2626;--ok:#16a34a}
+  @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1b1e26;--fg:#e8eaf0;--mu:#9aa3b2;--bd:#2c313c;--ac:#8b8bff}}
+  body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Sinhala",sans-serif;background:var(--bg);color:var(--fg)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--bd);background:var(--card)}
+  main{max-width:960px;margin:0 auto;padding:18px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 12px;cursor:pointer}
+  button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+  button.bad{color:var(--bad)}
+  button.on{border-color:var(--ac);color:var(--ac);font-weight:600}
+  input{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);min-width:0}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .mu{color:var(--mu);font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--bd)}
+  .hidden{opacity:.55}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .stat b{display:block;font-size:22px}
+  #login{max-width:360px;margin:80px auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b>🛡️ RESearch Control Panel</b><button id="logout" hidden data-t="logout">Log out</button></header>
+
+<section id="login" class="card">
+  <p><b data-t="login_title">Admin token</b></p>
+  <p class="mu">Admin token එක බ්‍රවුසරයේ session එකේ පමණක් ගබඩා වේ (tab එක වැසූ විට අයින් වේ). කොහේවත් file එකක දාන්න එපා.</p>
+  <input id="tok" type="password" placeholder="Admin token" style="width:100%" autocomplete="off">
+  <p class="mu" id="apiNote">Worker: <span id="apiHost"></span></p>
+  <button class="pri" id="enter" data-t="enter">Enter</button>
+  <button id="testConn" type="button" data-t="test">Test connection</button>
+  <p id="loginMsg" class="mu"></p>
+</section>
+
+<main id="app" hidden>
+  <div class="stats">
+    <div class="card stat"><span class="mu">Pending review</span><b id="sPending">–</b></div>
+    <div class="card stat"><span class="mu">Hidden posts</span><b id="sHidden">–</b></div>
+    <div class="card stat"><span class="mu">Subscription requests</span><b id="sReq">–</b></div>
+    <div class="card stat"><span class="mu">Total posts</span><b id="sAll">–</b></div>
+  </div>
+  <nav>
+    <button data-tab="queue" class="on" data-t="queue">Review queue</button>
+    <button data-tab="subs" data-t="subs">Subscriptions</button>
+    <button data-tab="posts" data-t="posts">All posts</button>
+    <button data-tab="security" data-t="security">Security</button>
+    <button data-tab="audit" data-t="audit">Audit log</button>
+    <button id="reload" data-t="refresh">↻ Refresh</button>
+  </nav>
+  <div class="row" style="margin-bottom:10px"><input id="qf" data-tph="search_ph" placeholder="Search text / author / status" style="flex:1"><button id="bulkApprove" class="pri" data-t="approve_sel">✅ Approve selected</button><button id="bulkPin" data-t="pin_sel">📌 Pin selected</button><button id="bulkRemove" class="bad" data-t="remove_sel">🗑 Remove selected</button></div>
+  <div id="list"></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const I18N = {"en": {"login_title": "Admin token", "login_help": "The admin token is kept only in this browser session (it is cleared when the tab closes). Never store it in a file.", "enter": "Enter", "test": "Test connection", "queue": "Review queue", "subs": "Subscriptions", "posts": "All posts", "audit": "Audit log", "security": "Security", "refresh": "↻ Refresh", "logout": "Log out", "search_ph": "Search text / author / status", "approve_sel": "✅ Approve selected", "pin_sel": "📌 Pin selected", "remove_sel": "🗑 Remove selected"}, "si": {"login_title": "Admin token", "login_help": "Admin token එක මේ browser session එකේ පමණක් තබයි (tab එක වැසූ විට අයින් වේ). කිසිම file එකක ගබඩා කරන්න එපා.", "enter": "ඇතුල් වන්න", "test": "සම්බන්ධතාව පරීක්ෂා කරන්න", "queue": "සමාලෝචන ලැයිස්තුව", "subs": "දායකත්ව", "posts": "සියලු පෝස්ට්", "audit": "ක්\u200dරියා ලොගය", "security": "ආරක්ෂාව", "refresh": "↻ නැවත ලෝඩ්", "logout": "පිටවන්න", "search_ph": "පෙළ / කර්තෘ / තත්ත්වය සොයන්න", "approve_sel": "✅ තෝරාගත් අනුමත කරන්න", "pin_sel": "📌 තෝරාගත් පින් කරන්න", "remove_sel": "🗑 තෝරාගත් ඉවත් කරන්න"}, "ta": {"login_title": "Admin token", "login_help": "Admin token இந்த browser session-ல் மட்டும் வைக்கப்படும் (tab மூடும்போது நீங்கும்). எந்த கோப்பிலும் சேமிக்காதீர்கள்.", "enter": "உள்ளிடு", "test": "இணைப்பை சோதி", "queue": "மதிப்பாய்வு பட்டியல்", "subs": "சந்தாக்கள்", "posts": "அனைத்து பதிவுகள்", "audit": "தணிக்கை பதிவு", "security": "பாதுகாப்பு", "refresh": "↻ புதுப்பி", "logout": "வெளியேறு", "search_ph": "உரை / ஆசிரியர் / நிலை தேடு", "approve_sel": "✅ தேர்ந்தவற்றை அங்கீகரி", "pin_sel": "📌 தேர்ந்தவற்றை பின் செய்", "remove_sel": "🗑 தேர்ந்தவற்றை நீக்கு"}};
+  const LANG = (() => { try { const v = JSON.parse(localStorage.getItem("ul") || "null"); if (v && v !== "auto" && I18N[v]) return v; } catch (e) {} const b = (navigator.language || "en").slice(0, 2); return I18N[b] ? b : "en"; })();
+  const T = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+
+  const $ = (s) => document.querySelector(s);
+  const CFG_URL = (((window.RS_CONFIG || {}).workerUrl) || "").trim();
+  const URL_OK = CFG_URL.startsWith("https://") && !CFG_URL.includes("PASTE_");
+  let API = URL_OK ? CFG_URL : "";
+  let TOK = sessionStorage.getItem("rs_tok") || "";
+  document.addEventListener("DOMContentLoaded", () => { document.querySelectorAll("[data-t]").forEach(el => { el.textContent = T(el.dataset.t); }); document.querySelectorAll("[data-tph]").forEach(el => { el.placeholder = T(el.dataset.tph); }); const h = document.getElementById("apiHost"); if (h) h.textContent = URL_OK ? CFG_URL : "(config.js හි workerUrl සකස් කර නැහැ)"; });
+  let TAB = "queue";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const H = () => ({ "Content-Type": "application/json", "x-admin-token": TOK });
+  async function call(path, opts = {}) {
+    let r;
+    try {
+      r = await fetch(API.replace(/\/$/, "") + path, { ...opts, headers: { ...H(), ...(opts.headers || {}) } });
+    } catch (e) {
+      throw new Error("Worker එකට සම්බන්ධ විය නොහැක. URL එක සහ internet එක පරීක්ෂා කරන්න.");
+    }
+    if (r.status === 401) { logout("Token වැරදියි හෝ session එක කල් ඉකුත්."); throw new Error("401"); }
+    if (!r.ok) throw new Error("Server error " + r.status + ". පසුව උත්සාහ කරන්න.");
+    return r.json();
+  }
+  /* Explains the first problem found, in plain words (used by Enter and Test connection) */
+  async function diagnose(token) {
+    if (!URL_OK) return { ok: false, msg: "config.js හි workerUrl එක තවම සකස් කර නැහැ. ඔයාගේ worker URL එක දාලා site එක redeploy කරන්න." };
+    if (!token) return { ok: false, msg: "Admin token එක ඇතුළත් කරන්න." };
+    let r;
+    try { r = await fetch(CFG_URL.replace(/\/$/, "") + "/admin/queue", { headers: { "x-admin-token": token } }); }
+    catch (e) { return { ok: false, msg: "Worker එකට යා නොහැක. URL එක (" + CFG_URL + ") සහ internet එක පරීක්ෂා කරන්න." }; }
+    if (r.status === 200) return { ok: true, msg: "✓ සම්බන්ධයි. Token හරි." };
+    if (r.status === 401) return { ok: false, msg: "✗ Token වැරදියි. Cloudflare හි ADMIN_TOKEN (හෝ පසුව වෙනස් කළ token) එකම දෙන්න." };
+    if (r.status === 404) return { ok: false, msg: "✗ Worker එකේ admin routes නැත. worker.js අලුත් version එක deploy කරන්න." };
+    if (r.status === 503) return { ok: false, msg: "✗ KV binding POSTS_KV නැත. Cloudflare → Worker → Bindings එකේ එය එකතු කරන්න." };
+    return { ok: false, msg: "✗ Server error " + r.status + ". Worker logs බලන්න." };
+  }
+  function showError(e) {
+    if (String(e.message) === "401") return;
+    $("#list").innerHTML = `<div class="card" style="border-color:var(--bad)"><b>Error</b><p class="mu">${esc(e.message)}</p><button id="retry">↻ Retry</button></div>`;
+  }
+  function logout(msg) {
+    sessionStorage.removeItem("rs_tok");
+    TOK = ""; $("#app").hidden = true; $("#logout").hidden = true; $("#login").hidden = false;
+    $("#loginMsg").textContent = msg || "";
+  }
+  async function stats() {
+    const [q, s, p] = await Promise.all([call("/admin/queue"), call("/admin/subscription-requests"), call("/admin/posts")]);
+    const posts = p.posts || [];
+    $("#sPending").textContent = posts.filter((x) => x.status === "pending").length;
+    $("#sHidden").textContent = posts.filter((x) => x.hidden).length;
+    $("#sReq").textContent = (s.requests || []).length;
+    $("#sAll").textContent = posts.length;
+    return { q, s, p };
+  }
+  function postCard(p, actions) {
+    return `<div class="card ${p.hidden ? "hidden" : ""}"><label class="mu"><input type="checkbox" class="pick" data-id="${esc(p.id)}"> select</label>
+      <div class="row"><span class="mu">${esc(p.time?.slice(0, 16).replace("T", " "))} · author ${esc((p.author || "").slice(0, 6))}…</span>
+      <span><span class="tag">${esc(p.status)}</span> ${p.hidden ? '<span class="tag">hidden</span>' : ""} <span class="tag">reports ${p.reports || 0}</span></span></div>
+      <p>${esc(p.text)}</p>
+      ${p.mediaUrl ? (p.mediaType === "video"
+        ? `<video src="${esc(p.mediaUrl)}" controls preload="metadata" style="max-width:100%;max-height:240px;border-radius:10px"></video>`
+        : `<img src="${esc(p.mediaUrl)}" alt="" loading="lazy" style="max-width:100%;max-height:240px;border-radius:10px">`) : ""}
+      <div class="row">${actions}</div></div>`;
+  }
+  let FILTER = "";
+  const matches = (x) => !FILTER || [x.text, x.author, x.status].join(" ").toLowerCase().includes(FILTER);
+  async function render() {
+    const list = $("#list");
+    list.innerHTML = '<p class="mu">Loading…</p>';
+    let q, s, p;
+    try { ({ q, s, p } = await stats()); } catch (e) { return showError(e); }
+    if (TAB === "queue") {
+      const ids = new Set((q.queue || []).map((x) => x.id));
+      const posts = (p.posts || []).filter((x) => ids.has(x.id) && matches(x));
+      list.innerHTML = posts.length ? posts.map((x) => postCard(x,
+        `<button class="pri" data-act="approve" data-id="${esc(x.id)}">✅ Approve</button>
+         <button data-act="restore" data-id="${esc(x.id)}">↩ Restore</button>
+         <button class="bad" data-act="remove" data-id="${esc(x.id)}">🗑 Remove</button>`)).join("")
+        : '<p class="mu">Review queue හිස්ය ✓</p>';
+    } else if (TAB === "subs") {
+      setTimeout(loadPayInfo, 0);
+      list.innerHTML = `<div class="card"><b>Payment details</b><p class="mu">Users see these when they subscribe.</p>
+        <div class="grid2"><input id="pBank" placeholder="Bank name"><input id="pName" placeholder="Account name"><input id="pNo" placeholder="Account number"><input id="pEz" placeholder="eZ Cash number (optional)"></div>
+        <button class="pri" id="savePay" style="margin-top:8px">Save payment details</button> <span id="payMsg" class="mu"></span></div>` +
+        ((s.requests || []).length ? (s.requests || []).map((r) => `<div class="card"><div class="row">
+        <div><b>${esc(r.userId.slice(0, 10))}…</b> <span class="mu">${esc(r.at?.slice(0, 16).replace("T", " "))}</span><div class="mu">Reference: ${esc(r.ref)}</div></div>
+        <div class="row"><button class="pri" data-act="grant" data-uid="${esc(r.userId)}" data-rid="${esc(r.id)}">Grant 30 days</button>
+        <button class="bad" data-act="reject" data-rid="${esc(r.id)}">Reject</button></div></div>
+        <div class="rcp" data-rid="${esc(r.id)}"><button data-act="receipt" data-rid="${esc(r.id)}">🧾 View receipt</button></div></div>`).join("")
+        : '<p class="mu">Pending subscription requests නැත.</p>');
+    } else if (TAB === "audit") {
+      const al = await call("/admin/audit").catch(() => ({ audit: [] }));
+      list.innerHTML = (al.audit || []).length ? (al.audit || []).map((x) => `<div class="card"><div class="row"><b>${esc(x.action)}</b><span class="mu">${esc(x.at.slice(0, 19).replace("T", " "))}</span></div><div class="mu">${esc(x.detail)}</div></div>`).join("") : '<p class="mu">Audit log හිස්ය.</p>';
+    } else if (TAB === "security") {
+      list.innerHTML = `<div class="card"><b>Change admin token</b>
+        <p class="mu">Current token එකත් අලුත් token එකත් දෙන්න. අලුත් token එක අවම අකුරු 12ක් (දිගු සහ අහඹු වඩා හොඳයි). සාර්ථක වුණාම session එක අලුත් token එකට යාවත්කාලීන වේ.</p>
+        <input id="curTok" type="password" placeholder="Current token" style="width:100%;margin-bottom:6px" autocomplete="off">
+        <input id="newTok" type="password" placeholder="New token (min 12 characters)" style="width:100%;margin-bottom:6px" autocomplete="new-password">
+        <input id="newTok2" type="password" placeholder="Repeat new token" style="width:100%" autocomplete="new-password">
+        <div class="row" style="margin-top:8px"><button class="pri" id="changeTok">Change token</button><span id="tokMsg" class="mu"></span></div></div>`;
+    } else {
+      const all = (p.posts || []).filter(matches);
+      list.innerHTML = all.length ? all.map((x) => postCard(x,
+        `<button data-act="${x.hidden ? "restore" : "remove"}" data-id="${esc(x.id)}">${x.hidden ? "↩ Restore" : "🗑 Hide / remove"}</button><button data-act="${x.pinned ? "unpin" : "pin"}" data-id="${esc(x.id)}">${x.pinned ? "📌 Unpin" : "📌 Pin"}</button>`)).join("")
+        : '<p class="mu">Posts නැත.</p>';
+    }
+  }
+  async function loadPayInfo() {
+    try {
+      const info = await fetch(API.replace(/\/$/, "") + "/payment-info").then((r) => r.json());
+      if ($("#pBank")) { $("#pBank").value = info.bankName || ""; $("#pName").value = info.accountName || ""; $("#pNo").value = info.accountNo || ""; $("#pEz").value = info.ezcash || ""; }
+    } catch (_) {}
+  }
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("#changeTok")) {
+      const cur = $("#curTok").value, a = $("#newTok").value, b = $("#newTok2").value;
+      if (a.length < 12) { $("#tokMsg").textContent = "අලුත් token එක අවම අකුරු 12ක් විය යුතුයි."; return; }
+      if (a !== b) { $("#tokMsg").textContent = "අලුත් token දෙක එකිනෙකට සමාන නැහැ."; return; }
+      if (cur !== TOK) { $("#tokMsg").textContent = "Current token එක වැරදියි."; return; }
+      try {
+        await call("/admin/change-token", { method: "POST", body: JSON.stringify({ newToken: a }) });
+        TOK = a; sessionStorage.setItem("rs_tok", a);
+        $("#tokMsg").textContent = "✓ Token වෙනස් කළා. දැන් අලුත් token එක භාවිත කරන්න.";
+        $("#curTok").value = $("#newTok").value = $("#newTok2").value = "";
+      } catch (err) { $("#tokMsg").textContent = "✗ " + err.message; }
+      return;
+    }
+    if (e.target.closest("#savePay")) {
+      await call("/admin/payment-info", { method: "POST", body: JSON.stringify({ bankName: $("#pBank").value, accountName: $("#pName").value, accountNo: $("#pNo").value, ezcash: $("#pEz").value }) });
+      $("#payMsg").textContent = "Saved ✓ (users see it now)";
+      return;
+    }
+    const rc = e.target.closest('[data-act="receipt"]');
+    if (rc) {
+      const d = await call("/admin/receipt?id=" + encodeURIComponent(rc.dataset.rid));
+      rc.parentElement.innerHTML = `<img src="${d.image}" alt="Receipt" style="max-width:100%;max-height:380px;border-radius:10px;margin-top:8px">`;
+      return;
+    }
+    if (e.target.closest("#testConn")) {
+      const dg = await diagnose($("#tok").value.trim());
+      $("#loginMsg").textContent = dg.msg;
+      return;
+    }
+    const t = e.target.closest("[data-tab],[data-act],#reload,#enter,#logout,#retry");
+    if (t && t.id === "retry") return render();
+    if (!t) return;
+    if (t.id === "enter") {
+      API = CFG_URL; TOK = $("#tok").value.trim();
+      const dg = await diagnose(TOK);
+      if (!dg.ok) { $("#loginMsg").textContent = dg.msg; return; }
+      sessionStorage.setItem("rs_api", API); sessionStorage.setItem("rs_tok", TOK);
+      $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = false;
+      try { await render(); } catch (err) { showError(err); }
+      return;
+    }
+    if (t.id === "logout") return logout("Logged out.");
+    if (t.id === "reload") return render();
+    if (t.dataset.tab) {
+      TAB = t.dataset.tab;
+      document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === t));
+      return render();
+    }
+    const act = t.dataset.act;
+    if (act === "grant") {
+      const days = prompt("දින ගණන", "30"); if (!days) return;
+      await call("/admin/subscription", { method: "POST", body: JSON.stringify({ userId: t.dataset.uid, days: +days }) });
+      await call("/admin/subscription-requests/reject", { method: "POST", body: JSON.stringify({ id: t.dataset.rid }) }).catch(() => {});
+    } else if (act === "reject") {
+      await call("/admin/subscription-requests/reject", { method: "POST", body: JSON.stringify({ id: t.dataset.rid }) });
+    } else if (["approve", "restore", "remove", "pin", "unpin"].includes(act)) {
+      if (act === "remove" && !confirm("මේ post එක remove කරන්නද?")) return;
+      await call("/admin/action", { method: "POST", body: JSON.stringify({ id: t.dataset.id, action: act }) });
+    }
+    render();
+  });
+  $("#qf").addEventListener("input", (e) => { FILTER = e.target.value.trim().toLowerCase(); render().catch(() => {}); });
+  async function bulk(action) {
+    const ids = [...document.querySelectorAll(".pick:checked")].map((c) => c.dataset.id);
+    if (!ids.length) return alert("Post එකක්වත් තෝරන්න.");
+    if (action === "remove" && !confirm(ids.length + " posts remove කරන්නද?")) return;
+    for (const id of ids) await call("/admin/action", { method: "POST", body: JSON.stringify({ id, action }) }).catch(() => {});
+    render();
+  }
+  $("#bulkApprove").addEventListener("click", () => bulk("approve"));
+  $("#bulkRemove").addEventListener("click", () => bulk("remove"));
+  $("#bulkPin").addEventListener("click", () => bulk("pin"));
+  // resume an open session
+  if (API && TOK) { $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = false; render().catch(() => {}); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+{
+  "version": 1,
+  "updated": "2026-12-10",
+  "hotel": [
+    {
+      "city": "Galle Fort",
+      "name": "The Heritage Hotel",
+      "note": "Colonial-style hotel inside Galle Fort",
+      "si": "ගාල්ල කොටුව ඇතුළේ යටත් විජිත ශෛලියේ හෝටලය",
+      "ta": "காலி கோட்டைக்குள் காலனித்துவ பாணி ஹோட்டல்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "Galle Fort Hotel",
+      "note": "Boutique hotel in a restored 18th-century Dutch mansion",
+      "si": "18වන සියවසේ ලන්දේසි මාලිගාවක ප්‍රතිසංස්කරණය කළ බුටික් හෝටලය",
+      "ta": "18ஆம் நூற்றாண்டு டச்சு மாளிகையை மீட்டெடுத்த சிறிய ஹோட்டல்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "Prince of Galle",
+      "note": "Colonial hotel in a former 18th-century stable",
+      "si": "පැරණි 18වන සියවසේ අශ්වශාලාවක යටත් විජිත හෝටලය",
+      "ta": "பழைய 18ஆம் நூற்றாண்டு குதிரை லாயத்தில் காலனித்துவ ஹோட்டல்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "Fort Bazaar by Teardrop Hotels",
+      "note": "Upscale hotel with a spa",
+      "si": "ස්පා සහිත උසස් හෝටලය",
+      "ta": "ஸ்பா வசதியுடன் உயர்தர ஹோட்டல்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "Le Jardin du Fort",
+      "note": "Boutique B&B with gardens",
+      "si": "උයන් සහිත බුටික් B&B",
+      "ta": "தோட்டங்களுடன் கூடிய சிறிய B&B"
+    },
+    {
+      "city": "Ella",
+      "name": "Misty Hills Ella Resort",
+      "note": "Hillside resort with mountain views",
+      "si": "කඳු දර්ශන සහිත කඳු බෑවුම් නිවාඩු නිකේතනය",
+      "ta": "மலைக் காட்சிகளுடன் கூடிய மலைச் சரிவு ரிசார்ட்"
+    },
+    {
+      "city": "Ella",
+      "name": "Morning Dew Hotel",
+      "note": "Boutique hotel with a rooftop pool",
+      "si": "වහලේ පිහිනුම් තටාකය සහිත බුටික් හෝටලය",
+      "ta": "கூரையில் நீச்சல் குளம் உள்ள சிறிய ஹோட்டல்"
+    },
+    {
+      "city": "Ella",
+      "name": "Oak Ray Ella Gap Hotel",
+      "note": "Hotel with a pool and garden on the Passara road",
+      "si": "පසරා මාර්ගයේ පිහිනුම් තටාකය සහ උද්‍යානය සහිත හෝටලය",
+      "ta": "பசறை சாலையில் நீச்சல் குளமும் தோட்டமும் உள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Ella",
+      "name": "Onestar Ella",
+      "note": "Hotel close to the town and Ella Rock trail",
+      "si": "නගරයට සහ ඇල්ල රොක් මාර්ගයට ළඟ හෝටලය",
+      "ta": "நகரத்திற்கும் எல்லா ராக் பாதைக்கும் அருகில் உள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Ella",
+      "name": "Zion View Ella Green Retreat",
+      "note": "Jungle-side hotel near Ella waterfall",
+      "si": "ඇල්ල ජලපාතයට ළඟ වනාන්තර පසෙකින් ඇති හෝටලය",
+      "ta": "எல்லா நீர்வீழ்ச்சிக்கு அருகில் காட்டுப் பகுதியில் உள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Kandy",
+      "name": "The Grand Kandyan Hotel",
+      "note": "Hillside hotel near the town with a pool",
+      "si": "නගරයට ළඟ පිහිනුම් තටාකය සහිත කඳු බෑවුම් හෝටලය",
+      "ta": "நகருக்கு அருகில் நீச்சல் குளமுள்ள மலைச் சரிவு ஹோட்டல்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Cinnamon Citadel Kandy",
+      "note": "Riverside hotel with on-site dining",
+      "si": "ගංගා ඉවුරේ, ආහාර ශාලාව සහිත හෝටලය",
+      "ta": "ஆற்றங்கரையில் உணவகம் உள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Kandy City Stay",
+      "note": "Budget hotel in the city centre",
+      "si": "නගර මධ්‍යයේ බජට් හෝටලය",
+      "ta": "நகர மையத்தில் சிக்கன விலை ஹோட்டல்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Thilanka Hotel - Kandy",
+      "note": "Heritage-style hotel with a pool and spa",
+      "si": "පිහිනුම් තටාකය සහ ස්පා සහිත උරුම ශෛලියේ හෝටලය",
+      "ta": "நீச்சல் குளம் மற்றும் ஸ்பா உள்ள பாரம்பரிய பாணி ஹோட்டல்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Charlton Kandy Rest",
+      "note": "Budget guest house near the Temple of the Tooth",
+      "si": "දළදා මාළිගාවට ළඟ බජට් අමුත්තන් නිවාසය",
+      "ta": "தலதா மாளிகைக்கு அருகில் சிக்கன விலை விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Grand Oriental Hotel",
+      "note": "Historic harbour-side hotel in Colombo Fort",
+      "si": "කොළඹ කොටුවේ වරායට ළඟ ඓතිහාසික හෝටලය",
+      "ta": "கொழும்பு கோட்டையில் துறைமுகத்திற்கு அருகில் வரலாற்று ஹோட்டல்"
+    },
+    {
+      "city": "Colombo",
+      "name": "C1 Colombo Fort",
+      "note": "Budget hotel and hostel near Fort station",
+      "si": "කොටුව දුම්රිය ස්ථානයට ළඟ බජට් හෝටලය සහ හොස්ටලය",
+      "ta": "கோட்டை ரயில் நிலையத்திற்கு அருகில் சிக்கன விலை ஹோட்டல் மற்றும் விடுதி"
+    },
+    {
+      "city": "Colombo",
+      "name": "The Kingsbury Colombo",
+      "note": "Five-star hotel with pool and spa",
+      "si": "පිහිනුම් තටාකය සහ ස්පා සහිත පස් තරු හෝටලය",
+      "ta": "நீச்சல் குளம் மற்றும் ஸ்பா உள்ள ஐந்து நட்சத்திர ஹோட்டல்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Cinnamon Lakeside Colombo",
+      "note": "Luxury hotel by the lake",
+      "si": "විලට ළඟ සුඛෝපභෝගී හෝටලය",
+      "ta": "ஏரிக்கரையில் ஆடம்பர ஹோட்டல்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Renuka City Hotel",
+      "note": "Mid-range hotel on Galle Road",
+      "si": "ගාල්ල මාර්ගයේ මධ්‍යම පරාස හෝටලය",
+      "ta": "காலி சாலையில் நடுத்தர விலை ஹோட்டல்"
+    },
+    {
+      "city": "Negombo",
+      "name": "Hotel J Negombo",
+      "note": "Beachfront hotel with a pool and rooftop bar",
+      "si": "වෙරළ ආසන්නයේ පිහිනුම් තටාකය සහ වහලේ බාර් සහිත හෝටලය",
+      "ta": "கடற்கரையில் நீச்சல் குளமும் கூரை பாரும் உள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Negombo",
+      "name": "Negombo Boutique Villa",
+      "note": "Villa with a pool, close to the station",
+      "si": "පිහිනුම් තටාකය සහිත විලා, දුම්රිය ස්ථානයට ළඟ",
+      "ta": "நீச்சல் குளமுள்ள வில்லா, ரயில் நிலையத்திற்கு அருகில்"
+    },
+    {
+      "city": "Negombo",
+      "name": "Daffon Villa Guest House",
+      "note": "Family guest house near the airport road",
+      "si": "ගුවන් තොටුපළ මාර්ගයට ළඟ පවුල් අමුත්තන් නිවාසය",
+      "ta": "விமான நிலையச் சாலைக்கு அருகில் குடும்ப விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "The Slow Vegan Hotel",
+      "note": "Beachside hotel with vegan kitchen",
+      "si": "වීගන් කුස්සිය සහිත වෙරළ පාර්ශ්ව හෝටලය",
+      "ta": "வீகன் சமையலறை உள்ள கடற்கரை ஹோட்டல்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Hotel Vacanza",
+      "note": "Guest house in the centre, close to the beach",
+      "si": "මධ්‍යයේ, වෙරළට ළඟ අමුත්තන් නිවාසය",
+      "ta": "மையத்தில், கடற்கரைக்கு அருகில் விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Kiss Blossom",
+      "note": "Quiet hotel a short ride from Mirissa town",
+      "si": "මිරිස්ස නගරයෙන් කෙටි ගමනකින් ඇති නිහඬ හෝටලය",
+      "ta": "மிரிஸ்ஸா நகரிலிருந்து குறுகிய தூரத்தில் அமைதியான ஹோட்டல்"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Sanu Homestay",
+      "note": "Family homestay with home-cooked meals",
+      "si": "ගෙදර පිසූ ආහාර සහිත පවුල් හෝම්ස්ටේ",
+      "ta": "வீட்டுச் சமையல் உணவுடன் குடும்ப ஹோம்ஸ்டே"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Akash TreeHouse",
+      "note": "Treehouse-style hotel in nature",
+      "si": "ස්වභාවධර්මයේ ගස් ගෙයක් ශෛලියේ හෝටලය",
+      "ta": "இயற்கையில் மரவீடு பாணி ஹோட்டல்"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Sigiriya's Heaven Villa",
+      "note": "Small villa, walking distance to Lion Rock",
+      "si": "කුඩා විලා, සිංහගිරියට පයින් යා හැකි දුරින්",
+      "ta": "சிறிய வில்லா, சிகிரியாவிற்கு நடந்து செல்லும் தூரத்தில்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Jetwing St. Andrews",
+      "note": "Colonial-style hotel in the town",
+      "si": "නගරයේ යටත් විජිත ශෛලියේ හෝටලය",
+      "ta": "நகரில் காலனித்துவ பாணி ஹோட்டல்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Queenswood Cottage",
+      "note": "Cottage hotel near the town and lake",
+      "si": "නගරයට සහ විලට ළඟ කොටේජ් හෝටලය",
+      "ta": "நகரம் மற்றும் ஏரிக்கு அருகில் காட்டேஜ் ஹோட்டல்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "La Luna Cabins",
+      "note": "Cabins with views of Piduruthalagala",
+      "si": "පිදුරුතලාගල දර්ශන සහිත කැබින්",
+      "ta": "பிடுருதலாகல காட்சியுடன் அறைகள்"
+    },
+    {
+      "city": "Unawatuna",
+      "name": "Angel Beach Unawatuna",
+      "note": "Beachfront boutique resort",
+      "si": "වෙරළ පාර්ශ්ව බුටික් රිසෝට්",
+      "ta": "கடற்கரை சிறிய ரிசார்ட்"
+    },
+    {
+      "city": "Unawatuna",
+      "name": "Agnus Unawatuna",
+      "note": "Upmarket hotel with a pool",
+      "si": "පිහිනුම් තටාකය සහිත උසස් හෝටලය",
+      "ta": "நீச்சல் குளமுள்ள உயர்தர ஹோட்டல்"
+    },
+    {
+      "city": "Unawatuna",
+      "name": "Unawatuna Guest",
+      "note": "Guest house with a café in the centre",
+      "si": "මධ්‍යයේ කැෆේ සහිත අමුත්තන් නිවාසය",
+      "ta": "மையத்தில் கஃபே உள்ள விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Galle Face Hotel",
+      "note": "Colonial heritage hotel by the ocean",
+      "si": "සාගර ඉවුර අසල යටත් විජිත උරුම හෝටලය",
+      "ta": "கடல் அருகே காலனித்துவ பாரம்பரிய ஹோட்டல்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Regency by Galle Face",
+      "note": "Historic hotel with sea views",
+      "si": "මුහුදු දර්ශන සහිත ඓතිහාසික හෝටලය",
+      "ta": "கடல் காட்சியுடன் வரலாற்று ஹோட்டல்"
+    },
+    {
+      "city": "Colombo",
+      "name": "New Colonial Hotel",
+      "note": "Basic old-world hotel opposite Fort station",
+      "si": "කොටුව දුම්රිය ස්ථානය ඉදිරියේ පැරණි ලෝකයේ මූලික හෝටලය",
+      "ta": "கோட்டை ரயில் நிலையத்திற்கு எதிரே பழமையான அடிப்படை ஹோட்டல்"
+    },
+    {
+      "city": "Anuradhapura",
+      "name": "Rajarata Hotel - Anuradhapura",
+      "note": "Laid-back hotel near the sacred sites, with a pool",
+      "si": "පූජනීය ස්ථානවලට ළඟ පිහිනුම් තටාකය සහිත සන්සුන් හෝටලය",
+      "ta": "புனித தலங்களுக்கு அருகில் நீச்சல் குளமுள்ள அமைதியான ஹோட்டல்"
+    },
+    {
+      "city": "Anuradhapura",
+      "name": "The Ivy Lake",
+      "note": "Modern hotel a short walk from the railway station",
+      "si": "දුම්රිය ස්ථානයට කෙටි දුරින් නවීන හෝටලය",
+      "ta": "ரயில் நிலையத்திற்கு குறுகிய நடை தூரத்தில் நவீன ஹோட்டல்"
+    },
+    {
+      "city": "Anuradhapura",
+      "name": "The Sanctuary at Tissawewa",
+      "note": "Colonial-style hotel in gardens near the sacred sites",
+      "si": "උද්‍යාන මැද පූජනීය ස්ථානවලට ළඟ යටත් විජිත ශෛලියේ හෝටලය",
+      "ta": "தோட்டங்களுக்கு நடுவே புனித தலங்களுக்கு அருகில் காலனித்துவ பாணி ஹோட்டல்"
+    },
+    {
+      "city": "Anuradhapura",
+      "name": "Hotel Alakamanda",
+      "note": "Temple-inspired hotel with a pool, near the town centre",
+      "si": "විහාර ශෛලියෙන් සැලසුම් කළ පිහිනුම් තටාකය සහිත හෝටලය",
+      "ta": "கோயில் பாணி வடிவமைப்புடன் நீச்சல் குளமுள்ள ஹோட்டல்"
+    },
+    {
+      "city": "Polonnaruwa",
+      "name": "Green Kingdom Resort",
+      "note": "Resort near the Kumara Pokuna pond",
+      "si": "කුමාර පොකුණ අසල රිසෝට්",
+      "ta": "குமார பொக்குண அருகில் ரிசார்ட்"
+    },
+    {
+      "city": "Polonnaruwa",
+      "name": "Royal Nest Hotel Polonnaruwa",
+      "note": "Friendly hotel with its own restaurant",
+      "si": "තමන්ගේම අවන්හල සහිත මිත්‍රශීලී හෝටලය",
+      "ta": "சொந்த உணவகமுள்ள நட்பான ஹோட்டல்"
+    },
+    {
+      "city": "Polonnaruwa",
+      "name": "Hotel Sudu Araliya",
+      "note": "Waterfront hotel beside Parakrama Samudraya",
+      "si": "පරාක්‍රම සමුද්‍රය අසල ජල තීරයේ හෝටලය",
+      "ta": "பராக்கிரம சமுத்திரம் அருகில் நீர்க்கரை ஹோட்டல்"
+    },
+    {
+      "city": "Polonnaruwa",
+      "name": "EKHO Lake House",
+      "note": "Boutique lake-edge hotel with terraces",
+      "si": "තට්ටු සහිත විල් තීරයේ බුටික් හෝටලය",
+      "ta": "மொட்டை மாடிகளுடன் ஏரிக்கரை சிறிய ஹோட்டல்"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "lobster inn",
+      "note": "Guest house a short walk from the beach",
+      "si": "වෙරළට කෙටි ගමනකින් අමුත්තන් නිවාසය",
+      "ta": "கடற்கரைக்கு குறுகிய நடையில் விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Blue Diamond Resort",
+      "note": "Relaxed guesthouse in Uppuveli with a pool",
+      "si": "උප්පුවැලි හි පිහිනුම් තටාකය සහිත සන්සුන් අමුත්තන් නිවාසය",
+      "ta": "உப்புவெளியில் நீச்சல் குளமுள்ள அமைதியான விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Sajee Residence - Trincomalee",
+      "note": "Family-run resort on Kandy Road",
+      "si": "කන්ද මාර්ගයේ පවුලක් විසින් පවත්වන රිසෝට්",
+      "ta": "கண்டி சாலையில் குடும்பம் நடத்தும் ரிசார்ட்"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Trinco Blu by Cinnamon",
+      "note": "Upmarket beachfront hotel with a spa",
+      "si": "ස්පා සහිත වෙරළ පාර්ශ්ව උසස් හෝටලය",
+      "ta": "ஸ்பா வசதியுள்ள கடற்கரை உயர்தர ஹோட்டல்"
+    },
+    {
+      "city": "Arugam Bay",
+      "name": "Stay Golden",
+      "note": "Family-run beachfront bungalows with yoga",
+      "si": "යෝග සහිත පවුලක් විසින් පවත්වන වෙරළ පාර්ශ්ව බංගලා",
+      "ta": "யோகா வசதியுடன் குடும்பம் நடத்தும் கடற்கரை பங்களாக்கள்"
+    },
+    {
+      "city": "Arugam Bay",
+      "name": "Paddyway Resort",
+      "note": "Resort near the main street and the beach",
+      "si": "ප්‍රධාන වීදිය සහ වෙරළට ළඟ රිසෝට්",
+      "ta": "முக்கிய தெருவுக்கும் கடற்கரைக்கும் அருகில் ரிசார்ட்"
+    },
+    {
+      "city": "Arugam Bay",
+      "name": "Upali Beach Surf Resort",
+      "note": "Thatched cabanas beside the surf point",
+      "si": "සර්ෆ් ස්ථානයට ළඟ ඇතිර වහලෙන් කැබානා",
+      "ta": "சர்ஃப் பாயிண்ட் அருகில் ஓலைக் கூரை அறைகள்"
+    },
+    {
+      "city": "Arugam Bay",
+      "name": "Tropicana Home Stay",
+      "note": "Homestay a short walk from the beach",
+      "si": "වෙරළට කෙටි ගමනකින් හෝම්ස්ටේ",
+      "ta": "கடற்கரைக்கு குறுகிய நடையில் ஹோம்ஸ்டே"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Jetwing Mahesa Bhawan",
+      "note": "Small private villa hotel in the city centre",
+      "si": "නගර මධ්‍යයේ කුඩා පෞද්ගලික විලා හෝටලය",
+      "ta": "நகர மையத்தில் சிறிய தனியார் வில்லா ஹோட்டல்"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Jetwing Jaffna",
+      "note": "Seven-storey hotel in the town centre",
+      "si": "නගර මධ්‍යයේ මහල් හත්ක හෝටලය",
+      "ta": "நகர மையத்தில் ஏழு மாடி ஹோட்டல்"
+    },
+    {
+      "city": "Jaffna",
+      "name": "The Thinnai",
+      "note": "All-suite hotel near the Palaly road",
+      "si": "පලාලි මාර්ගයට ළඟ සියලු කාමර සූට් හෝටලය",
+      "ta": "பலாலி சாலைக்கு அருகில் அனைத்து அறை சூட் ஹோட்டல்"
+    },
+    {
+      "city": "Jaffna",
+      "name": "North Gate Hotel",
+      "note": "Upscale hotel on Station Road",
+      "si": "දුම්රිය මාර්ගයේ උසස් හෝටලය",
+      "ta": "ரயில் நிலைய சாலையில் உயர்தர ஹோட்டல்"
+    },
+    {
+      "city": "Bentota",
+      "name": "Amber house Lanka",
+      "note": "Riverside guest house with a hot tub",
+      "si": "හොට් ටබ් සහිත ගං ඉවුරේ අමුත්තන් නිවාසය",
+      "ta": "ஹாட் டப் உள்ள ஆற்றங்கரை விருந்தினர் இல்லம்"
+    },
+    {
+      "city": "Bentota",
+      "name": "OYO 241 Chami Villa Bentota",
+      "note": "Simple hotel with balconies and a garden",
+      "si": "බැල්කනි සහ උයන සහිත සරල හෝටලය",
+      "ta": "பால்கனிகளும் தோட்டமும் உள்ள எளிய ஹோட்டல்"
+    },
+    {
+      "city": "Bentota",
+      "name": "Canal Villa Bentota",
+      "note": "Riverside lodging near Bentota beach",
+      "si": "බෙන්තොට වෙරළට ළඟ ගං ඉවුරේ නවාතැන",
+      "ta": "பெந்தோட்டை கடற்கரைக்கு அருகில் ஆற்றங்கரை தங்குமிடம்"
+    },
+    {
+      "city": "Bentota",
+      "name": "Riviera Tide Hotel and Restaurant",
+      "note": "Boutique hotel with a restaurant, a short walk from the beach",
+      "si": "අවන්හල සහිත, වෙරළට කෙටි ගමනක බුටික් හෝටලය",
+      "ta": "உணவகமுள்ள, கடற்கரைக்கு குறுகிய நடையில் சிறிய ஹோட்டல்"
+    }
+  ],
+  "restaurant": [
+    {
+      "city": "Galle Fort",
+      "name": "Moi Galle Fort Restaurant, Bar & Cafe",
+      "note": "Lounge, bar and restaurant inside the fort",
+      "si": "කොටුව ඇතුළේ ලවුන්ජ්, බාර් සහ අවන්හල",
+      "ta": "கோட்டைக்குள் லவுஞ்ச், பார் மற்றும் உணவகம்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "The Archives Galle Fort",
+      "note": "Fine dining and cocktail bar",
+      "si": "උසස් ආහාර සහ කොක්ටේල් බාර්",
+      "ta": "உயர்தர உணவு மற்றும் காக்டெய்ல் பார்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "1710",
+      "note": "Calm sit-down restaurant with Sri Lankan and international dishes",
+      "si": "ශ්‍රී ලාංකික සහ ජාත්‍යන්තර ආහාර සහිත සන්සුන් අවන්හල",
+      "ta": "இலங்கை மற்றும் சர்வதேச உணவுகளுடன் அமைதியான உணவகம்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "Pedlar's Inn Cafe and Restaurant",
+      "note": "Seafood and fusion, near Galle beach",
+      "si": "ගාල්ල වෙරළට ළඟ මුහුදු ආහාර සහ ෆියුෂන්",
+      "ta": "காலி கடற்கரைக்கு அருகில் கடல் உணவு மற்றும் ஃபியூஷன்"
+    },
+    {
+      "city": "Galle Fort",
+      "name": "The Arch Restaurant",
+      "note": "Fine dining seafood in a historic Dutch building",
+      "si": "ඓතිහාසික ලන්දේසි ගොඩනැගිල්ලක උසස් මුහුදු ආහාර",
+      "ta": "வரலாற்று டச்சுக் கட்டிடத்தில் உயர்தர கடல் உணவு"
+    },
+    {
+      "city": "Kandy",
+      "name": "Kurumbunkz Kandy",
+      "note": "Rooftop restaurant near the Temple of the Tooth",
+      "si": "දළදා මාළිගාවට ළඟ වහල සහිත අවන්හල",
+      "ta": "தலதா மாளிகைக்கு அருகில் கூரை உணவகம்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Scooby's Hideaway",
+      "note": "Western and Sri Lankan fusion, rooftop terrace",
+      "si": "බටහිර සහ ශ්‍රී ලාංකික ෆියුෂන්, වහල් තට්ටුව",
+      "ta": "மேற்கத்திய மற்றும் இலங்கை ஃபியூஷன், கூரை மொட்டை மாடி"
+    },
+    {
+      "city": "Kandy",
+      "name": "The Dope House",
+      "note": "Lounge restaurant and bar with city views",
+      "si": "නගර දර්ශන සහිත ලවුන්ජ් අවන්හල සහ බාර්",
+      "ta": "நகரக் காட்சிகளுடன் லவுஞ்ச் உணவகம் மற்றும் பார்"
+    },
+    {
+      "city": "Kandy",
+      "name": "Cafe Nuwara",
+      "note": "Casual Sri Lankan and Western food",
+      "si": "සාමාන්‍ය ශ්‍රී ලාංකික සහ බටහිර ආහාර",
+      "ta": "சாதாரண இலங்கை மற்றும் மேற்கத்திய உணவு"
+    },
+    {
+      "city": "Kandy",
+      "name": "Hideout Lounge",
+      "note": "Lakeside lounge and restaurant",
+      "si": "විල් තීරයේ ලවුන්ජ් සහ අවන්හල",
+      "ta": "ஏரிக்கரை லவுஞ்ச் மற்றும் உணவகம்"
+    },
+    {
+      "city": "Ella",
+      "name": "Rocky Ella Cafe",
+      "note": "Eclectic cafe with rooftop seating",
+      "si": "වහලේ ආසන සහිත විවිධ රසවින්දන කැෆේ",
+      "ta": "கூரை இருக்கை உள்ள பல்வேறு வகை கஃபே"
+    },
+    {
+      "city": "Ella",
+      "name": "Sleek Spoon Restaurant",
+      "note": "Local homestyle dishes, cash only",
+      "si": "දේශීය ගෙදර ආහාර, මුදල් පමණයි",
+      "ta": "உள்ளூர் வீட்டு உணவு, பணம் மட்டும்"
+    },
+    {
+      "city": "Ella",
+      "name": "Grandma's Kitchen",
+      "note": "Home-cooked Sri Lankan meals, cash only",
+      "si": "ගෙදර පිසූ ශ්‍රී ලාංකික ආහාර, මුදල් පමණයි",
+      "ta": "வீட்டில் சமைத்த இலங்கை உணவு, பணம் மட்டும்"
+    },
+    {
+      "city": "Ella",
+      "name": "360 Ella",
+      "note": "Multi-level restaurant with rooftop seating",
+      "si": "වහලේ ආසන සහිත බහු මහල් අවන්හල",
+      "ta": "கூரை இருக்கை உள்ள பல மாடி உணவகம்"
+    },
+    {
+      "city": "Ella",
+      "name": "The Barn by Starbeans",
+      "note": "Rustic fusion restaurant in the town centre",
+      "si": "නගර මධ්‍යයේ ග්‍රාමීය ෆියුෂන් අවන්හල",
+      "ta": "நகர மையத்தில் கிராமிய ஃபியூஷன் உணவகம்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Chill Colombo",
+      "note": "Asian fusion in Port City",
+      "si": "Port City හි ආසියානු ෆියුෂන්",
+      "ta": "போர்ட் சிட்டியில் ஆசிய ஃபியூஷன்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Tilapiya Colombo",
+      "note": "Seafood, BYOB, live music",
+      "si": "මුහුදු ආහාර, BYOB, සජීවී සංගීතය",
+      "ta": "கடல் உணவு, BYOB, நேரடி இசை"
+    },
+    {
+      "city": "Colombo",
+      "name": "Graze Kitchen",
+      "note": "Buffet restaurant in a five-star hotel",
+      "si": "පස් තරු හෝටලයක බුෆේ අවන්හල",
+      "ta": "ஐந்து நட்சத்திர ஹோட்டலில் பஃபே உணவகம்"
+    },
+    {
+      "city": "Colombo",
+      "name": "SunsetBlu",
+      "note": "Poolside bar at Hilton Colombo",
+      "si": "හිල්ටන් කොළඹ පිහිනුම් තටාකය අසල බාර්",
+      "ta": "ஹில்டன் கொழும்பில் நீச்சல் குளத்தருகில் பார்"
+    },
+    {
+      "city": "Colombo",
+      "name": "Life's Good Kitchen",
+      "note": "Casual homemade comfort food",
+      "si": "සාමාන්‍ය ගෙදර සකසූ ආහාර",
+      "ta": "சாதாரண வீட்டு ஆறுதல் உணவு"
+    },
+    {
+      "city": "Hikkaduwa",
+      "name": "Restaurant Bonbon",
+      "note": "Peaceful restaurant on Galle Road, Hikkaduwa",
+      "si": "හික්කඩුව ගාල්ල මාර්ගයේ සන්සුන් අවන්හල",
+      "ta": "ஹிக்கடுவ காலி சாலையில் அமைதியான உணவகம்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Concept La Mer",
+      "note": "Seafood restaurant and cocktail bar",
+      "si": "මුහුදු ආහාර අවන්හල සහ කොක්ටේල් බාර්",
+      "ta": "கடல் உணவு உணவகம் மற்றும் காக்டெய்ல் பார்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Petti Petti Mirissa",
+      "note": "Beachfront restaurant with rooftop seating",
+      "si": "වෙරළ පාර්ශ්ව අවන්හල, වහලේ ආසන සහිත",
+      "ta": "கடற்கரை உணவகம், கூரை இருக்கைகளுடன்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Tuana Mirissa",
+      "note": "Restaurant and cocktail lounge",
+      "si": "අවන්හල සහ කොක්ටේල් ලවුන්ජ්",
+      "ta": "உணவகம் மற்றும் காக்டெய்ல் லவுஞ்ச்"
+    },
+    {
+      "city": "Mirissa",
+      "name": "Ikiri Mirissa",
+      "note": "Fusion café and bar in the town",
+      "si": "නගරයේ ෆියුෂන් කැෆේ සහ බාර්",
+      "ta": "நகரில் ஃபியூஷன் கஃபே மற்றும் பார்"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Sigiriya Wew Thawulla Restaurant",
+      "note": "Sri Lankan and fusion food by the lake",
+      "si": "විල අසල ශ්‍රී ලාංකික සහ ෆියුෂන් ආහාර",
+      "ta": "ஏரியருகே இலங்கை மற்றும் ஃபியூஷன் உணவு"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Chill Hut sigiriya",
+      "note": "Casual Sri Lankan restaurant, open-air",
+      "si": "විවෘත අහසේ සාමාන්‍ය ශ්‍රී ලාංකික අවන්හල",
+      "ta": "திறந்தவெளி சாதாரண இலங்கை உணவகம்"
+    },
+    {
+      "city": "Sigiriya",
+      "name": "Alloro Chooti Restaurant Sigiriya",
+      "note": "Local Sri Lankan restaurant",
+      "si": "දේශීය ශ්‍රී ලාංකික අවන්හල",
+      "ta": "உள்ளூர் இலங்கை உணவகம்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Ceylon Kitchen",
+      "note": "Family Sri Lankan and international restaurant",
+      "si": "පවුල් ශ්‍රී ලාංකික සහ ජාත්‍යන්තර අවන්හල",
+      "ta": "குடும்ப இலங்கை மற்றும் சர்வதேச உணவகம்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Eat More Restaurant",
+      "note": "Casual Sri Lankan restaurant",
+      "si": "සාමාන්‍ය ශ්‍රී ලාංකික අවන්හල",
+      "ta": "சாதாரண இலங்கை உணவகம்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Themparadu",
+      "note": "Open-air restaurant overlooking Victoria Park",
+      "si": "වික්ටෝරියා උද්‍යානය දක්වන විවෘත අහසේ අවන්හල",
+      "ta": "விக்டோரியா பூங்காவைப் பார்க்கும் திறந்தவெளி உணவகம்"
+    },
+    {
+      "city": "Nuwara Eliya",
+      "name": "Scented Garden Pub & Cafe Blackpool",
+      "note": "Farm-style pub and café by a stream",
+      "si": "දොළ අසල ගොවි ශෛලියේ පබ් සහ කැෆේ",
+      "ta": "ஓடையருகே பண்ணை பாணி பப் மற்றும் கஃபே"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Jaffna Authentic Cuisine / JAC Dining",
+      "note": "Northern Jaffna dishes in a century-old house",
+      "si": "සියවසක් පැරණි නිවසක උතුරු ජාෆ්නා ආහාර",
+      "ta": "நூற்றாண்டுப் பழமையான வீட்டில் வடக்கு யாழ்ப்பாண உணவு"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Zoco Jaffna",
+      "note": "Trendy sit-down café and restaurant",
+      "si": "ප්‍රවණතා සහිත අවන්හල සහ කැෆේ",
+      "ta": "நவீன உணவகம் மற்றும் கஃபே"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Salem RR Biriyani Jaffna",
+      "note": "South Indian biriyani restaurant",
+      "si": "දකුණු ඉන්දියානු බිරියානි අවන්හල",
+      "ta": "தென்னிந்திய பிரியாணி உணவகம்"
+    },
+    {
+      "city": "Jaffna",
+      "name": "Amudham Restaurant",
+      "note": "Jaffna dishes on the third floor of The Thinnai",
+      "si": "The Thinnai හි තුන්වන මහලේ යාපනය ආහාර",
+      "ta": "The Thinnai இன் மூன்றாம் மாடியில் யாழ்ப்பாண உணவு"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Neem Tree Garden Restaurant, Trincomalee",
+      "note": "Fusion and Italian food in a heritage garden",
+      "si": "උරුම උද්‍යානයක ෆියුෂන් සහ ඉතාලි ආහාර",
+      "ta": "பாரம்பரியத் தோட்டத்தில் ஃபியூஷன் மற்றும் இத்தாலிய உணவு"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Saffron Lounge – Alas Garden",
+      "note": "Casual café with local and international food",
+      "si": "දේශීය සහ ජාත්‍යන්තර ආහාර සහිත සාමාන්‍ය කැෆේ",
+      "ta": "உள்ளூர் மற்றும் சர்வதேச உணவுடன் சாதாரண கஃபே"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Coral Bae Restaurant",
+      "note": "Seafood restaurant on Beach Road",
+      "si": "බීච් පාර මත මුහුදු ආහාර අවන්හල",
+      "ta": "பீச் சாலையில் கடல் உணவு உணவகம்"
+    },
+    {
+      "city": "Trincomalee",
+      "name": "Cafe on the 18th",
+      "note": "Beachfront café with seafood and vegan dishes",
+      "si": "මුහුදු ආහාර සහ වීගන් ආහාර සහිත වෙරළ කැෆේ",
+      "ta": "கடல் உணவு மற்றும் வீகன் உணவுடன் கடற்கரை கஃபே"
+    },
+    {
+      "city": "Bentota",
+      "name": "The Wave Beach Restaurant",
+      "note": "Beachfront seafood restaurant with live music",
+      "si": "සජීවී සංගීතය සහිත වෙරළ පාර්ශ්ව මුහුදු ආහාර අවන්හල",
+      "ta": "நேரடி இசையுடன் கடற்கரை கடல் உணவு உணவகம்"
+    },
+    {
+      "city": "Bentota",
+      "name": "Vintage Restaurant",
+      "note": "European-style restaurant on Pitaramba Road",
+      "si": "පිටරඹ මාර්ගයේ යුරෝපීය ශෛලියේ අවන්හල",
+      "ta": "பிட்டரம்ப சாலையில் ஐரோப்பிய பாணி உணவகம்"
+    },
+    {
+      "city": "Bentota",
+      "name": "NOVA SEAFOOD RESTAURANT",
+      "note": "Family-run seafood restaurant beside the railway",
+      "si": "දුම්රිය මාර්ගය අසල පවුලක් විසින් පවත්වන මුහුදු ආහාර අවන්හල",
+      "ta": "இரயில் பாதையருகில் குடும்பம் நடத்தும் கடல் உணவு உணவகம்"
+    },
+    {
+      "city": "Bentota",
+      "name": "Malli's Seafood Restaurant Riverside",
+      "note": "Seafood restaurant on the Bentota river",
+      "si": "බෙන්තොට ගඟ මත මුහුදු ආහාර අවන්හල",
+      "ta": "பெந்தோட்டை ஆற்றின் மீது கடல் உணவு உணவகம்"
+    }
+  ]
+}

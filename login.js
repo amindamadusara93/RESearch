@@ -1,12 +1,12 @@
 /* ===== RESearch accounts (Supabase + Google login) =====
    Fill these two values from your Supabase project (Settings -> API).
    Use the anon public key only. Never put the service_role key here. */
-const SUPA_URL = "https://YOUR-PROJECT-REF.supabase.co";
-const SUPA_KEY = "YOUR-ANON-PUBLIC-KEY";
+const SUPA_URL = ((window.RS_CONFIG||{}).supabaseUrl)||"https://YOUR-PROJECT-REF.supabase.co";
+const SUPA_KEY = ((window.RS_CONFIG||{}).supabaseAnonKey)||"YOUR-ANON-PUBLIC-KEY";
 const SYNC_KEYS = ["rs_bm", "rs_recent", "rs_prefs"];
 /* Google Sign-In (Gmail) without a backend. Create a "Web application" OAuth Client ID in
    Google Cloud and add your site URL under "Authorized JavaScript origins". */
-const GOOGLE_CLIENT_ID = "YOUR-CLIENT-ID.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = ((window.RS_CONFIG||{}).googleClientId)||"YOUR-CLIENT-ID.apps.googleusercontent.com";
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const USER_KEY = "rs_user";
 
@@ -32,13 +32,13 @@ function loadGis(cb) {
 function onGisCredential(resp) {
   try {
     const p = decodeJwt(resp.credential);
-    setLocalUser({ id: p.sub, email: p.email, user_metadata: { full_name: p.name, avatar_url: p.picture } });
+    setLocalUser({ id: p.sub, email: p.email, idToken: resp.credential, user_metadata: { full_name: p.name, avatar_url: p.picture } });
     if (typeof closeM === "function") closeM();
     refreshAccountUI();
-  } catch (e) { alert("Login එක complete වුණේ නැහැ: " + e.message); }
+  } catch (e) { alert((typeof tx==="function"?tx("login_fail"):"Login failed")+": " + e.message); }
 }
 function loginGis() {
-  if (!gisConfigured()) return alert("Google Client ID දාලා නැහැ. login.js හි GOOGLE_CLIENT_ID දාන්න.");
+  if (!gisConfigured()) return (window.RS_DEBUG ? showGoogleSetupGuide() : (typeof openM==="function" ? openM("👤 Login","<p class=\"mu\">Login දැනට ලබාගත නොහැකියි. පසුව නැවත උත්සාහ කරන්න.</p>") : alert("Login is not available right now.")));
   openM("👤 Login", `<p class="mu">Gmail account එකෙන් login වෙන්න:</p><div id="gisBtn" style="display:flex;justify-content:center;margin-top:12px"></div>`);
   loadGis(() => {
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGisCredential });
@@ -80,7 +80,7 @@ async function loginGoogle() {
     provider: "google",
     options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } }
   });
-  if (error) alert("Login error: " + error.message);
+  if (error) alert((typeof tx==="function"?tx("login_err"):"Login error")+": " + error.message);
 }
 
 async function logout() {
@@ -99,7 +99,7 @@ async function pullAndMerge() {
   const c = sbClient();
   if (!c || !me) return;
   const { data, error } = await c.from("user_data").select("key,value").eq("user_id", me.id);
-  if (error) { console.warn("Sync pull failed", error); return; }
+  if (error) { rsLog("Sync pull failed", error); return; }
   const remote = Object.fromEntries((data || []).map(r => [r.key, r.value]));
 
   const lb = JSON.parse(localStorage.getItem("rs_bm") || "[]");
@@ -128,7 +128,7 @@ async function pushAll() {
     updated_at: new Date().toISOString()
   }));
   const { error } = await c.from("user_data").upsert(rows, { onConflict: "user_id,key" });
-  if (error) console.warn("Sync push failed", error);
+  if (error) rsLog("Sync push failed", error);
 }
 
 /* Called by RS.set() whenever a synced key changes */
@@ -164,7 +164,7 @@ function refreshAccountUI() {
       b.textContent = "👤 " + who;
       b.title = me.email || "Signed in";
     } else {
-      b.textContent = "👤 Login";
+      b.textContent = "👤 " + (typeof tx === "function" ? tx("login") : "Login");
       b.title = "Login with Google";
     }
   }
@@ -214,3 +214,23 @@ document.addEventListener("click", (e) => {
 });
 
 initAuth();
+
+/* In-app guide for the app owner: how to create the Google OAuth Client ID */
+function showGoogleSetupGuide() {
+  const steps = [
+    "console.cloud.google.com වලට යන්න, Google account එකෙන් login වෙන්න.",
+    "New project එකක් හදන්න (නම: RESearch).",
+    "APIs & Services → OAuth consent screen: User type = External, App name = RESearch, support email දාන්න, Authorized domain = research.lk, Privacy = https://research.lk/privacy.html, Terms = https://research.lk/terms.html.",
+    "APIs & Services → Credentials → Create credentials → OAuth client ID, Application type = Web application.",
+    "Authorized JavaScript origins: https://research.lk (test කරන්න localhost ඕන නම් ඒකත් දාන්න).",
+    "Create ගහලා Client ID එක copy කරන්න (xxxxx.apps.googleusercontent.com).",
+    "config.js එකේ googleClientId එකට දාන්න, ඊට පස්සේ deploy කරන්න.",
+    "Cloudflare Worker එකට Variable එකක් විදියට GOOGLE_CLIENT_ID දාලා redeploy කරන්න (posts සහ subscription verify වෙන්න)."
+  ];
+  const body = `<p class="mu" style="font-size:13px">මේක app එකේ owner (ඔයා) කරන්න. Users ට දැනට login button එක active වෙන්නේ Client ID දැම්මාට පස්සේ.</p>
+    <ol style="margin:8px 0 0 18px;font-size:14px;line-height:1.5">${steps.map(s=>`<li style="margin:6px 0">${s}</li>`).join("")}</ol>
+    <p class="mu" style="font-size:12px;margin-top:10px">Client ID එක public දෙයක්, config.js එකට දාන්න safe. Keys/secrets කවදාවත් config.js එකට දාන්න එපා.</p>
+    <a class="btn pri" style="display:inline-block;margin-top:8px;text-decoration:none" target="_blank" rel="noopener" href="https://console.cloud.google.com/">Google Cloud Console ↗</a>`;
+  if (typeof openM === "function") openM("🔐 Google login setup", body);
+  else alert("Google login: config.js → googleClientId");
+}
