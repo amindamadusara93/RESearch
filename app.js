@@ -49,33 +49,7 @@ const uiLang=()=>UL==="auto"?(TR[(navigator.language||"en").slice(0,2)]?(navigat
 const t=k=>(TR[uiLang()]||TR.en)[k]||TR.en[k];
 const detect=q=>/[\u0D80-\u0DFF]/.test(q)?"si":/[\u0B80-\u0BFF]/.test(q)?"ta":/[\u0900-\u097F]/.test(q)?"hi":/[\u0600-\u06FF]/.test(q)?"ar":/[\u3040-\u30FF]/.test(q)?"ja":/[\uAC00-\uD7AF]/.test(q)?"ko":/[\u4E00-\u9FFF]/.test(q)?"zh":"en";
 const vl=c=>(LANGS.find(l=>l[0]==c)||[])[2]||"en-US";
-/* 1M+ user resilience: in-memory LRU cache + singleflight deduplication + 429/503 retry */
-const RS_CACHE=new Map(), RS_INFLIGHT=new Map(), RS_CACHE_TTL=300000;
-const gj=async (u,ms=6000)=>{
-  const now=Date.now(), hit=RS_CACHE.get(u);
-  if(hit&&now<hit.exp)return hit.data;
-  if(RS_INFLIGHT.has(u))return RS_INFLIGHT.get(u);
-  const p=(async()=>{
-    for(let attempt=0;attempt<2;attempt++){
-      const c=new AbortController(), tm=setTimeout(()=>c.abort(),ms);
-      try{
-        const res=await fetch(u,{signal:c.signal});
-        if((res.status===429||res.status===503)&&attempt===0){
-          clearTimeout(tm);
-          await new Promise(r=>setTimeout(r,350+Math.random()*300));
-          continue;
-        }
-        if(!res.ok)throw new Error("HTTP "+res.status);
-        const data=await res.json();
-        if(RS_CACHE.size>=120)RS_CACHE.delete(RS_CACHE.keys().next().value);
-        RS_CACHE.set(u,{data,exp:Date.now()+RS_CACHE_TTL});
-        return data;
-      }finally{clearTimeout(tm);}
-    }
-  })().finally(()=>RS_INFLIGHT.delete(u));
-  RS_INFLIGHT.set(u,p);
-  return p;
-};
+const gj=async (u,ms=6000)=>{const c=new AbortController();const tm=setTimeout(()=>c.abort(),ms);try{return await (await fetch(u,{signal:c.signal})).json();}finally{clearTimeout(tm);}};
 
 /* ---------- 🛡️ Safe Shield (Spam, Phishing, Malware & Tracker Guard) ---------- */
 let SEC=LS("sec_cfg",{on:true,strict:false,safeSearch:true,stripTrack:true});
@@ -437,16 +411,12 @@ drawSC();
 
 /* ---------- Apps launcher ---------- */
 const APPS=[
-  ["🧩","Google Suite",googleSuiteApp],
-  ["📁","Collections",foldersApp],
   ["💬","AI Chat",chatApp],
   ["🛡️","Safe Shield",()=>shieldApp()],
   ["🎨","Theme Studio",themeApp],
   ["🕘","Search History",histApp],
-  ["🌐","Google Translate",transApp],
-  ["📖","Dictionary",dictApp],
+  ["🌐","Translator",transApp],
   ["🧮","Calculator",calcApp],
-  ["⏱️","Timer",timerApp],
   ["💱","Currency",curApp],
   ["📏","Units",unitApp],
   ["🔐","Password",passApp],
@@ -475,118 +445,10 @@ function speak(txt,lang){speechSynthesis.cancel();const u=new SpeechSynthesisUtt
 function chatApp(){openM("AI Assistant",`<select id="cl" class="ctl" style="width:100%">${aiOpt()}</select><div class="chat" id="ch"><div class="m b">Hello! Ask me anything in any language. 👋</div></div><div class="fu"><input id="ci" placeholder="Type a message…"><button class="btn pri" id="cs">Send</button></div>`,()=>{
 const send=async()=>{const v=$("#ci").value.trim();if(!v)return;$("#ci").value="";const c=$("#ch");c.insertAdjacentHTML("beforeend",`<div class="m u">${esc(v)}</div><div class="m b" id="pd">…</div>`);c.scrollTop=1e9;const r=await ask(v,$("#cl").value);$("#pd").textContent=r.text+(r.src&&r.src!="AI"?`\n— ${r.src}`:"");$("#pd").removeAttribute("id");c.scrollTop=1e9};
 $("#cs").onclick=send;$("#ci").onkeydown=e=>{if(e.key=="Enter")send()}})}
-/* Google Suite: All Google services in one launcher */
-function googleSuiteApp(){
-  const groups=[
-    ["Search & AI",[
-      ["🔍","Google","https://www.google.com/"],
-      ["✨","Gemini AI","https://gemini.google.com/"],
-      ["📷","Google Lens","https://lens.google.com/"],
-      ["🎓","Scholar","https://scholar.google.com/"],
-      ["📚","Books","https://books.google.com/"],
-      ["📈","Trends","https://trends.google.com/"]
-    ]],
-    ["Maps, Media & News",[
-      ["🗺️","Maps","https://maps.google.com/"],
-      ["🌍","Earth","https://earth.google.com/"],
-      ["▶️","YouTube","https://www.youtube.com/"],
-      ["🎵","YT Music","https://music.youtube.com/"],
-      ["📰","News","https://news.google.com/"],
-      ["🖼️","Photos","https://photos.google.com/"]
-    ]],
-    ["Workspace & Productivity",[
-      ["✉️","Gmail","https://mail.google.com/"],
-      ["📁","Drive","https://drive.google.com/"],
-      ["📄","Docs","https://docs.google.com/"],
-      ["📊","Sheets","https://sheets.google.com/"],
-      ["📽️","Slides","https://slides.google.com/"],
-      ["📅","Calendar","https://calendar.google.com/"],
-      ["💡","Keep","https://keep.google.com/"],
-      ["📹","Meet","https://meet.google.com/"],
-      ["📝","Forms","https://forms.google.com/"]
-    ]],
-    ["Travel, Finance & Store",[
-      ["✈️","Flights","https://www.google.com/travel/flights"],
-      ["🏨","Hotels","https://www.google.com/travel/hotels"],
-      ["💹","Finance","https://www.google.com/finance/"],
-      ["🛍️","Shopping","https://shopping.google.com/"],
-      ["▶️","Play Store","https://play.google.com/"]
-    ]]
-  ];
-  const html=groups.map(([g,items])=>`
-    <div style="margin-bottom:14px">
-      <div class="mu" style="font-size:12px;font-weight:700;text-transform:uppercase;margin-bottom:8px">${esc(g)}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px">
-        ${items.map(([ic,nm,url])=>`<a class="btn" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;text-decoration:none;font-size:12px" href="${esc(url)}" target="_blank" rel="noopener"><span style="font-size:20px">${ic}</span><span>${esc(nm)}</span></a>`).join("")}
-      </div>
-    </div>`).join("");
-  openM("🧩 Google Suite — All Google Services",html);
-}
-
-/* Google Dictionary */
-async function fetchDict(word){
-  const w=String(word||"").trim().split(/\s+/)[0].replace(/[^a-zA-Z-]/g,"");
-  if(!w)return null;
-  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
-    try{const d=await gj(`${AI_WORKER_URL}?type=define&q=${encodeURIComponent(w)}`);if(d?.entry)return d.entry;}catch(e){}
-  }
-  try{
-    const d=await gj(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
-    const entry=d?.[0];if(!entry)return null;
-    return{
-      word:entry.word||w,
-      phonetic:entry.phonetic||entry.phonetics?.find(p=>p.text)?.text||"",
-      audio:entry.phonetics?.find(p=>p.audio)?.audio||"",
-      meanings:(entry.meanings||[]).slice(0,3).map(m=>({pos:m.partOfSpeech||"",defs:(m.definitions||[]).slice(0,2).map(x=>x.definition)}))
-    };
-  }catch(e){return null;}
-}
-function dictApp(){
-  openM("📖 Dictionary",`<div class="row"><input class="fi" id="dw" style="margin:0" placeholder="Enter an English word…"><button class="btn pri" id="df">Define</button></div><div id="dr" style="margin-top:12px"></div>`,()=>{
-    const go=async()=>{
-      const w=$("#dw").value.trim();if(!w)return;
-      $("#dr").innerHTML='<div class="mu">Looking up…</div>';
-      const e=await fetchDict(w);
-      if(!e){$("#dr").innerHTML='<div class="mu">No definition found.</div>';return;}
-      $("#dr").innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="font-size:20px">${esc(e.word)}</b><span class="mu">${esc(e.phonetic)}</span>${e.audio?`<button class="btn" id="da" type="button">🔊</button>`:""}</div>`+
-        e.meanings.map(m=>`<div style="margin:8px 0"><i style="color:var(--ac)">${esc(m.pos)}</i><ul style="margin:4px 0 0 18px">${m.defs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
-      if($("#da"))$("#da").onclick=()=>new Audio(e.audio).play().catch(()=>{});
-    };
-    $("#df").onclick=go;$("#dw").onkeydown=e=>{if(e.key==="Enter")go()};
-  });
-}
-
-/* Google-style Timer & Stopwatch */
-function timerApp(){
-  let iv=null, rem=60, run=false;
-  openM("⏱️ Timer",`<div style="text-align:center;padding:12px 0"><div id="tmD" style="font-size:44px;font-weight:700;font-variant-numeric:tabular-nums">01:00</div>
-    <div class="row" style="justify-content:center;margin-top:10px"><input class="fi" id="tmSec" type="number" value="60" min="1" style="width:100px;margin:0"><button class="btn pri" id="tmGo">Start</button><button class="btn" id="tmRs">Reset</button></div></div>`,()=>{
-    const draw=()=>{const m=Math.floor(rem/60),s=rem%60;$("#tmD").textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;};
-    $("#tmGo").onclick=()=>{
-      if(run){clearInterval(iv);run=false;$("#tmGo").textContent="Start";return;}
-      if(rem<=0)rem=Math.max(1,+$("#tmSec").value||60);
-      run=true;$("#tmGo").textContent="Pause";
-      iv=setInterval(()=>{rem=Math.max(0,rem-1);draw();if(rem===0){clearInterval(iv);run=false;$("#tmGo").textContent="Start";}},1000);
-    };
-    $("#tmRs").onclick=()=>{clearInterval(iv);run=false;$("#tmGo").textContent="Start";rem=Math.max(1,+$("#tmSec").value||60);draw();};
-  });
-}
-
-/* Google Translate (Worker + Google gtx + MyMemory fallback) */
-async function googleTranslateText(text,tl="si",sl="auto"){
-  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
-    try{const d=await gj(`${AI_WORKER_URL}?type=translate&q=${encodeURIComponent(text)}&tl=${encodeURIComponent(tl)}&sl=${encodeURIComponent(sl)}`);if(d?.translation?.translated)return d.translation.translated;}catch(e){}
-  }
-  try{
-    const d=await gj(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`);
-    if(Array.isArray(d?.[0]))return d[0].map(x=>x?.[0]||"").join("");
-  }catch(e){}
-  const d=await gj(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sl==="auto"?"en":sl}|${tl}`);
-  return d?.responseData?.translatedText||"";
-}
+/* Translator */
 function transApp(){const o=LANGS.slice(1).concat([["bn","বাংলা"],["ru","Русский"],["pt","Português"],["it","Italiano"],["tr","Türkçe"],["id","Indonesia"],["th","ไทย"],["vi","Tiếng Việt"],["ur","اردو"],["ne","नेपाली"],["ml","മലയാളം"],["nl","Nederlands"],["pl","Polski"],["fa","فارسی"]]).map(l=>`<option value="${l[0]}">${l[1]}</option>`).join("");
-openM("🌐 Google Translate",`<div class="row"><select id="tf" class="ctl"><option value="auto">Auto-Detect</option>${o}</select>⇄<select id="tt" class="ctl">${o}</select></div><textarea id="ti" rows="4" placeholder="Enter text…"></textarea><button class="btn pri" id="tb">Translate</button><textarea id="to" rows="4" readonly></textarea><button class="btn" id="tc">Copy</button> <button class="btn" id="tsp">🔊</button>`,()=>{$("#tf").value="auto";$("#tt").value="si";
-$("#tb").onclick=async()=>{const v=$("#ti").value.trim();if(!v)return;$("#to").value="…";try{$("#to").value=await googleTranslateText(v,$("#tt").value,$("#tf").value);}catch(e){$("#to").value="Translation service unreachable. Check your connection."}};
+openM("Universal Translator",`<div class="row"><select id="tf" class="ctl">${o}</select>⇄<select id="tt" class="ctl">${o}</select></div><textarea id="ti" rows="4" placeholder="Enter text…"></textarea><button class="btn pri" id="tb">Translate</button><textarea id="to" rows="4" readonly></textarea><button class="btn" id="tc">Copy</button> <button class="btn" id="tsp">🔊</button>`,()=>{$("#tf").value="en";$("#tt").value="si";
+$("#tb").onclick=async()=>{const v=$("#ti").value.trim();if(!v)return;$("#to").value="…";try{const d=await gj(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(v)}&langpair=${$("#tf").value}|${$("#tt").value}`);$("#to").value=d.responseData.translatedText}catch(e){$("#to").value="Translation service unreachable. Check your connection."}};
 $("#tc").onclick=()=>navigator.clipboard?.writeText($("#to").value);$("#tsp").onclick=()=>speak($("#to").value,$("#tt").value)})}
 /* Calculator */
 function calc(x){let e=String(x).replace(/π/g,"Math.PI").replace(/\^/g,"**").replace(/√/g,"sqrt").replace(/\b(sin|cos|tan|sqrt|log|ln)\b/g,m=>m=="ln"?"Math.log":m=="log"?"Math.log10":"Math."+m);
@@ -1005,11 +867,11 @@ function PF(){
   const raw=Object.assign({},PD,RS.get("rs_prefs",{}));
   const allowed={fs:["s","m","l"],region:["all","lk","in","us","gb","ae"],safe:["moderate","strict","off"],cnt:[5,10,20]};
   for(const k in allowed){ if(!allowed[k].includes(raw[k])) raw[k]=PD[k]; }
-  ["newtab","hist","motion","info","shield","compact","lite"].forEach(k=>{raw[k]=!!raw[k];});
+  ["newtab","hist","motion","info","shield","compact"].forEach(k=>{raw[k]=!!raw[k];});
   return raw;
 }
 function setPref(k,v){const p=RS.get("rs_prefs",{});p[k]=v;RS.set("rs_prefs",p);applyPrefs()}
-function applyPrefs(){const p=PF(),h=document.documentElement;h.style.fontSize={s:"15px",m:"",l:"18px"}[p.fs]||"";h.classList.toggle("no-motion",!p.motion);document.body.classList.toggle("no-info",!p.info);document.body.classList.toggle("compact",!!p.compact);document.body.classList.toggle("rs-lite",!!p.lite)}
+function applyPrefs(){const p=PF(),h=document.documentElement;h.style.fontSize={s:"15px",m:"",l:"18px"}[p.fs]||"";h.classList.toggle("no-motion",!p.motion);document.body.classList.toggle("no-info",!p.info);document.body.classList.toggle("compact",!!p.compact)}
 function saveRecent(q){if(!PF().hist)return;let a=RS.get("rs_recent",[]).filter(x=>x.q!==q);a.unshift({q,t:Date.now()});RS.set("rs_recent",a.slice(0,30));renderRecent();}
 function renderRecent(){const box=document.getElementById("recent");if(!box)return;const a=RS.get("rs_recent",[]).slice(0,8);
   box.innerHTML=a.length?`<div class="rec-h">${esc(tx("recent"))}</div><div class="rec-chips">${a.map(x=>`<button class="rec-chip" data-q="${esc(x.q)}">${esc(x.q)}</button>`).join("")}</div>`:"";}
@@ -1054,7 +916,6 @@ function openSettings(){
   const nav=[["search","🔎 "+tx("set_search")],["appearance","🎨 "+tx("set_appearance")],["account","👤 "+tx("set_account")],["privacy","🔒 "+tx("set_privacy")],["setup","🔧 "+tx("set_setup")],["advanced","⚡ "+tx("set_advanced")]];
   const pane=(id,html)=>`<div class="set-pane" data-pane="${id}"${SET_PANE===id?"":" hidden"}>${html}</div>`;
   openM("⚙️ Settings",`
-   <div style="margin-bottom:10px"><input class="fi" id="setSearch" type="search" placeholder="🔍 Settings සොයන්න (උදා: theme, history, cache)…" style="margin:0;padding:8px 12px;font-size:13px"></div>
    <div class="set-wrap">
      <nav class="set-nav">${nav.map(([k,l])=>`<button type="button" class="set-tab${SET_PANE===k?" on":""}" data-pane-btn="${k}">${l}</button>`).join("")}</nav>
      <div class="set-body">
@@ -1066,11 +927,6 @@ function openSettings(){
          <div class="set-sec"><div class="set-row"><span data-i18n="l_newtab">Open results in new tab</span><input type="checkbox" id="pNew"></div></div>
          <div class="set-sec"><div class="set-h">AI Overview</div><div class="set-row"><span>${AIon?"On":"Off"}</span><button class="btn" id="sAi">${AIon?"Turn off":"Turn on"}</button></div></div>`)}
        ${pane("appearance",`
-         <div class="set-sec"><div class="set-h">✨ 1-Tap Quick Profiles</div><div class="set-row" style="gap:6px;flex-wrap:wrap">
-           <button type="button" class="btn" id="prNight">🌙 Night Owl</button>
-           <button type="button" class="btn" id="prFast">⚡ Ultra Fast</button>
-           <button type="button" class="btn" id="prSafe">🛡️ Family Safe</button>
-         </div></div>
          <div class="set-sec"><div class="set-h" data-i18n="set_lang">Language</div><select class="ctl" id="sLang" style="width:100%">${$("#ul").innerHTML}</select></div>
          <div class="set-sec"><div class="set-h" data-i18n="set_theme">Theme</div><div class="th-grid" id="thGrid">${swatches}</div>
            <button class="btn" id="sStudio" style="margin-top:10px">Open Theme Studio</button></div>
@@ -1089,14 +945,12 @@ function openSettings(){
          <div class="set-sec"><div class="set-h">App</div><button class="btn" id="sInst" data-i18n="l_install">Install / Create App</button></div>`)}
        ${pane("advanced",`
          <div class="set-sec"><div class="set-h" data-i18n="set_layout">Layout</div>
-           <div class="set-row"><span data-i18n="l_compact">Compact results (less spacing)</span><input type="checkbox" id="pCompact"></div>
-           <div class="set-row" style="margin-top:8px"><span>📶 Data-Saver / Lite Mode (No thumbnails)</span><input type="checkbox" id="pLite"></div></div>
+           <div class="set-row"><span data-i18n="l_compact">Compact results (less spacing)</span><input type="checkbox" id="pCompact"></div></div>
          <div class="set-sec"><div class="set-h" data-i18n="set_diag">Diagnostics</div>
            <div class="diag" id="diagBox"></div>
            <button class="btn" id="diagCopy" style="margin-top:8px">📋 Copy diagnostics</button></div>
          <div class="set-sec"><div class="set-h" data-i18n="set_maint">Maintenance</div>
-           <div class="mu" style="font-size:12px;margin-bottom:8px">Cached queries: ${RS_CACHE.size} · Saved: ${(RS.get("rs_bm",[])||[]).length} · Recent: ${(RS.get("rs_recent",[])||[]).length}</div>
-           <div class="set-row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="qCacheClr">⚡ Clear query cache</button><button class="btn" id="maintClear">🧹 Clear app cache &amp; reload</button></div></div>
+           <div class="set-row"><button class="btn" id="maintClear">🧹 Clear app cache &amp; reload</button></div></div>
          <div class="set-sec"><div class="set-h">Keyboard shortcuts</div>
            <div class="mu" style="line-height:1.8">
              <div><b>/</b> Search box එකට focus කරන්න</div>
@@ -1135,22 +989,8 @@ function openSettings(){
     $("#pMo").checked=!!P.motion;$("#pMo").onchange=e=>setPref("motion",e.target.checked);
     renderDiag();
     $("#pCompact").checked=!!P.compact;$("#pCompact").onchange=e=>setPref("compact",e.target.checked);
-    $("#pLite")&&($("#pLite").checked=!!P.lite,$("#pLite").onchange=e=>setPref("lite",e.target.checked));
     $("#diagCopy").onclick=async()=>{const t=JSON.stringify(diagInfo(),null,2);try{await navigator.clipboard.writeText(t);$("#diagCopy").textContent="Copied ✓";}catch(e){alert(t);}};
     $("#maintClear").onclick=()=>{if(confirm("App cache මකලා page එක reload කරන්නද?"))clearAppCache();};
-    $("#qCacheClr")&&($("#qCacheClr").onclick=()=>{RS_CACHE.clear();$("#qCacheClr").textContent="Cleared ✓";});
-    $("#setSearch")&&($("#setSearch").oninput=e=>{
-      const q=e.target.value.trim().toLowerCase();
-      document.querySelectorAll(".set-pane").forEach(p=>{
-        if(!q){p.hidden=p.dataset.pane!==SET_PANE;p.querySelectorAll(".set-sec").forEach(s=>s.style.display="");return;}
-        let any=false;
-        p.querySelectorAll(".set-sec").forEach(s=>{const ok=s.textContent.toLowerCase().includes(q);s.style.display=ok?"":"none";if(ok)any=true;});
-        p.hidden=!any;
-      });
-    });
-    $("#prNight")&&($("#prNight").onclick=()=>{$("#th").value="dark";$("#th").dispatchEvent(new Event("change"));setPref("safe","moderate");openSettings();});
-    $("#prFast")&&($("#prFast").onclick=()=>{setPref("compact",true);setPref("motion",false);setPref("cnt",5);openSettings();});
-    $("#prSafe")&&($("#prSafe").onclick=()=>{setPref("safe","strict");setPref("shield",true);$("#th").value="light";$("#th").dispatchEvent(new Event("change"));openSettings();});
     $("#resetAll").onclick=resetEverything;
     $("#sQs").onclick=()=>{closeM();editSC()};
     $("#blkSave").onclick=()=>{const list=$("#blkTxt").value.split(/\s+/).map(s=>s.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"")).filter(Boolean).slice(0,200);RS.set("rs_block",[...new Set(list)]);$("#blkSave").textContent="Saved ✓";};
@@ -1749,139 +1589,9 @@ function relevanceScore(x,q){
   let s=0;for(const t of terms){if(text.includes(t))s+=1;if((x.title||"").toLowerCase().includes(t))s+=0.5;}
   return s/(terms.length*1.5);
 }
-document.head.insertAdjacentHTML("beforeend",`<style>
-  body.rs-lite .img-strip,body.rs-lite .vid-strip,body.rs-lite .book-cover,body.rs-lite .rc-src img,body.rs-lite img.short-img,body.rs-lite #discTrend img{display:none!important}
-  .rs-tbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px 12px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-size:12px}
-  .rs-tbar .pill-btn{padding:3px 9px;font-size:11px;border-radius:999px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);cursor:pointer}
-  .rs-tbar .pill-btn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-  .tag.boost{background:rgba(245,158,11,.18);color:#d97706}
-</style>`);
-
-/* Zero-Tracker Link Cleaning & Redirect Unwrapping */
-function cleanDirectUrl(raw){
-  try{
-    let u=new URL(raw);
-    if(/google\./i.test(u.hostname)&&u.pathname==="/url"&&u.searchParams.get("q"))u=new URL(u.searchParams.get("q"));
-    else if(/l\.facebook\.com$/i.test(u.hostname)&&u.searchParams.get("u"))u=new URL(u.searchParams.get("u"));
-    else if(/duckduckgo\.com$/i.test(u.hostname)&&u.searchParams.get("uddg"))u=new URL(u.searchParams.get("uddg"));
-    const drop=/^(utm_|fbclid|gclid|yclid|mc_cid|mc_eid|igshid|si|ref_src|spm|ved|ei|usg)$/i;
-    [...u.searchParams.keys()].forEach(k=>{if(drop.test(k))u.searchParams.delete(k);});
-    return u.toString();
-  }catch(e){return String(raw||"");}
-}
-
-/* Permanent Domain Mute & Boost */
-function isDomainMuted(h){
-  const host=String(h||"").toLowerCase().replace(/^www\./,"");
-  return host&&(RS.get("rs_block",[])||[]).some(d=>host===d||host.endsWith("."+d));
-}
-function isDomainBoosted(h){
-  const host=String(h||"").toLowerCase().replace(/^www\./,"");
-  return host&&(RS.get("rs_boost",[])||[]).some(d=>host===d||host.endsWith("."+d));
-}
-function toggleDomainBoost(h){
-  const host=String(h||"").toLowerCase().replace(/^www\./,"");if(!host)return;
-  let list=RS.get("rs_boost",[])||[];
-  if(list.includes(host))list=list.filter(x=>x!==host);
-  else list=[host,...list].slice(0,100);
-  RS.set("rs_boost",list);
-}
-function muteDomain(h){
-  const host=String(h||"").toLowerCase().replace(/^www\./,"");if(!host)return;
-  const list=[...new Set([host,...(RS.get("rs_block",[])||[])])].slice(0,200);
-  RS.set("rs_block",list);
-}
-
-/* Safe Shield Clean Link Preview */
-function previewCleanUrl(url,title){
-  const clean=cleanDirectUrl(url);
-  const r=analyzeUrl(clean);
-  const lvl=r.level==="safe"?"🟢 Safe":r.level==="risk"?"🔴 Risky":"🟡 Check";
-  openM("🛡️ Safe Shield Link Preview",`
-    <div style="font-weight:700;margin-bottom:6px">${esc(title||clean)}</div>
-    <div class="mu" style="font-size:12px;margin-bottom:8px">Status: <b>${lvl}</b></div>
-    <div class="card" style="padding:10px;word-break:break-all;font-size:12px;margin-bottom:10px">
-      <b>Clean Direct URL (Trackers Stripped):</b><br>${esc(clean)}
-    </div>
-    ${r.reasons.length?`<ul style="font-size:13px;margin:0 0 10px 18px">${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="mu" style="font-size:13px">Trackers හෝ phishing සලකුණු හමු වුණේ නැහැ ✓</p>'}
-    <a class="btn pri" href="${esc(clean)}" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open Clean Link ↗</a>`);
-}
-
-/* Saved Collections / Research Folders */
-function getFolders(){
-  const f=RS.get("rs_folders",null);
-  return (f&&typeof f==="object"&&!Array.isArray(f))?f:{Study:[],Work:[],Research:[]};
-}
-function saveToFolderModal(url,title){
-  const clean=cleanDirectUrl(url), folders=getFolders(), names=Object.keys(folders);
-  openM("📁 Save to Research Folder",`
-    <div class="mu" style="font-size:13px;margin-bottom:8px">${esc(title||clean)}</div>
-    <div style="display:grid;gap:6px;margin-bottom:10px" id="flPick">
-      ${names.map(n=>`<button type="button" class="btn" data-fn="${esc(n)}" style="text-align:left">📁 ${esc(n)} (${(folders[n]||[]).length})</button>`).join("")}
-    </div>
-    <div class="row"><input class="fi" id="flNew" style="margin:0" placeholder="New folder name…"><button type="button" class="btn pri" id="flAdd">+ Create &amp; Save</button></div>`,()=>{
-    const put=(name)=>{
-      const fn=String(name||"").trim().slice(0,40);if(!fn)return;
-      const all=getFolders();
-      if(!Array.isArray(all[fn]))all[fn]=[];
-      if(!all[fn].some(x=>x.u===clean))all[fn].unshift({u:clean,t:title||clean,at:Date.now()});
-      RS.set("rs_folders",all);closeM();
-      if(typeof svToast==="function")svToast(`📁 "${fn}" හි සුරැකුණා ✓`);
-    };
-    $("#flPick").onclick=e=>{const b=e.target.closest("[data-fn]");if(b)put(b.dataset.fn);};
-    $("#flAdd").onclick=()=>put($("#flNew").value);
-  });
-}
-function foldersApp(activeName){
-  const folders=getFolders(), names=Object.keys(folders);
-  const cur=activeName&&folders[activeName]?activeName:(names[0]||"Study");
-  const items=folders[cur]||[];
-  openM("📁 Saved Collections / Folders",`
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="fcTabs">
-      ${names.map(n=>`<button type="button" class="btn${n===cur?" pri":""}" data-ft="${esc(n)}" style="font-size:12px;padding:4px 10px">📁 ${esc(n)} (${(folders[n]||[]).length})</button>`).join("")}
-    </div>
-    <div style="display:grid;gap:6px;max-height:280px;overflow-y:auto" id="fcList">
-      ${items.length?items.map((x,i)=>`<div class="card" style="padding:8px 10px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div style="min-width:0;flex:1"><a href="${esc(x.u)}" target="_blank" rel="noopener" style="font-weight:600;font-size:13px">${esc(x.t||x.u)}</a><div class="mu" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.u)}</div></div>
-        <button type="button" class="btn" data-fdel="${i}" style="font-size:11px;padding:4px 8px">✕</button>
-      </div>`).join(""):'<div class="mu" style="font-size:13px">මෙම folder එක හිස්. ඕනෑම search result එකක "📁 Folder" ඔබලා එකතු කරන්න.</div>'}
-    </div>
-    <div class="row" style="margin-top:10px"><input class="fi" id="fcNew" style="margin:0" placeholder="New folder…"><button type="button" class="btn" id="fcMk">+ New</button><button type="button" class="btn" id="fcExp">⬇️ Export</button></div>`,()=>{
-    $("#fcTabs").onclick=e=>{const b=e.target.closest("[data-ft]");if(b)foldersApp(b.dataset.ft);};
-    $("#fcList").onclick=e=>{
-      const b=e.target.closest("[data-fdel]");if(!b)return;
-      const all=getFolders();all[cur].splice(+b.dataset.fdel,1);RS.set("rs_folders",all);foldersApp(cur);
-    };
-    $("#fcMk").onclick=()=>{const n=$("#fcNew").value.trim().slice(0,40);if(!n)return;const all=getFolders();if(!all[n])all[n]=[];RS.set("rs_folders",all);foldersApp(n);};
-    $("#fcExp").onclick=()=>{
-      const url=URL.createObjectURL(new Blob([JSON.stringify(getFolders(),null,2)],{type:"application/json"}));
-      const a=document.createElement("a");a.href=url;a.download="research-collections.json";a.click();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
-    };
-  });
-}
-
-/* Custom Focus Profiles (Work / Study / Research / Quick) */
-function getFocusProfile(){return RS.get("rs_focus","default");}
-function setFocusProfile(mode){
-  RS.set("rs_focus",mode);
-  if(mode==="work"){setPref("lite",false);setPref("cnt",10);AIon=true;}
-  else if(mode==="study"){setPref("lite",false);setPref("cnt",10);if(typeof Q==="string"&&Q&&TAB==="all"){TAB="books";drawTabs();}}
-  else if(mode==="research"){setPref("lite",false);setPref("cnt",20);AIon=true;}
-  else if(mode==="quick"){setPref("lite",true);setPref("compact",true);setPref("cnt",5);}
-  if(typeof Q==="string"&&Q)render();
-}
-
 function feedbackBoost(url){const m=RS.get("rs_fb",{});return m[url]==="up"?0.6:m[url]==="down"?-1:0;}
 function sortWeb(list,q){
-  return list
-    .filter(x=>!isDomainMuted(hostOf(x.url)))
-    .map((x,i)=>{
-      const boost=isDomainBoosted(hostOf(x.url))?2.5:0;
-      return {x,i,s:relevanceScore(x,q)+feedbackBoost(x.url)+boost};
-    })
-    .sort((p,r)=>(r.s-p.s)||(p.i-r.i))
-    .map(o=>o.x);
+  return list.map((x,i)=>({x,i,s:relevanceScore(x,q)+feedbackBoost(x.url)})).sort((p,r)=>(r.s-p.s)||(p.i-r.i)).map(o=>o.x);
 }
 const SRC_KINDS=[
   [/(\.gov\.lk|\.gov$|\.edu$|\.edu\.lk|^gov\.lk$)/i,"Official"],
@@ -1942,38 +1652,7 @@ async function medicalCard(q){
 document.addEventListener("keydown",e=>{if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;const t=document.activeElement?.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;e.preventDefault();const r=$("#res");const f=r&&r.style.display!=="none"?$("#q2"):$("#q");f?.focus();});
 function goHome(){$("#res").style.display="none";$("#home").style.display="flex";$("#feed").style.display="";$("#q").value="";syncClearBtns();navPush({view:"home",q:"",tab:"all"});}
 function doSearch(q,startTab){
-  q=q.trim();if(!q)return;
-  /* Instant Action Commands (!Bangs & Slash Commands) */
-  if(q.startsWith("/")){
-    const cmd=q.slice(1).trim().toLowerCase();
-    if(cmd==="shorts"){openShortsPanel();return;}
-    if(cmd==="cricket"){openCricket();return;}
-    if(cmd==="settings"){openSettings();return;}
-    if(cmd==="folders"||cmd==="collections"){foldersApp();return;}
-    if(cmd==="lite"){setPref("lite",!PF().lite);return;}
-    if(cmd==="clear"){RS.set("rs_recent",[]);renderRecent();return;}
-  }
-  if(q.startsWith("!")){
-    const m=q.match(/^!([a-z]+)\s*(.*)$/i);
-    if(m){
-      const cmd=m[1].toLowerCase(), rest=m[2].trim();
-      if(cmd==="shorts"){openShortsPanel();return;}
-      if(cmd==="cricket"){openCricket();return;}
-      if(cmd==="img"&&rest){doSearch(rest,"img");return;}
-      if((cmd==="yt"||cmd==="vid")&&rest){doSearch(rest,"vid");return;}
-      if(cmd==="news"&&rest){doSearch(rest,"news");return;}
-      if(cmd==="map"&&rest){doSearch(rest,"map");return;}
-      if(cmd==="books"&&rest){doSearch(rest,"books");return;}
-      if(cmd==="w"&&rest){doSearch(rest,"all");return;}
-      if(cmd==="tr"){transApp();if(rest)setTimeout(()=>{const ti=$("#ti");if(ti){ti.value=rest;$("#tb")?.click();}},60);return;}
-      if(cmd==="calc"){calcApp();return;}
-      if(cmd==="timer"){timerApp();return;}
-      if(cmd==="gh"&&rest){window.open("https://github.com/search?q="+encodeURIComponent(rest),"_blank","noopener");return;}
-      if(cmd==="g"&&rest){window.open("https://www.google.com/search?q="+encodeURIComponent(rest),"_blank","noopener");return;}
-      if(cmd==="so"&&rest){doSearch(rest+" stackoverflow","all");return;}
-    }
-  }
-  saveRecent(q);
+  q=q.trim();if(!q)return;saveRecent(q);
   if(SEC.on&&SEC.safeSearch&&isSpamQuery(q)){
     openM("🛡️ Safe Shield — Blocked Spam Query",`<p>SafeSearch blocked a potentially unsafe or spammy query to keep your device safe. You can adjust SafeSearch in <b>Safe Shield</b> settings.</p><button class="btn pri" onclick="closeM()">OK</button>`);
     return;
@@ -2150,26 +1829,6 @@ async function render(){
   const c=/[\d)]\s*[+\-*/^%]\s*[\d(]|^[\d.]+\s*[*/^]\s*[\d.]+/.test(q)?calc(q):null;
   if(c!==null)b.insertAdjacentHTML("beforeend",`<div class="card"><div class="mu">Calculator</div><div style="font-size:30px;font-weight:700">${esc(q)} = ${c}</div></div>`);
 
-  /* Google-style Instant Dictionary & Translate cards */
-  const dm=q.match(/^(?:define|meaning of|what is the meaning of)\s+([a-zA-Z-]{2,40})$/i);
-  if(dm&&TAB==="all"){
-    const dc=document.createElement("div");b.appendChild(dc);
-    fetchDict(dm[1]).then(e=>{
-      if(!e||q!==Q)return;
-      dc.innerHTML=`<div class="card"><div class="mu">📖 Dictionary</div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><b style="font-size:20px">${esc(e.word)}</b><span class="mu">${esc(e.phonetic)}</span></div>${e.meanings.slice(0,2).map(m=>`<div style="margin-top:6px"><i style="color:var(--ac)">${esc(m.pos)}</i>: ${esc(m.defs[0]||"")}</div>`).join("")}</div>`;
-    });
-  }
-  const tm=q.match(/^translate\s+(.+?)\s+to\s+([a-zA-Z]{2,20})$/i);
-  if(tm&&TAB==="all"){
-    const lmap={sinhala:"si",tamil:"ta",english:"en",korean:"ko",hindi:"hi",arabic:"ar",japanese:"ja",french:"fr",german:"de",spanish:"es",chinese:"zh"};
-    const tl=lmap[tm[2].toLowerCase()]||tm[2].toLowerCase().slice(0,2);
-    const tc=document.createElement("div");b.appendChild(tc);
-    googleTranslateText(tm[1],tl,"auto").then(res=>{
-      if(!res||q!==Q)return;
-      tc.innerHTML=`<div class="card"><div class="mu">🌐 Google Translate (${esc(tl)})</div><div style="font-size:18px;font-weight:600;margin-top:4px">${esc(res)}</div></div>`;
-    }).catch(()=>{});
-  }
-
   if(TAB==="ai"){renderAIMode(q);return;}
   if(TAB==="vid"){renderVideos(q);return;}
   if(TAB==="shorts"){renderShorts(q);return;}
@@ -2202,18 +1861,14 @@ async function render(){
   if(TAB==="books"){
     b.innerHTML='<div class="sk"></div>';
     try{
-      let docs=[];
-      try{
-        const gb=await gj(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12`);
-        if(my!==Q+TAB)return;
-        docs=(gb.items||[]).map(v=>{const i=v.volumeInfo||{};return{title:i.title,url:i.infoLink||i.previewLink||"",thumb:(i.imageLinks?.thumbnail||i.imageLinks?.smallThumbnail||"").replace(/^http:/,"https:"),authors:(i.authors||[]).slice(0,2).join(", "),year:i.publishedDate||""};}).filter(x=>x.title&&x.url);
-      }catch(e){}
-      if(!docs.length){
-        const bd=await gj(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
-        if(my!==Q+TAB)return;
-        docs=(bd.docs||[]).map(k=>({title:k.title,url:`https://openlibrary.org${k.key}`,thumb:k.cover_i?`https://covers.openlibrary.org/b/id/${k.cover_i}-M.jpg`:"",authors:(k.author_name||[]).slice(0,2).join(", "),year:k.first_publish_year||""}));
-      }
-      b.innerHTML=docs.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${docs.map(k=>`<div class="card book-card">${k.thumb?`<img loading="lazy" class="book-cover" src="${esc(k.thumb)}" alt="">`:""}<div><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(k.url)}">${esc(k.title)}</a></h3><div class="mu">${esc(k.authors)}</div><div class="mu" style="font-size:12px">${esc(k.year)}</div></div></div>`).join("")}</div>`:`<div class="card">No books found. <a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books ↗</a></div>`;
+      const bd=await gj(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
+      if(my!==Q+TAB)return;
+      const docs=bd.docs||[];
+      b.innerHTML=docs.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${docs.map(k=>{
+        const cv=k.cover_i?`https://covers.openlibrary.org/b/id/${k.cover_i}-M.jpg`:"";
+        const url=`https://openlibrary.org${k.key}`;
+        return`<div class="card book-card">${cv?`<img loading="lazy" class="book-cover" src="${cv}" alt="">`:""}<div><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(url)}">${esc(k.title)}</a></h3><div class="mu">${esc((k.author_name||[]).slice(0,2).join(", "))}</div><div class="mu" style="font-size:12px">${k.first_publish_year||""}</div></div></div>`;
+      }).join("")}</div>`:`<div class="card">No books found. <a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books ↗</a></div>`;
     }catch(e){b.innerHTML=`<div class="card"><a target="_blank" rel="noopener" href="https://books.google.com/books?q=${encodeURIComponent(q)}">Search Google Books for “${esc(q)}” ↗</a></div>`;}
   }
   if(TAB==="web"){const w=document.createElement("div");b.appendChild(w);webRes(w,q);}
@@ -2247,20 +1902,7 @@ function analyzeUrl(u){
 }
 const SHIELD_LABEL={safe:"🟢 Safe",check:"🟡 Check",risk:"🔴 Risky",blocked:"⛔ Blocked"};
 function trustOf(u){const r=analyzeUrl(u);return[r.level==="safe"?"safe":r.level==="risk"?"risk":"check",SHIELD_LABEL[r.level]||"🟡 Check"];}
-function rcard(title,url,snip,site){
-  const cleanU=cleanDirectUrl(url);
-  const[c,l]=trustOf(cleanU);
-  let host=site;try{host=site||new URL(cleanU).hostname.replace(/^www\./,"")}catch(e){}
-  if(isDomainMuted(host))return "";
-  const boosted=isDomainBoosted(host);
-  return `<article class="rc" data-host="${esc(host)}"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span>${boosted?`<span class="tag boost">⭐ Boosted</span>`:""}${srcKind(cleanU)?`<span class="tag kind">${esc(srcKind(cleanU))}</span>`:""}${PF().shield?`<span class="tb tb-${c}" data-u="${esc(cleanU)}" title="${esc(analyzeUrl(cleanU).reasons.join(" · "))}">${l}</span>`:""}<button class="rc-bm" data-u="${esc(cleanU)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(cleanU)?"★":"☆"}</button></div><a class="rc-t" data-lvl="${c}" ${PF().newtab?'target="_blank" rel="noopener"':''} href="${esc(cleanU)}">${esc(title)}</a><p class="rc-s">${snip}</p><div class="rc-fb"><button type="button" data-fb="up" data-u="${esc(cleanU)}" aria-label="Helpful">👍</button><button type="button" data-fb="down" data-u="${esc(cleanU)}" aria-label="Not helpful">👎</button><span class="mu fbmsg"></span></div><div class="rc-act"><button type="button" class="rc-later" data-u="${esc(cleanU)}" data-t="${esc(title)}">🔖 Later</button><button type="button" class="rc-fold" data-u="${esc(cleanU)}" data-t="${esc(title)}">📁 Folder</button><button type="button" class="rc-prev" data-u="${esc(cleanU)}" data-t="${esc(title)}">🛡️ Preview</button><button type="button" class="rc-boost" data-h="${esc(host)}">${boosted?"★ Boosted":"📌 Boost"}</button><button type="button" class="rc-mute" data-h="${esc(host)}">🚫 Mute</button><button type="button" class="rc-share" data-u="${esc(cleanU)}" data-t="${esc(title)}">↗ Share</button></div></article>`;
-}
-document.addEventListener("click",e=>{
-  const f=e.target.closest(".rc-fold");if(f){e.preventDefault();saveToFolderModal(f.dataset.u,f.dataset.t);return;}
-  const pr=e.target.closest(".rc-prev");if(pr){e.preventDefault();previewCleanUrl(pr.dataset.u,pr.dataset.t);return;}
-  const bo=e.target.closest(".rc-boost");if(bo){e.preventDefault();toggleDomainBoost(bo.dataset.h);if(typeof Q==="string"&&Q)render();return;}
-  const mu=e.target.closest(".rc-mute");if(mu){e.preventDefault();muteDomain(mu.dataset.h);const art=mu.closest(".rc");if(art)art.remove();return;}
-});
+function rcard(title,url,snip,site){const[c,l]=trustOf(url);let host=site;try{host=site||new URL(url).hostname.replace(/^www\./,"")}catch(e){}return `<article class="rc"><div class="rc-src"><img loading="lazy" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32"><span class="rc-site">${esc(host)}</span>${srcKind(url)?`<span class="tag kind">${esc(srcKind(url))}</span>`:""}${PF().shield?`<span class="tb tb-${c}" data-u="${esc(url)}" title="${esc(analyzeUrl(url).reasons.join(" · "))}">${l}</span>`:""}<button class="rc-bm" data-u="${esc(url)}" data-t="${esc(title)}" title="Save" aria-label="Save">${isBm(url)?"★":"☆"}</button></div><a class="rc-t" data-lvl="${c}" ${PF().newtab?'target="_blank" rel="noopener"':''} href="${esc(url)}">${esc(title)}</a><p class="rc-s">${snip}</p><div class="rc-fb"><button type="button" data-fb="up" data-u="${esc(url)}" aria-label="Helpful">👍</button><button type="button" data-fb="down" data-u="${esc(url)}" aria-label="Not helpful">👎</button><span class="mu fbmsg"></span></div><div class="rc-act"><button type="button" class="rc-later" data-u="${esc(url)}" data-t="${esc(title)}">🔖 Later</button><button type="button" class="rc-share" data-u="${esc(url)}" data-t="${esc(title)}">↗ Share</button><button type="button" class="rc-rep" data-u="${esc(url)}">🚩 Report</button></div></article>`}
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}}
 function aiCard(q){
   const el=document.createElement("div");el.className="card aio";
@@ -2293,38 +1935,7 @@ function aiCard(q){
 async function webRes(w,q){
   const k=Q,l=detect(q);
   const safeParam=SEC.safeSearch?"&safe=active":"";
-  w.innerHTML=`<div class="card"><h3>🌐 Web (Entire Internet)</h3><div class="mu">Search across the entire web: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a> · <a target="_blank" rel="noopener" href="https://search.brave.com/search?q=${encodeURIComponent(q)}">Brave</a> · <a target="_blank" rel="noopener" href="https://search.yahoo.com/search?p=${encodeURIComponent(q)}">Yahoo</a> · <a target="_blank" rel="noopener" href="https://yandex.com/search/?text=${encodeURIComponent(q)}">Yandex</a></div></div>`;
-  const tStart=performance.now();
-  const fp=getFocusProfile();
-  const tbar=document.createElement("div");tbar.className="rs-tbar";
-  tbar.innerHTML=`<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-    <span id="rsMeta" class="mu">⚡ Searching…</span>
-    <button type="button" class="pill-btn on" data-srcf="all">All</button>
-    <button type="button" class="pill-btn" data-srcf="web">🌐 Web</button>
-    <button type="button" class="pill-btn" data-srcf="papers">📄 Papers</button>
-    <button type="button" class="pill-btn" data-srcf="qa">💻 Q&amp;A</button>
-  </div>
-  <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-    <select id="rsFocusSel" class="ctl" style="padding:3px 8px;font-size:11px" aria-label="Focus profile">
-      <option value="default"${fp==="default"?" selected":""}>🎯 Focus: Default</option>
-      <option value="work"${fp==="work"?" selected":""}>💼 Work</option>
-      <option value="study"${fp==="study"?" selected":""}>🎓 Study</option>
-      <option value="research"${fp==="research"?" selected":""}>🔬 Research</option>
-      <option value="quick"${fp==="quick"?" selected":""}>⚡ Quick</option>
-    </select>
-    <button type="button" class="pill-btn${PF().lite?" on":""}" id="rsLiteBtn">📶 Lite</button>
-  </div>`;
-  w.appendChild(tbar);
-  tbar.querySelector("#rsFocusSel").onchange=e=>setFocusProfile(e.target.value);
-  tbar.querySelector("#rsLiteBtn").onclick=()=>{setPref("lite",!PF().lite);render();};
-  tbar.addEventListener("click",e=>{
-    const b=e.target.closest("[data-srcf]");if(!b)return;
-    const f=b.dataset.srcf;
-    tbar.querySelectorAll("[data-srcf]").forEach(x=>x.classList.toggle("on",x===b));
-    webBox.style.display=(f==="all"||f==="web")?"":"none";
-    pBox.style.display=(f==="all"||f==="papers")?"":"none";
-    qBox.style.display=(f==="all"||f==="qa")?"":"none";
-  });
+  w.innerHTML=`<div class="card"><h3>Web</h3><div class="mu">Also search on: <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q)}${safeParam}">Google</a> · <a target="_blank" rel="noopener" href="https://duckduckgo.com/?q=${encodeURIComponent(q)}">DuckDuckGo</a> · <a target="_blank" rel="noopener" href="https://www.bing.com/search?q=${encodeURIComponent(q)}">Bing</a></div></div>`;
   const updBox=document.createElement("div");updBox.className="upd";
   updBox.innerHTML=`<span>${esc(tx("updated"))} ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span> <button class="lnk" data-act="refresh-search" type="button">↻ ${esc(tx("refresh"))}</button>`;
   w.appendChild(updBox);
@@ -2341,36 +1952,26 @@ async function webRes(w,q){
     section("qa","Q&amp;A",qBox);
   }
 
-  if(!PF().lite){
-    fetchLiveVideos(q).then(items=>{
-      if(k!==Q)return;const vs=(items||[]).slice(0,4);if(!vs.length)return;
-      vBox.innerHTML=`<div class="img-h">Videos</div><div class="vid-row">${vs.map(v=>`<a class="vid-card" href="${esc(v.url||"")}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="${esc(v.thumb||"")}"><span>${esc(v.title||"")}</span></a>`).join("")}</div>`;
-    }).catch(()=>{});
+  fetchLiveVideos(q).then(items=>{
+    if(k!==Q)return;const vs=(items||[]).slice(0,4);if(!vs.length)return;
+    vBox.innerHTML=`<div class="img-h">Videos</div><div class="vid-row">${vs.map(v=>`<a class="vid-card" href="${esc(v.url||"")}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="${esc(v.thumb||"")}"><span>${esc(v.title||"")}</span></a>`).join("")}</div>`;
+  }).catch(()=>{});
 
-    if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
-      gj(`${AI_WORKER_URL}?type=images&q=${encodeURIComponent(q)}&safe=${encodeURIComponent(PF().safe)}`).then(d=>{
-        if(k!==Q)return;const rs=(d.results||[]).slice(0,12);
-        if(rs.length)imgBox.innerHTML=`<div class="img-h">Images</div><div class="img-row">${rs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(x.title||"")}" src="${esc(x.thumb)}"></a>`).join("")}</div>`;
-      }).catch(()=>{});
-    }
+  if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
+    gj(`${AI_WORKER_URL}?type=images&q=${encodeURIComponent(q)}&safe=${encodeURIComponent(PF().safe)}`).then(d=>{
+      if(k!==Q)return;const rs=(d.results||[]).slice(0,12);
+      if(rs.length)imgBox.innerHTML=`<div class="img-h">Images</div><div class="img-row">${rs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(x.title||"")}" src="${esc(x.thumb)}"></a>`).join("")}</div>`;
+    }).catch(()=>{});
   }
   const qaBox=document.createElement("div");qaBox.className="qa-box";w.appendChild(qaBox);
   document.dispatchEvent(new CustomEvent("rs:results",{detail:{q,box:qaBox}}));
   const webBox=document.createElement("div");webBox.className="web-results";w.appendChild(webBox);
   if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){
     gj(`${AI_WORKER_URL}?type=web&q=${encodeURIComponent(q)}&country=${encodeURIComponent(PF().region)}&safe=${encodeURIComponent(PF().safe)}${FRESH?"&fresh="+encodeURIComponent(FRESH):""}`).then(d=>{
-      if(k!==Q)return;
-      const ms=(d.meta&&d.meta.ms!=null)?d.meta.ms:Math.round(performance.now()-tStart);
-      const srcs=(d.meta&&d.meta.sources&&d.meta.sources.length)?d.meta.sources.join(", "):"Web";
-      const metaEl=document.getElementById("rsMeta");
-      if(metaEl)metaEl.textContent=`⚡ ${ms}ms · Sources: ${srcs}`;
-      const rs=(d.results||[]).slice(0,50);
+      if(k!==Q)return;const rs=(d.results||[]).slice(0,50);
       if(rs.length){WEB_RS=sortWeb(rs,q);WEB_PAGE=1;webBox.dataset.k=String(k);renderWebPage(webBox);}
 applySafety();
     }).catch(()=>{});
-  }else{
-    const metaEl=document.getElementById("rsMeta");
-    if(metaEl)metaEl.textContent=`⚡ ${Math.round(performance.now()-tStart)}ms · Sources: Google CSE, Wikipedia`;
   }
   w.onclick=e=>{const a=e.target.closest("a[data-q]");if(a){e.preventDefault();$("#q2").value=a.dataset.q;doSearch(a.dataset.q);}};
   if(GOOGLE_CX_ID){
@@ -2445,18 +2046,7 @@ setInterval(()=>{document.querySelectorAll(".vid-item").forEach(el=>{const t2=el
 /* ---------- Feed ---------- */
 async function news(rss){try{const d=await gj("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss));if(!d.items?.length)return"";return d.items.slice(0,9).map(i=>`<div class="card"><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${esc(i.link)}">${esc(i.title)}</a></h3><div class="mu">${esc(new Date(i.pubDate).toLocaleDateString())}</div></div>`).join("")}catch(e){return""}}
 const FB=(a)=>a.map(x=>`<div class="card"><h3 style="font-size:15px"><a target="_blank" rel="noopener" href="${x[1]}">${x[0]}</a></h3><div class="mu">Live headlines unavailable — open site</div></div>`).join("");
-const NS=[["Ada Derana","https://www.adaderana.lk/rss.php","adaderana.lk"],["අද දෙරණ","https://sinhala.adaderana.lk/rss.php","sinhala.adaderana.lk"],["Hiru News","https://www.hirunews.lk/rss/english.xml","hirunews.lk"],["Newsfirst","https://english.newsfirst.lk/feed","newsfirst.lk"],["Daily Mirror","https://www.dailymirror.lk/RSS_Feeds/breaking-news/108","dailymirror.lk"],["🏏 Sports","https://news.google.com/rss/search?q=cricket+sports+Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""],["💻 Tech & AI","https://news.google.com/rss/search?q=technology+AI+news&hl=en&gl=US&ceid=US:en",""],["💼 Business","https://news.google.com/rss/search?q=Sri+Lanka+economy+business&hl=en-LK&gl=LK&ceid=LK:en",""],["🎬 Entertainment","https://news.google.com/rss/search?q=movies+music+entertainment&hl=en&gl=US&ceid=US:en",""],["All Sri Lanka","https://news.google.com/rss/search?q=Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""]];
-/* Trending Now strip at top of Discover */
-(function(){
-  const feed=document.getElementById("feed");if(!feed||document.getElementById("discTrend"))return;
-  const trends=["Sri Lanka Cricket","USD to LKR","Gold Price Today","Colombo Weather","AI News","Tech Trends"];
-  const bar=document.createElement("div");
-  bar.id="discTrend";bar.className="card";bar.style.cssText="padding:12px 14px;margin-bottom:14px";
-  bar.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:14px">🔥 Trending Now</b><span class="mu" style="font-size:11px">Tap to search</span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${trends.map(x=>`<button type="button" class="btn" data-trq="${esc(x)}" style="font-size:12px;padding:5px 10px;border-radius:999px">🔍 ${esc(x)}</button>`).join("")}</div>`;
-  bar.onclick=e=>{const b=e.target.closest("[data-trq]");if(b){$("#q").value=b.dataset.trq;doSearch(b.dataset.trq);}};
-  feed.prepend(bar);
-})();
+const NS=[["Ada Derana","https://www.adaderana.lk/rss.php","adaderana.lk"],["අද දෙරණ","https://sinhala.adaderana.lk/rss.php","sinhala.adaderana.lk"],["Hiru News","https://www.hirunews.lk/rss/english.xml","hirunews.lk"],["Newsfirst","https://english.newsfirst.lk/feed","newsfirst.lk"],["Daily Mirror","https://www.dailymirror.lk/RSS_Feeds/breaking-news/108","dailymirror.lk"],["All Sri Lanka","https://news.google.com/rss/search?q=Sri+Lanka&hl=en-LK&gl=LK&ceid=LK:en",""]];
 let NI=0;
 const gn=h=>"https://news.google.com/rss/search?q="+encodeURIComponent("site:"+h+" when:2d")+"&hl=en-LK&gl=LK&ceid=LK:en";
 const ago=d=>{const m=(Date.now()-new Date(String(d).replace(" ","T")+"Z"))/6e4;return isNaN(m)||m<0?"":m<60?Math.max(1,m|0)+" min ago":m<1440?(m/60|0)+" h ago":(m/1440|0)+" d ago"};
@@ -3976,215 +3566,18 @@ const CRICKET_TEAMS=[
   ["🇳🇿 New Zealand","https://www.nzc.nz"],
   ["🌴 West Indies","https://www.windiescricket.com"]
 ];
-let CRICKET_LIVE_CACHE=null;
-function parseCricketScoreLocal(title){
-  const s=String(title||""), teams=s.split(/\s+v\s+|\s+vs\s+/i).map(x=>x.trim());
-  const side=p=>{
-    if(!p)return null;
-    const sc=p.match(/(\d+)(?:\/(\d+))?/), ov=p.match(/\((\d+(?:\.\d+)?)\s*ov/i);
-    const name=p.replace(/\(.*?\)/g,"").replace(/\d+(?:\/\d+)?\*?/g,"").replace(/\s+/g," ").trim();
-    const runs=sc?parseInt(sc[1],10):null, wkts=sc&&sc[2]!=null?parseInt(sc[2],10):null;
-    let overs=null;
-    if(ov){const [w,b]=ov[1].split(".");overs=parseInt(w,10)+(b?parseInt(b,10)/6:0);}
-    return {name,runs,wkts,overs,rawOv:ov?ov[1]:null,batting:p.includes("*")};
-  };
-  return {a:side(teams[0]),b:side(teams[1]),done:/\b(won by|match drawn|match tied|no result|abandoned)\b/i.test(s)};
-}
-function analyzeCricketLocal(m){
-  const p=parseCricketScoreLocal(m.title), notes=[];
-  if(p.done)notes.push("🏁 Match අවසන් / Result ප්‍රකාශිතයි.");
-  const active=p.a?.batting?p.a:(p.b?.batting?p.b:(p.b?.overs?p.b:p.a)), other=active===p.a?p.b:p.a;
-  if(active&&active.runs!=null&&active.overs&&active.overs>0){
-    notes.push(`📈 ${active.name||"Batting"}: ${active.runs}${active.wkts!=null?"/"+active.wkts:""} (${active.rawOv} ov) · CRR: ${(active.runs/active.overs).toFixed(2)}`);
-    if(other&&other.runs!=null&&!p.done&&active.overs<50){
-      const target=other.runs+1, need=target-active.runs;
-      if(need>0){
-        const fmt=active.overs>20||other.runs>240?50:20, rrr=(need/Math.max(0.1,fmt-active.overs)).toFixed(2);
-        notes.push(`🎯 Target: ${target} | තව ලකුණු ${need} ක් අවශ්‍යයි (RRR: ${rrr})`);
-        if(+rrr<=5.5)notes.push("💡 Batting කණ්ඩායමට ඉතා හොඳ අවස්ථාවක්.");
-        else if(+rrr>=9.5||(active.wkts!=null&&active.wkts>=7))notes.push("🔥 Bowling කණ්ඩායමට වැඩි වාසියක් / පීඩනය වැඩියි.");
-        else notes.push("⚖️ තරගය තවමත් සමබර මට්ටමක පවතිනවා.");
-      }
-    }else if(!p.done&&active.overs<=20){
-      notes.push(`🔮 T20 Projected (~20 ov): ~${Math.round((active.runs/active.overs)*20)} ලකුණු`);
-    }
-  }
-  return notes;
-}
-async function fetchCricketLive(){
-  const wReady=AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_");
-  if(wReady){
-    try{
-      const d=await gj(`${AI_WORKER_URL}?type=cricket`);
-      if(d&&(d.matches||d.news)){CRICKET_LIVE_CACHE=d;return d;}
-    }catch(e){}
-  }
-  let matches=[], news=[];
-  try{
-    const r=await gj(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://static.cricinfo.com/rss/livescores.xml")}`);
-    matches=(r.items||[]).slice(0,15).map(i=>({title:i.title||"",desc:i.description&&i.description!==i.title?i.description:"",url:i.link||""})).filter(x=>x.title);
-  }catch(e){}
-  try{
-    const nr=await gj(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://news.google.com/rss/search?q=cricket+live+score+Sri+Lanka&hl=en&gl=LK&ceid=LK:en")}`);
-    news=(nr.items||[]).slice(0,6).map(i=>({title:i.title||"",url:i.link||"",source:"Google News"})).filter(x=>x.title);
-  }catch(e){}
-  CRICKET_LIVE_CACHE={matches,news,updatedAt:new Date().toISOString()};
-  return CRICKET_LIVE_CACHE;
-}
-async function askCricketBot(question){
-  const q=String(question||"Live matches විස්තර කියන්න").trim();
-  const lang=UL==="auto"?detect(q):UL;
-  const wReady=AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_");
-  if(wReady){
-    try{
-      const d=await gj(`${AI_WORKER_URL}?type=cricket_ai&q=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}`);
-      if(d&&d.answer)return d;
-    }catch(e){}
-  }
-  const live=CRICKET_LIVE_CACHE||await fetchCricketLive();
-  const ql=q.toLowerCase();
-  const aliases=[
-    ["sri lanka",["sri lanka","sl","lanka","ලංකා","ශ්‍රී ලංකා"]],
-    ["india",["india","ind","ඉන්දියා"]],["australia",["australia","aus","ඕස්ට්‍රේලියා"]],
-    ["england",["england","eng","එංගලන්ත"]],["pakistan",["pakistan","pak","පාකිස්තාන"]],
-    ["south africa",["south africa","sa","proteas"]],["new zealand",["new zealand","nz","kiwis"]],
-    ["bangladesh",["bangladesh","ban"]],["west indies",["west indies","wi","windies"]],["afghanistan",["afghanistan","afg"]]
-  ];
-  const hit=aliases.find(([,ks])=>ks.some(k=>new RegExp(`(^|\\b|\\s)${k}($|\\b|\\s)`,"i").test(ql)));
-  let pool=live.matches||[];
-  if(hit){
-    const [tn,ks]=hit;
-    const flt=pool.filter(m=>ks.some(k=>m.title.toLowerCase().includes(k))||m.title.toLowerCase().includes(tn));
-    if(flt.length)pool=flt;
-    else{
-      const tnNews=(live.news||[]).filter(n=>n.title.toLowerCase().includes(tn));
-      const out=[`🏏 දැනට **${tn.toUpperCase()}** සඳහා Live match එකක් feed එකේ හමු වුණේ නැහැ.`];
-      if(tnNews.length){out.push("\n📰 **අලුත් පුවත්:**");tnNews.slice(0,4).forEach(n=>out.push(`• ${n.title}`));}
-      if(live.matches.length){out.push("\n🔴 **වෙනත් Live Matches:**");live.matches.slice(0,4).forEach(m=>out.push(`• ${m.title}`));}
-      return{answer:out.join("\n"),matches:live.matches,news:live.news};
-    }
-  }
-  const wantsAnalysis=/win|chance|predict|rate|target|crr|rrr|analysis|විස්තර|කොහොමද|දිනයි|ලකුණු|summary|highlight/i.test(ql);
-  const wantsNews=/news|headline|update|පුවත්|අලුත්/i.test(ql);
-  if(pool.length&&(!wantsNews||hit||wantsAnalysis)){
-    const top=pool.slice(0,hit||wantsAnalysis?4:6);
-    const lines=[`🏏 **Live Cricket Status (${top.length} matches):**`];
-    top.forEach(m=>{lines.push(`\n• **${m.title}**`);analyzeCricketLocal(m).forEach(n=>lines.push(`  ${n}`));});
-    if(live.news?.length&&(wantsNews||wantsAnalysis)){lines.push("\n📰 **Latest Headlines:**");live.news.slice(0,3).forEach(n=>lines.push(`• ${n.title}`));}
-    return{answer:lines.join("\n"),matches:live.matches,news:live.news};
-  }
-  if(wantsNews&&live.news?.length){
-    return{answer:"📰 **අලුත්ම Cricket පුවත්:**\n"+live.news.slice(0,6).map(n=>`• ${n.title}`).join("\n"),matches:live.matches,news:live.news};
-  }
-  const r=await wiki("cricket "+q,lang==="si"?"si":"en");
-  return{answer:r.text||(live.matches.length?"🏏 **Live Matches:**\n"+live.matches.map(m=>`• ${m.title}`).join("\n"):"දැනට live matches නැහැ."),matches:live.matches,news:live.news};
-}
-function fmtCricketBotHTML(txt){
-  return esc(txt||"").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,"<br>");
-}
 function openCricket(){
-  const favKey="rs_cr_fav";
-  let fav=RS.get(favKey,"sri lanka"), autoOn=false, autoTimer=null;
-  const favTeams=[["sri lanka","🇱🇰 SL"],["india","🇮🇳 IND"],["australia","🇦🇺 AUS"],["england","🏴 ENG"],["pakistan","🇵🇰 PAK"],["south africa","🇿🇦 SA"],["new zealand","🇳🇿 NZ"]];
-  const rows=CRICKET_TEAMS.map(([n,u])=>`<tr${n.toLowerCase().includes(fav)?' style="font-weight:700;background:rgba(79,70,229,.08)"':""}><td style="padding:6px;border-bottom:1px solid var(--bd)">${esc(n)}</td><td style="padding:6px;border-bottom:1px solid var(--bd);text-align:right"><a href="${esc(u)}" target="_blank" rel="noopener">Official site ↗</a></td></tr>`).join("");
-  openM("🏏 Live Cricket & AI Bot",`
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-      <h4 style="margin:0;font-size:15px">🔴 Live Matches</h4>
-      <div style="display:flex;gap:6px;align-items:center">
-        <button type="button" class="btn" id="crAuto" style="padding:4px 10px;font-size:12px">⏱️ Auto 30s: OFF</button>
-        <button type="button" class="btn" id="crRef" style="padding:4px 10px;font-size:12px">↻ Refresh</button>
-      </div>
+  const rows=CRICKET_TEAMS.map(([n,u])=>`<tr${n.includes("Sri Lanka")?' style="font-weight:700"':""}><td style="padding:6px;border-bottom:1px solid var(--bd)">${esc(n)}</td><td style="padding:6px;border-bottom:1px solid var(--bd);text-align:right"><a href="${esc(u)}" target="_blank" rel="noopener">Official site ↗</a></td></tr>`).join("");
+  openM("🏏 Live cricket",`
+    <h4 style="margin:4px 0 6px;font-size:15px">🔴 Live matches</h4>
+    <div style="display:grid;gap:8px">
+      <a class="btn pri" target="_blank" rel="noopener" href="https://www.espncricinfo.com/live-cricket-score" style="text-decoration:none;display:block">ESPNcricinfo — Live scores ↗</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.cricbuzz.com/cricket-match/live-scores" style="text-decoration:none;display:block">Cricbuzz — Live scores ↗</a>
     </div>
-    <div id="crFavBar" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
-      ${favTeams.map(([k,lbl])=>`<button type="button" class="btn" data-cfav="${k}" style="font-size:11px;padding:3px 8px;${fav===k?"border-color:var(--ac);background:var(--ac);color:#fff":""}">${lbl}</button>`).join("")}
-    </div>
-    <div id="crLive" style="display:grid;gap:6px;margin-bottom:12px"><div class="mu" style="font-size:13px">Live matches පරීක්ෂා කරමින්…</div></div>
-
-    <div class="card" style="padding:10px;margin:10px 0">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <b style="font-size:14px">🤖 Live Cricket AI Bot</b>
-        <span class="mu" style="font-size:11px">100% Keyless · Live Data</span>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="crChips">
-        <button type="button" class="btn" data-cq="දැනට පවතින live matches විස්තර කියන්න" style="font-size:12px;padding:4px 9px">🔴 Live විස්තර</button>
-        <button type="button" class="btn" data-cq="Sri Lanka cricket match හා අලුත් පුවත් මොනවාද?" style="font-size:12px;padding:4px 9px">🇱🇰 Sri Lanka</button>
-        <button type="button" class="btn" data-cq="Run rate, target සහ win chance විශ්ලේෂණය කරන්න" style="font-size:12px;padding:4px 9px">📈 Run Rate &amp; Target</button>
-        <button type="button" class="btn" data-cq="අලුත්ම cricket news මොනවාද?" style="font-size:12px;padding:4px 9px">📰 News</button>
-      </div>
-      <div class="chat" id="crChat" style="max-height:210px;min-height:110px;overflow-y:auto;margin-bottom:8px">
-        <div class="m b">ආයුබෝවන්! 🏏 මම Live Cricket AI Bot. දැනට පවතින matches ගැන ඕනෑම ප්‍රශ්නයක් අහන්න.</div>
-      </div>
-      <div class="fu"><input id="crIn" placeholder="Match එක ගැන අහන්න (උදා: SL score කීයද?)…"><button class="btn pri" id="crSend" type="button">Ask AI</button></div>
-    </div>
-
-    <details style="margin-top:10px">
-      <summary style="cursor:pointer;font-weight:600;font-size:14px">🏆 ජාතික කණ්ඩායම් &amp; Official Links</summary>
-      <div style="display:grid;gap:8px;margin-top:8px">
-        <a class="btn pri" target="_blank" rel="noopener" href="https://www.espncricinfo.com/live-cricket-score" style="text-decoration:none;display:block">ESPNcricinfo — Live scores ↗</a>
-        <a class="btn" target="_blank" rel="noopener" href="https://www.cricbuzz.com/cricket-match/live-scores" style="text-decoration:none;display:block">Cricbuzz — Live scores ↗</a>
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px"><tbody>${rows}</tbody></table>
-      <p class="mu" style="font-size:12px;margin-top:8px">ICC ශ්‍රේණිගත කිරීම්: <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">icc-cricket.com/rankings ↗</a></p>
-    </details>`,()=>{
-    const paintLive=(d)=>{
-      const box=$("#crLive");if(!box){if(autoTimer){clearInterval(autoTimer);autoTimer=null;}return;}
-      let ms=[...((d&&d.matches)||[])];
-      if(fav)ms.sort((a,b)=>(b.title.toLowerCase().includes(fav)?1:0)-(a.title.toLowerCase().includes(fav)?1:0));
-      if(!ms.length){
-        box.innerHTML='<div class="mu" style="font-size:13px">දැනට live match feed එකේ active matches නැහැ. පහත AI Bot එකෙන් හෝ ESPNcricinfo වලින් බලන්න.</div>';
-        return;
-      }
-      box.innerHTML=ms.slice(0,6).map((m,idx)=>{
-        const isFav=fav&&m.title.toLowerCase().includes(fav);
-        const notes=analyzeCricketLocal(m);
-        return `<div class="card" style="padding:9px 11px;margin:0;${isFav?"border-color:var(--ac)":""}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div style="font-size:13px;font-weight:700;flex:1">${isFav?"⭐ ":""}${esc(m.title)}</div>
-            <button type="button" class="btn" data-cm="${idx}" style="font-size:11px;padding:4px 8px;white-space:nowrap">🤖 AI විස්තර</button>
-          </div>
-          ${notes[0]?`<div class="mu" style="font-size:11px;margin-top:4px">${esc(notes[0])}</div>`:""}
-        </div>`;
-      }).join("");
-      box.querySelectorAll("[data-cm]").forEach(btn=>{
-        btn.onclick=()=>{const m=ms[+btn.dataset.cm];if(m)sendBot(`මේ match එක ගැන විස්තර කියන්න: ${m.title}`);};
-      });
-    };
-    const loadLive=async()=>{
-      const box=$("#crLive");if(box)box.innerHTML='<div class="mu" style="font-size:13px">Live matches ලබාගනිමින්…</div>';
-      const d=await fetchCricketLive();paintLive(d);
-    };
-    const sendBot=async(txt)=>{
-      const q=(txt||$("#crIn").value).trim();if(!q)return;
-      if(!txt)$("#crIn").value="";
-      const ch=$("#crChat");if(!ch)return;
-      ch.insertAdjacentHTML("beforeend",`<div class="m u">${esc(q)}</div><div class="m b" id="crPd">Live data බලමින්…</div>`);
-      ch.scrollTop=1e9;
-      const res=await askCricketBot(q);
-      const pd=$("#crPd");
-      if(pd){pd.innerHTML=fmtCricketBotHTML(res.answer||"විස්තර ලබාගැනීමට නොහැකි වුණා.");pd.removeAttribute("id");}
-      ch.scrollTop=1e9;
-    };
-    $("#crFavBar").onclick=e=>{
-      const b=e.target.closest("[data-cfav]");if(!b)return;
-      fav=b.dataset.cfav;RS.set(favKey,fav);
-      $("#crFavBar").querySelectorAll("[data-cfav]").forEach(x=>{
-        const on=x.dataset.cfav===fav;
-        x.style.borderColor=on?"var(--ac)":"";x.style.background=on?"var(--ac)":"";x.style.color=on?"#fff":"";
-      });
-      if(CRICKET_LIVE_CACHE)paintLive(CRICKET_LIVE_CACHE);
-    };
-    $("#crAuto").onclick=()=>{
-      autoOn=!autoOn;
-      $("#crAuto").textContent=autoOn?"🟢 Auto 30s: ON":"⏱️ Auto 30s: OFF";
-      if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
-      if(autoOn)autoTimer=setInterval(()=>{if(!$("#crLive")){clearInterval(autoTimer);autoTimer=null;return;}loadLive();},30000);
-    };
-    $("#crRef").onclick=loadLive;
-    $("#crSend").onclick=()=>sendBot();
-    $("#crIn").onkeydown=e=>{if(e.key==="Enter")sendBot();};
-    $("#crChips").onclick=e=>{const b=e.target.closest("[data-cq]");if(b)sendBot(b.dataset.cq);};
-    loadLive();
-  });
+    <h4 style="margin:14px 0 6px;font-size:15px">🏆 ජාතික කණ්ඩායම්</h4>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><tbody>${rows}</tbody></table>
+    <p class="mu" style="font-size:12px;margin-top:8px">ICC ශ්‍රේණිගත කිරීම්: <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">icc-cricket.com/rankings ↗</a></p>
+    <p class="mu" style="font-size:12px">Score සහ ශ්‍රේණි දත්ත ඒ වෙබ් අඩවිවලින් බලන්න. RESearch එකේ ඒවා cache කරන්නේ නැහැ.</p>`);
 }
 
 
@@ -4208,6 +3601,7 @@ document.addEventListener("click",e=>{
     ${item("🧭 Travel tab එක","travel")}
     ${item("🔖 Saved","saved")}
     ${item("🏏 Cricket","cricket")}
+    ${item("🤖 AI chat","aichat")}
     ${item("🛒 Wishlist","wishlist")}
     ${item("⚙️ Settings","settings")}`);
 },true);
@@ -4364,76 +3758,46 @@ function openWishlist(){
 }
 
 
-/* ===== v143-v148: TikTok-style full-screen Shorts player (swipe/scroll feed, double-tap like, uploads, shared & discover) ===== */
-(function(){
-  const css=`
-  #shortsPanel{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:none;flex-direction:column;font-family:inherit;overscroll-behavior:contain}
-  #shortsPanel.open{display:flex}
-  #shortsPanel .shorts-wrap{display:block!important;color:var(--fg,#111);background:var(--bg,#fff);border-radius:14px;padding:12px}
-  .tt-top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 14px 18px;background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,0) 100%);pointer-events:none}
-  .tt-top>*{pointer-events:auto}
-  .tt-icon-btn{background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .15s}
-  .tt-icon-btn:active{transform:scale(.92)}
-  .tt-tabs{display:flex;gap:16px;align-items:center}
-  .tt-tab{background:none;border:0;color:rgba(255,255,255,.65);font-size:15px;font-weight:600;padding:6px 2px;cursor:pointer;position:relative;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-  .tt-tab.on{color:#fff}
-  .tt-tab.on::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:2px;background:#fe2c55}
-  .tt-stage{position:relative;flex:1;width:100%;max-width:440px;margin:0 auto;height:100%;overflow:hidden;background:#000}
-  @media(min-width:520px){.tt-stage{border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}}
-  .tt-feed{height:100%;width:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
-  .tt-feed::-webkit-scrollbar{display:none}
-  .tt-slide{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-  .tt-media-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
-  .tt-media-wrap iframe,.tt-media-wrap video,.tt-media-wrap img{width:100%;height:100%;border:0;display:block}
-  .tt-media-wrap video,.tt-media-wrap img{object-fit:contain;background:#000}
-  .tt-tap{position:absolute;inset:0;z-index:4;pointer-events:auto}
-  .tt-slide[data-kind="yt"] .tt-tap,.tt-slide[data-kind="tt"] .tt-tap{bottom:54px;right:72px}
-  .tt-grad-bot{position:absolute;left:0;right:0;bottom:0;height:210px;background:linear-gradient(0deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:5}
-  .tt-meta{position:absolute;left:14px;right:78px;bottom:20px;z-index:6;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-  .tt-author{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:6px}
-  .tt-badge{font-size:11px;font-weight:600;background:rgba(255,255,255,.18);padding:2px 7px;border-radius:999px}
-  .tt-cap{font-size:13px;color:rgba(255,255,255,.9);line-height:1.35;margin-bottom:8px}
-  .tt-sound{font-size:12px;color:rgba(255,255,255,.85);display:flex;align-items:center;gap:6px}
-  @keyframes igPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
-  @keyframes ttHeartBurst{0%{transform:translate(-50%,-50%) scale(.3) rotate(-12deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25) rotate(8deg);opacity:1}100%{transform:translate(-50%,-75%) scale(1.55) rotate(0deg);opacity:0}}
-  @keyframes ttSpin{to{transform:rotate(360deg)}}
-  .ig-pop{animation:igPop .35s ease}
-  .tt-heart{position:absolute;z-index:15;font-size:74px;pointer-events:none;animation:ttHeartBurst .75s ease-out forwards;filter:drop-shadow(0 4px 12px rgba(0,0,0,.45))}
-  .tt-pause-ind{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:14;width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:26px;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s}
-  .tt-pause-ind.show{opacity:1}
-  .ig-rail{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;gap:14px;align-items:center;z-index:10}
-  .ig-rail .tt-act{display:flex;flex-direction:column;align-items:center}
-  .ig-rail button{background:rgba(0,0,0,.42);backdrop-filter:blur(4px);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}
-  .ig-rail button:active{transform:scale(.9)}
-  .ig-rail button:disabled{opacity:.35;cursor:default}
-  .ig-rail small{display:block;color:#fff;font-size:11px;font-weight:600;margin-top:3px;text-align:center;text-shadow:0 1px 3px #000}
-  .tt-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#fe2c55,#25f4ee);display:grid;place-items:center;font-size:18px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-  .tt-disc{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,#444 26%,#111 28%,#222 70%,#111 100%);border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:13px;animation:ttSpin 4s linear infinite;margin-top:2px}
-  .tt-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2);z-index:12;pointer-events:none}
-  .tt-prog>i{display:block;height:100%;width:0%;background:#fe2c55;transition:width .1s linear}
-  .tt-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:rgba(255,255,255,.8);gap:12px}
-  .tt-empty .btn{background:#fe2c55;color:#fff;border:0;padding:10px 18px;border-radius:999px;font-weight:600;cursor:pointer}
-  .tt-toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(24,24,28,.92);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);opacity:0;pointer-events:none;transition:opacity .2s;max-width:88%;text-align:center}
-  .tt-toast.show{opacity:1}
-  .tt-sheet-bg{position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
-  .tt-sheet-bg.open{display:flex}
-  .tt-sheet{width:100%;max-width:440px;background:#16161a;color:#fff;border-radius:18px 18px 0 0;padding:16px 16px 24px;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -8px 30px rgba(0,0,0,.6)}
-  .tt-sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:700;font-size:16px}
-  .tt-sheet input[type="url"]{width:100%;box-sizing:border-box;background:#24242a;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px}
-  .tt-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .tt-sheet .tt-btn{background:#2a2a32;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer}
-  .tt-sheet .tt-btn.pri{background:#fe2c55}
-  .tt-sheet .tt-btn.full{grid-column:1/-1;background:linear-gradient(90deg,#25f4ee,#fe2c55);color:#000}
-  .tt-discover-pane{position:absolute;inset:0;z-index:18;background:var(--bg,#fff);color:var(--fg,#111);overflow-y:auto;padding:64px 12px 24px;display:none}
-  .tt-discover-pane.open{display:block}`;
-  document.head.insertAdjacentHTML("beforeend",`<style>${css}</style>`);
-})();
+/* ===== v143: bottom-bar Search tab replaced by Shorts (full-screen shorts panel) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>#shortsPanel .shorts-wrap{display:block!important}</style>');
+let shortsHome=null;
+function openShortsPanel(){
+  let panel=document.getElementById("shortsPanel");
+  if(!panel){
+    panel=document.createElement("div");
+    panel.id="shortsPanel";
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-label","Shorts");
+    panel.style.cssText="position:fixed;inset:0;z-index:9000;background:var(--bg,#fff);overflow:auto;padding:12px";
+    panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🎬 Shorts</b><button type="button" id="shortsClose" class="btn" aria-label="Close">✕</button></div><div id="shortsSlot" style="margin-top:10px"></div>';
+    document.body.appendChild(panel);
+    panel.querySelector("#shortsClose").addEventListener("click",closeShortsPanel);
+  }
+  const sw=document.querySelector(".shorts-wrap");
+  const slot=document.getElementById("shortsSlot");
+  if(sw){
+    if(!shortsHome)shortsHome=sw.parentNode;
+    slot.appendChild(sw);
+  }else{
+    slot.innerHTML='<p class="mu">Shorts දැනට ලබාගත නොහැකියි.</p>';
+  }
+  panel.style.display="block";
+}
+function closeShortsPanel(){
+  const panel=document.getElementById("shortsPanel");
+  const sw=panel&&panel.querySelector(".shorts-wrap");
+  if(sw&&shortsHome)shortsHome.appendChild(sw);
+  if(panel)panel.style.display="none";
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest('[data-bnav="shorts"]');if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openShortsPanel();
+},true);
 
+
+/* ===== v144: Shorts viewer that works without keys (YouTube Shorts and TikTok links, played in the app) ===== */
 const SV_KEY="rs_shorts_local";
-const SV_UP_TYPES=["video/mp4","video/webm","image/jpeg","image/png","image/webp"];
-const SV_UP_MAX=50*1024*1024;
-let shortsHome=null, svTab="foryou", svObserver=null, svMuted=false, svSpeed=1, svToastTimer=null;
-
 function svParse(raw){
   const u=String(raw||"").trim();
   let m=u.match(/(?:youtube\.com\/shorts\/|youtu\.be\/|youtube\.com\/watch\?(?:[^#]*&)?v=)([A-Za-z0-9_-]{6,20})/);
@@ -4442,116 +3806,154 @@ function svParse(raw){
   if(m)return {p:"tt",id:m[1]};
   return null;
 }
-function svLoadLocal(){try{const v=JSON.parse(localStorage.getItem(SV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
-function svSave(list){
-  const shared=window.SV_SHARED||[];
-  const onlyLocal=(list||[]).filter(x=>!x.shared&&x.p!=="up"&&!shared.some(s=>s.p===x.p&&s.id===x.id));
-  try{localStorage.setItem(SV_KEY,JSON.stringify(onlyLocal.slice(0,100)));return true;}catch(e){return false;}
+function svLoad(){try{const v=JSON.parse(localStorage.getItem(SV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+function svSave(list){try{localStorage.setItem(SV_KEY,JSON.stringify(list.slice(0,100)));return true;}catch(e){return false;}}
+function svEmbed(it){return it.p==="yt"?`https://www.youtube.com/embed/${encodeURIComponent(it.id)}`:`https://www.tiktok.com/embed/v2/${encodeURIComponent(it.id)}`;}
+function renderSV(msg){
+  const slot=document.getElementById("shortsSlot");if(!slot)return;
+  let box=document.getElementById("svBox");
+  if(!box){box=document.createElement("div");box.id="svBox";box.style.cssText="margin-bottom:14px";slot.insertBefore(box,slot.firstChild);}
+  const list=svLoad();
+  if(window.SV_I==null||window.SV_I<0||window.SV_I>=list.length)window.SV_I=0;
+  const i=window.SV_I, cur=list[i];
+  const label=cur?(cur.p==="yt"?"YouTube Shorts":"TikTok"):"";
+  box.innerHTML=`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="svIn" type="url" placeholder="YouTube Shorts හෝ TikTok link" aria-label="Shorts link" style="flex:1"><button type="button" class="btn pri" id="svAdd">+ Add</button></div>
+    ${msg?`<div class="mu" role="status" style="font-size:13px;margin-bottom:6px">${esc(msg)}</div>`:""}
+    ${cur?`<div style="position:relative;width:100%;max-width:360px;margin:0 auto;aspect-ratio:9/16;max-height:70vh;background:#000;border-radius:14px;overflow:hidden"><iframe title="${esc(label)} ${i+1}" src="${esc(svEmbed(cur))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="width:100%;height:100%;border:0"></iframe></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;max-width:360px;margin-left:auto;margin-right:auto"><button type="button" class="btn" id="svPrev" aria-label="Previous short">◀</button><span class="mu" style="font-size:13px">${i+1} / ${list.length} · ${esc(label)}</span><button type="button" class="btn" id="svNext" aria-label="Next short">▶</button><button type="button" class="btn" id="svDel" aria-label="Remove this short">🗑</button></div>`
+    :`<p class="mu" style="font-size:13px">ඔයාගේ shorts links එකතු කරන්න. YouTube Shorts සහ TikTok (tiktok.com/@user/video/... link) වැඩ කරනවා.</p>`}`;
+  box.onclick=e=>{
+    const t=e.target.closest("button");if(!t)return;
+    const L=svLoad();
+    if(t.id==="svAdd"){
+      const inp=document.getElementById("svIn");const it=svParse(inp&&inp.value);
+      if(!it){renderSV("link එක වලංගු නැහැ. YouTube Shorts හෝ tiktok.com/@user/video/... link එකක් දෙන්න.");return;}
+      const rest=L.filter(x=>!(x.p===it.p&&x.id===it.id));
+      svSave([it,...rest]);window.SV_I=0;renderSV("එකතු කළා ✓");return;
+    }
+    if(!L.length)return;
+    if(t.id==="svNext"){window.SV_I=(window.SV_I+1)%L.length;renderSV();return;}
+    if(t.id==="svPrev"){window.SV_I=(window.SV_I-1+L.length)%L.length;renderSV();return;}
+    if(t.id==="svDel"){L.splice(window.SV_I,1);svSave(L);window.SV_I=0;renderSV("ඉවත් කළා.");return;}
+  };
 }
-function svLoad(){
-  const local=svLoadLocal();
-  const shared=(window.SV_SHARED||[]).filter(s=>!local.some(l=>l.p===s.p&&l.id===s.id));
-  return [...local,...shared.map(s=>({...s,shared:true}))];
-}
+const _openShortsPanel0=openShortsPanel;
+openShortsPanel=function(){_openShortsPanel0.apply(this,arguments);renderSV();};
+
+
+/* ===== v145: shared shorts for everyone (approved list from the worker, one-tap Share for any user) ===== */
+(function(){
+  const _svLoadLocal=svLoad, _svSaveLocal=svSave;
+  svLoad=function(){
+    const local=_svLoadLocal();
+    const shared=(window.SV_SHARED||[]).filter(s=>!local.some(l=>l.p===s.p&&l.id===s.id));
+    return [...local,...shared.map(s=>({...s,shared:true}))];
+  };
+  svSave=function(list){
+    const shared=window.SV_SHARED||[];
+    return _svSaveLocal(list.filter(x=>!x.shared&&!shared.some(s=>s.p===x.p&&s.id===x.id)));
+  };
+})();
 function svWorkerBase(){
   const u=(window.RS_CONFIG||{}).workerUrl||"";
   return u&&!u.includes("PASTE_")?u.replace(/\/+$/,""):"";
 }
-function svEmbed(it,autoplay){
-  if(it.p==="yt"){
-    const id=encodeURIComponent(it.id);
-    return `https://www.youtube.com/embed/${id}?playsinline=1&rel=0&loop=1&playlist=${id}${autoplay?"&autoplay=1":""}`;
-  }
-  return `https://www.tiktok.com/embed/v2/${encodeURIComponent(it.id)}`;
+async function svLoadShared(){
+  if(window.SV_SHARED_LOADED)return;
+  window.SV_SHARED_LOADED=true;
+  const base=svWorkerBase();if(!base)return;
+  try{
+    const r=await fetch(base+"/shorts",{cache:"no-cache"});
+    const d=await r.json();
+    window.SV_SHARED=(d.items||[]).filter(x=>x&&x.p&&x.id).map(x=>({p:x.p,id:x.id}));
+    renderSV();
+  }catch(e){ window.SV_SHARED_LOADED=false; }
 }
+async function svShare(){
+  const inp=document.getElementById("svIn");const url=((inp&&inp.value)||"").trim();
+  if(!svParse(url)){renderSV("link එක වලංගු නැහැ.");return;}
+  const base=svWorkerBase();
+  if(!base){renderSV("Share කරන්න දැනට ලබාගත නොහැකියි.");return;}
+  try{
+    const r=await fetch(base+"/shorts/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===429){renderSV("විනාඩියකට submit ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");return;}
+    if(!r.ok){renderSV(d.error||"Share වුණේ නැහැ.");return;}
+    if(d.status==="approved")renderSV("Share කළා ✓ හැමෝටම පෙනේ.");
+    else if(d.status==="exists")renderSV("මේක දැනටමත් හැමෝටම පෙන්වනවා ✓");
+    else renderSV("Share කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+  }catch(e){renderSV("Share වුණේ නැහැ (internet).");}
+}
+const _renderSV0=renderSV;
+renderSV=function(msg){
+  _renderSV0(msg);
+  const box=document.getElementById("svBox");
+  const row=box&&box.firstElementChild;
+  if(row&&!row.querySelector("#svShare")){
+    const b=document.createElement("button");
+    b.type="button";b.id="svShare";b.className="btn";b.textContent="🌍 Share";
+    b.setAttribute("aria-label","Share this short with everyone");
+    b.addEventListener("click",svShare);
+    row.appendChild(b);
+  }
+  svLoadShared();
+};
+
+
+/* ===== v146: Instagram-style controls on the Shorts viewer (right-side rail: like, save, share, up/down) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>@keyframes igPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}.ig-pop{animation:igPop .35s ease}.ig-rail{position:absolute;right:8px;bottom:14px;display:flex;flex-direction:column;gap:14px;align-items:center;z-index:2}.ig-rail button{background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}.ig-rail small{display:block;color:#fff;font-size:11px;margin-top:2px;text-align:center;text-shadow:0 1px 2px #000}</style>');
 function igKey(it){return it?it.p+":"+it.id:"";}
 function igSet(name){try{return new Set(JSON.parse(localStorage.getItem(name)||"[]"));}catch(e){return new Set();}}
 function igPut(name,set){try{localStorage.setItem(name,JSON.stringify([...set]));}catch(e){}}
-function svFilteredList(){
-  const all=svLoad();
-  if(svTab==="saved"){
-    const saved=igSet("rs_shorts_saved");
-    return all.filter(it=>saved.has(igKey(it)));
-  }
-  return all;
-}
-function igCur(){
-  const L=svFilteredList();
-  const i=Math.max(0,Math.min(window.SV_I||0,Math.max(0,L.length-1)));
-  return {item:L[i],list:L,i};
-}
-function svToast(msg){
-  const el=document.getElementById("ttToast");
-  if(!el||!msg)return;
-  el.textContent=msg;
-  el.classList.add("show");
-  clearTimeout(svToastTimer);
-  svToastTimer=setTimeout(()=>el.classList.remove("show"),2800);
-}
-function svStopAllMedia(){
-  const panel=document.getElementById("shortsPanel");
-  if(!panel)return;
-  panel.querySelectorAll("video").forEach(v=>{try{v.pause();}catch(e){}});
-  panel.querySelectorAll("iframe").forEach(f=>{
-    if(f.getAttribute("src")){f.dataset.src=f.getAttribute("src");f.removeAttribute("src");}
-  });
-}
-function svActivateSlide(idx){
-  const feed=document.getElementById("ttFeed");
-  if(!feed)return;
-  window.SV_I=idx;
-  const slides=feed.querySelectorAll(".tt-slide");
-  slides.forEach((s,i)=>{
-    const active=i===idx;
-    s.dataset.active=active?"1":"0";
-    const vid=s.querySelector("video");
-    if(vid){
-      vid.muted=svMuted;
-      vid.playbackRate=svSpeed;
-      if(active){vid.play().catch(()=>{});}
-      else{try{vid.pause();}catch(e){}}
+function igCur(){const L=svLoad();const i=window.SV_I||0;return {item:L[i],list:L,i};}
+function igRender(){
+  const box=document.getElementById("svBox");if(!box)return;
+  const holder=box.querySelector("iframe")&&box.querySelector("iframe").parentElement;
+  if(!holder)return;
+  const {item,list,i}=igCur();if(!item)return;
+  const k=igKey(item);
+  const liked=igSet("rs_shorts_likes").has(k), saved=igSet("rs_shorts_saved").has(k);
+  let rail=holder.querySelector(".ig-rail");
+  if(!rail){rail=document.createElement("div");rail.className="ig-rail";holder.appendChild(rail);}
+  rail.innerHTML=`<div><button type="button" data-ig="like" aria-label="Like" aria-pressed="${liked}">${liked?"❤️":"🤍"}</button><small>${liked?"1":"0"}</small></div>
+    <div><button type="button" data-ig="save" aria-label="Save" aria-pressed="${saved}">${saved?"🔖":"🏷️"}</button><small>${saved?"Saved":"Save"}</small></div>
+    <div><button type="button" data-ig="share" aria-label="Share">📤</button><small>Share</small></div>
+    <div><button type="button" data-ig="up" aria-label="Next short" ${i>=list.length-1?"disabled":""}>⬆️</button></div>
+    <div><button type="button" data-ig="down" aria-label="Previous short" ${i<=0?"disabled":""}>⬇️</button></div>`;
+  rail.onclick=e=>{
+    const b=e.target.closest("[data-ig]");if(!b)return;
+    const cur=igCur();const key=igKey(cur.item);
+    if(b.dataset.ig==="like"){
+      const set=igSet("rs_shorts_likes");
+      if(set.has(key))set.delete(key);else{set.add(key);b.classList.add("ig-pop");}
+      igPut("rs_shorts_likes",set);igRender();return;
     }
-    const ifr=s.querySelector("iframe");
-    if(ifr){
-      if(active){
-        const src=ifr.dataset.src;
-        if(src&&ifr.getAttribute("src")!==src)ifr.setAttribute("src",src);
-      }else if(ifr.getAttribute("src")){
-        ifr.dataset.src=ifr.getAttribute("src");
-        ifr.removeAttribute("src");
-      }
+    if(b.dataset.ig==="save"){
+      const set=igSet("rs_shorts_saved");
+      if(set.has(key))set.delete(key);else set.add(key);
+      igPut("rs_shorts_saved",set);igRender();return;
     }
-  });
+    if(b.dataset.ig==="share"){igShare(cur.item);return;}
+    if(b.dataset.ig==="up"&&cur.i<cur.list.length-1){window.SV_I=cur.i+1;renderSV();return;}
+    if(b.dataset.ig==="down"&&cur.i>0){window.SV_I=cur.i-1;renderSV();return;}
+  };
 }
-function svScrollTo(idx){
-  const feed=document.getElementById("ttFeed");
-  if(!feed)return;
-  const slides=feed.querySelectorAll(".tt-slide");
-  if(idx<0||idx>=slides.length)return;
-  slides[idx].scrollIntoView({behavior:"smooth",block:"start"});
+async function igShare(it){
+  if(!it)return;
+  const url=it.p==="yt"?`https://www.youtube.com/shorts/${it.id}`:`https://www.tiktok.com/@_/video/${it.id}`;
+  try{
+    if(navigator.share){await navigator.share({title:"RESearch Shorts",url});return;}
+    if(navigator.clipboard){await navigator.clipboard.writeText(url);renderSV("Link copy කළා ✓");return;}
+  }catch(e){ /* user cancelled the share sheet */ return; }
+  renderSV(url);
 }
-function svToggleSheet(force){
-  const bg=document.getElementById("ttSheetBg");
-  if(!bg)return;
-  const open=force!==undefined?force:!bg.classList.contains("open");
-  bg.classList.toggle("open",open);
-  if(open){const inp=document.getElementById("svIn");if(inp)setTimeout(()=>inp.focus(),80);}
-}
-function svSwitchTab(tab){
-  svTab=tab;
-  const panel=document.getElementById("shortsPanel");
-  if(!panel)return;
-  panel.querySelectorAll(".tt-tab").forEach(b=>b.classList.toggle("on",b.dataset.ttTab===tab));
-  const disc=document.getElementById("shortsDiscoverPane");
-  if(disc){
-    const isDisc=tab==="discover";
-    disc.classList.toggle("open",isDisc);
-    if(isDisc)svStopAllMedia();
-    else svActivateSlide(window.SV_I||0);
-  }
-  if(tab!=="discover"){window.SV_I=0;renderSV();}
-}
+const _renderSV1=renderSV;
+renderSV=function(msg){_renderSV1(msg);igRender();};
 
+
+/* ===== v147: user uploads of videos and photos in Shorts (approved uploads play for everyone) ===== */
+const SV_UP_TYPES=["video/mp4","video/webm","image/jpeg","image/png","image/webp"];
+const SV_UP_MAX=50*1024*1024;
 async function svLoadShared(){
   if(window.SV_SHARED_LOADED)return;
   window.SV_SHARED_LOADED=true;
@@ -4561,327 +3963,406 @@ async function svLoadShared(){
     const d=await r.json();
     window.SV_SHARED=(d.items||[]).filter(x=>x&&x.p&&x.id).map(x=>({p:x.p,id:x.id,key:x.key,src:x.src,kind:x.kind,type:x.type}));
     renderSV();
-  }catch(e){window.SV_SHARED_LOADED=false;}
+  }catch(e){ window.SV_SHARED_LOADED=false; }
 }
-async function svShare(){
-  const inp=document.getElementById("svIn");const url=((inp&&inp.value)||"").trim();
-  if(!svParse(url)){svToast("link එක වලංගු නැහැ.");return;}
-  const base=svWorkerBase();
-  if(!base){svToast("Share කරන්න දැනට ලබාගත නොහැකියි.");return;}
-  try{
-    const r=await fetch(base+"/shorts/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
-    const d=await r.json().catch(()=>({}));
-    if(r.status===429){svToast("විනාඩියකට submit ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");return;}
-    if(!r.ok){svToast(d.error||"Share වුණේ නැහැ.");return;}
-    if(inp)inp.value="";
-    svToggleSheet(false);
-    if(d.status==="approved"){
-      window.SV_SHARED_LOADED=false;svLoadShared();
-      svToast("Share කළා ✓ හැමෝටම පෙනේ.");
-    }else if(d.status==="exists")svToast("මේක දැනටමත් හැමෝටම පෙන්වනවා ✓");
-    else svToast("Share කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
-  }catch(e){svToast("Share වුණේ නැහැ (internet).");}
-}
-async function igShare(it){
-  if(!it)return;
-  const base=svWorkerBase();
-  const url=it.p==="yt"?`https://www.youtube.com/shorts/${it.id}`
-    :it.p==="up"?(base?base+(it.src||""):location.href)
-    :`https://www.tiktok.com/@_/video/${it.id}`;
-  try{
-    if(navigator.share){await navigator.share({title:"RESearch Shorts",url});return;}
-    if(navigator.clipboard){await navigator.clipboard.writeText(url);svToast("Link copy කළා ✓");return;}
-  }catch(e){return;}
-  svToast(url);
+function igRender(){
+  const box=document.getElementById("svBox");if(!box)return;
+  const holder=box.querySelector('div[style*="aspect-ratio"]');
+  if(!holder)return;
+  const {item,list,i}=igCur();if(!item)return;
+  const k=igKey(item);
+  const liked=igSet("rs_shorts_likes").has(k), saved=igSet("rs_shorts_saved").has(k);
+  let rail=holder.querySelector(".ig-rail");
+  if(!rail){rail=document.createElement("div");rail.className="ig-rail";holder.appendChild(rail);}
+  rail.innerHTML=`<div><button type="button" data-ig="like" aria-label="Like" aria-pressed="${liked}">${liked?"❤️":"🤍"}</button><small>${liked?"1":"0"}</small></div>
+    <div><button type="button" data-ig="save" aria-label="Save" aria-pressed="${saved}">${saved?"🔖":"🏷️"}</button><small>${saved?"Saved":"Save"}</small></div>
+    <div><button type="button" data-ig="share" aria-label="Share">📤</button><small>Share</small></div>
+    <div><button type="button" data-ig="up" aria-label="Next short" ${i>=list.length-1?"disabled":""}>⬆️</button></div>
+    <div><button type="button" data-ig="down" aria-label="Previous short" ${i<=0?"disabled":""}>⬇️</button></div>`;
+  rail.onclick=e=>{
+    const b=e.target.closest("[data-ig]");if(!b)return;
+    const cur=igCur();const key=igKey(cur.item);
+    if(b.dataset.ig==="like"){const set=igSet("rs_shorts_likes");if(set.has(key))set.delete(key);else{set.add(key);b.classList.add("ig-pop");}igPut("rs_shorts_likes",set);igRender();return;}
+    if(b.dataset.ig==="save"){const set=igSet("rs_shorts_saved");if(set.has(key))set.delete(key);else set.add(key);igPut("rs_shorts_saved",set);igRender();return;}
+    if(b.dataset.ig==="share"){igShare(cur.item);return;}
+    if(b.dataset.ig==="up"&&cur.i<cur.list.length-1){window.SV_I=cur.i+1;renderSV();return;}
+    if(b.dataset.ig==="down"&&cur.i>0){window.SV_I=cur.i-1;renderSV();return;}
+  };
 }
 async function svUploadFile(f){
   if(!f)return;
-  if(!SV_UP_TYPES.includes(f.type))return svToast("මෙම file type එක අනුමත නැහැ (mp4, webm, jpg, png, webp).");
-  if(f.size>SV_UP_MAX)return svToast("File එක 50MB ට වැඩියි.");
-  const base=svWorkerBase();if(!base)return svToast("Upload දැනට ලබාගත නොහැකියි.");
-  svToast("Upload වෙමින්… කරුණාකර රැඳී සිටින්න.");
+  if(!SV_UP_TYPES.includes(f.type))return renderSV("මෙම file type එක අනුමත නැහැ (mp4, webm, jpg, png, webp).");
+  if(f.size>SV_UP_MAX)return renderSV("File එක 50MB ට වැඩියි.");
+  const base=svWorkerBase();if(!base)return renderSV("Upload දැනට ලබාගත නොහැකියි.");
+  renderSV("Upload වෙමින්… කරුණාකර රැඳී සිටින්න.");
   try{
     const r=await fetch(base+"/shorts/upload",{method:"POST",headers:{"Content-Type":f.type},body:f});
     const d=await r.json().catch(()=>({}));
-    if(r.status===429)return svToast("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
-    if(!r.ok)return svToast(d.error||"Upload වුණේ නැහැ.");
-    svToggleSheet(false);
-    svToast("Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
-  }catch(e){svToast("Upload වුණේ නැහැ (internet).");}
+    if(r.status===429)return renderSV("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
+    if(!r.ok)return renderSV(d.error||"Upload වුණේ නැහැ.");
+    renderSV("Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+  }catch(e){renderSV("Upload වුණේ නැහැ (internet).");}
 }
 function svPickFile(){
   const inp=document.createElement("input");
   inp.type="file";inp.accept=SV_UP_TYPES.join(",");inp.style.display="none";document.body.appendChild(inp);
-  const clean=()=>{if(inp.parentNode)inp.remove();};
-  inp.addEventListener("change",()=>{const f=inp.files&&inp.files[0];clean();svUploadFile(f);});
-  inp.addEventListener("cancel",clean);
+  inp.addEventListener("change",()=>{const f=inp.files&&inp.files[0];inp.remove();svUploadFile(f);});
   inp.click();
 }
-function igRenderSlide(slide,it,idx,total){
-  const k=igKey(it);
-  const liked=igSet("rs_shorts_likes").has(k), saved=igSet("rs_shorts_saved").has(k);
-  const rail=slide.querySelector(".ig-rail");
-  if(!rail)return;
-  const canDel=!it.shared&&it.p!=="up";
-  rail.innerHTML=`
-    <div class="tt-avatar" aria-hidden="true">${it.p==="yt"?"▶":it.p==="up"?(it.kind==="video"?"🎬":"🖼️"):"♪"}</div>
-    <div class="tt-act"><button type="button" data-ig="like" aria-label="Like" aria-pressed="${liked}">${liked?"❤️":"🤍"}</button><small>${liked?"1":"0"}</small></div>
-    <div class="tt-act"><button type="button" data-ig="save" aria-label="Save" aria-pressed="${saved}">${saved?"🔖":"🏷️"}</button><small>${saved?"Saved":"Save"}</small></div>
-    <div class="tt-act"><button type="button" data-ig="share" aria-label="Share">📤</button><small>Share</small></div>
-    ${it.p==="up"&&it.kind==="video"?`<div class="tt-act"><button type="button" data-ig="mute" aria-label="${svMuted?"Unmute":"Mute"}">${svMuted?"🔇":"🔊"}</button><small>${svMuted?"Muted":"Sound"}</small></div><div class="tt-act"><button type="button" data-ig="speed" aria-label="Playback speed" style="font-size:13px;font-weight:700">${svSpeed}x</button><small>Speed</small></div>`:""}
-    ${canDel?`<div class="tt-act"><button type="button" data-ig="del" aria-label="Remove this short">🗑️</button></div>`:""}
-    <div class="tt-act"><button type="button" data-ig="up" aria-label="Previous short" ${idx<=0?"disabled":""}>⬆️</button></div>
-    <div class="tt-act"><button type="button" data-ig="down" aria-label="Next short" ${idx>=total-1?"disabled":""}>⬇️</button></div>
-    <div class="tt-disc" aria-hidden="true">🎵</div>`;
-}
-function svSpawnHeart(slide,x,y){
-  const h=document.createElement("div");
-  h.className="tt-heart";h.textContent="❤️";
-  h.style.left=x+"px";h.style.top=y+"px";
-  slide.appendChild(h);
-  setTimeout(()=>h.remove(),760);
-}
-function svLikeKey(key,onlyAdd){
-  const set=igSet("rs_shorts_likes");
-  if(onlyAdd&&set.has(key))return false;
-  if(set.has(key))set.delete(key);else set.add(key);
-  igPut("rs_shorts_likes",set);
-  return true;
-}
-
-function renderSV(msg){
-  if(msg)svToast(msg);
-  const feed=document.getElementById("ttFeed");
-  if(!feed)return;
-  if(svObserver){svObserver.disconnect();svObserver=null;}
-  const list=svFilteredList();
-  if(!list.length){
-    const emptyMsg=svTab==="saved"
-      ?"ඔයා තවම Shorts save කරලා නැහැ. 🏷️ Save ඔබලා එකතු කරගන්න."
-      :"ඔයාගේ Shorts feed එක හිස්. + ඔබලා YouTube Shorts, TikTok links හෝ Video/Photo upload කරන්න.";
-    feed.innerHTML=`<div class="tt-empty"><div style="font-size:44px">🎬</div><p style="margin:0;font-size:14px;max-width:290px;line-height:1.5">${esc(emptyMsg)}</p>${svTab==="foryou"?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn" id="ttEmptyAdd">+ Add / Upload</button><button type="button" class="btn" id="ttEmptyDisc" style="background:#26262e">🔍 Discover Shorts</button></div>`:""}</div>`;
-    const eb=document.getElementById("ttEmptyAdd");
-    if(eb)eb.onclick=()=>svToggleSheet(true);
-    const ed=document.getElementById("ttEmptyDisc");
-    if(ed)ed.onclick=()=>svSwitchTab("discover");
-    return;
+const _renderSV2=renderSV;
+renderSV=function(msg){
+  _renderSV2(msg);
+  const box=document.getElementById("svBox");if(!box)return;
+  const row=box.firstElementChild;
+  if(row&&!row.querySelector("#svUpload")){
+    const ub=document.createElement("button");
+    ub.type="button";ub.id="svUpload";ub.className="btn";ub.textContent="📤 Upload";
+    ub.setAttribute("aria-label","Upload a video or photo");
+    ub.addEventListener("click",svPickFile);
+    row.appendChild(ub);
   }
-  if(window.SV_I==null||window.SV_I<0||window.SV_I>=list.length)window.SV_I=0;
+  const holder=box.querySelector('div[style*="aspect-ratio"]');
+  const cur=igCur().item;
+  if(!holder||!cur||cur.p!=="up")return;
   const base=svWorkerBase();
-  feed.innerHTML="";
-  list.forEach((it,idx)=>{
-    const slide=document.createElement("div");
-    slide.className="tt-slide";
-    slide.dataset.idx=String(idx);
-    slide.dataset.kind=it.p;
-    const handle=it.p==="yt"?"@YouTube_Shorts":it.p==="up"?(it.kind==="video"?"@Community_Video":"@Community_Photo"):"@TikTok";
-    const badge=it.shared?"Shared":(it.p==="up"?"Upload":"My List");
-    let mediaHTML="";
-    if(it.p==="up"){
-      const url=esc(base+(it.src||""));
-      if(it.kind==="video"){
-        mediaHTML=`<video class="sv-media" src="${url}" playsinline loop preload="metadata"></video><div class="tt-prog"><i></i></div><div class="tt-pause-ind">▶</div>`;
-      }else{
-        mediaHTML=`<img class="sv-media" src="${url}" alt="Shared photo" loading="lazy">`;
-      }
-    }else{
-      const src=esc(svEmbed(it,idx===window.SV_I));
-      mediaHTML=`<iframe title="${esc(handle)} ${idx+1}" ${idx===window.SV_I?`src="${src}"`:`data-src="${src}"`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
-    }
-    slide.innerHTML=`
-      <div class="tt-media-wrap">${mediaHTML}</div>
-      <div class="tt-tap"></div>
-      <div class="tt-grad-bot"></div>
-      <div class="tt-meta">
-        <div class="tt-author">${esc(handle)} <span class="tt-badge">${esc(badge)}</span></div>
-        <div class="tt-cap">${idx+1} / ${list.length}</div>
-        <div class="tt-sound">🎵 Original Sound · RESearch Shorts</div>
-      </div>
-      <div class="ig-rail"></div>`;
-    igRenderSlide(slide,it,idx,list.length);
+  const want=cur.kind==="video"?"VIDEO":"IMG";
+  let m=holder.querySelector(".sv-media");
+  if(!m||m.tagName!==want){
+    if(m)m.remove();
+    holder.querySelectorAll("iframe").forEach(f=>f.remove());
+    m=document.createElement(cur.kind==="video"?"video":"img");
+    m.className="sv-media";
+    m.style.cssText="width:100%;height:100%;object-fit:contain;background:#000";
+    if(cur.kind==="video"){m.controls=true;m.playsInline=true;m.preload="metadata";}
+    else m.alt="Shared photo";
+    holder.insertBefore(m,holder.firstChild);
+  }
+  const url=base+(cur.src||"");
+  if(m.getAttribute("src")!==url)m.setAttribute("src",url);
+};
 
-    const vid=slide.querySelector("video");
-    if(vid){
-      const bar=slide.querySelector(".tt-prog>i");
-      vid.addEventListener("timeupdate",()=>{
-        if(bar&&vid.duration)bar.style.width=((vid.currentTime/vid.duration)*100)+"%";
-      });
-    }
-    let lastTap=0,tapTimer=null;
-    const tap=slide.querySelector(".tt-tap");
-    tap.addEventListener("click",e=>{
-      const now=Date.now();
-      if(now-lastTap<280){
-        clearTimeout(tapTimer);lastTap=0;
-        const rect=slide.getBoundingClientRect();
-        svSpawnHeart(slide,e.clientX-rect.left,e.clientY-rect.top);
-        svLikeKey(igKey(it),true);
-        igRenderSlide(slide,it,idx,list.length);
-        const lb=slide.querySelector('[data-ig="like"]');
-        if(lb)lb.classList.add("ig-pop");
-        return;
-      }
-      lastTap=now;
-      if(vid){
-        tapTimer=setTimeout(()=>{
-          const ind=slide.querySelector(".tt-pause-ind");
-          if(vid.paused){vid.play().catch(()=>{});if(ind){ind.textContent="▶";ind.classList.add("show");setTimeout(()=>ind.classList.remove("show"),380);}}
-          else{vid.pause();if(ind){ind.textContent="⏸";ind.classList.add("show");setTimeout(()=>ind.classList.remove("show"),450);}}
-        },220);
-      }
-    });
 
-    slide.querySelector(".ig-rail").addEventListener("click",e=>{
-      const b=e.target.closest("[data-ig]");if(!b)return;
-      const act=b.dataset.ig;
-      const key=igKey(it);
-      if(act==="like"){
-        svLikeKey(key,false);
-        igRenderSlide(slide,it,idx,list.length);
-        const nb=slide.querySelector('[data-ig="like"]');
-        if(nb&&igSet("rs_shorts_likes").has(key))nb.classList.add("ig-pop");
-        return;
-      }
-      if(act==="save"){
-        const set=igSet("rs_shorts_saved");
-        if(set.has(key))set.delete(key);else set.add(key);
-        igPut("rs_shorts_saved",set);
-        if(svTab==="saved"&&!set.has(key))renderSV("Saved වලින් ඉවත් කළා.");
-        else igRenderSlide(slide,it,idx,list.length);
-        return;
-      }
-      if(act==="share"){igShare(it);return;}
-      if(act==="mute"){
-        svMuted=!svMuted;
-        feed.querySelectorAll("video").forEach(v=>{v.muted=svMuted;});
-        igRenderSlide(slide,it,idx,list.length);
-        return;
-      }
-      if(act==="speed"){
-        svSpeed=svSpeed===1?1.5:svSpeed===1.5?2:1;
-        feed.querySelectorAll("video").forEach(v=>{v.playbackRate=svSpeed;});
-        igRenderSlide(slide,it,idx,list.length);
-        svToast(`Speed: ${svSpeed}x`);
-        return;
-      }
-      if(act==="del"){
-        const local=svLoadLocal().filter(x=>!(x.p===it.p&&x.id===it.id));
-        svSave(local);
-        window.SV_I=Math.max(0,idx-1);
-        renderSV("ඉවත් කළා.");
-        return;
-      }
-      if(act==="up"){svScrollTo(idx-1);return;}
-      if(act==="down"){svScrollTo(idx+1);return;}
-    });
-
-    feed.appendChild(slide);
+/* ===== v148: AI assistant modal for the Shorts viewer (uses the worker's AI route; the AI does not watch the video) ===== */
+function svAskAI(question){
+  const base=svWorkerBase();
+  if(!base)return Promise.resolve({error:"AI දැනට ලබාගත නොහැකියි."});
+  const lang=(typeof UL==="string"&&["si","en","ta"].includes(UL))?UL:"auto";
+  const url=`${base}/?q=${encodeURIComponent(question)}&lang=${encodeURIComponent(lang)}&type=ai`;
+  return fetch(url,{cache:"no-cache"})
+    .then(r=>r.json().catch(()=>({})).then(d=>r.ok?d:{error:d.error||"AI පිළිතුර ලබාගත නොහැකි වුණා."}))
+    .catch(()=>({error:"AI පිළිතුර ලබාගත නොහැකි වුණා (internet)."}));
+}
+function openShortsAI(){
+  const presets=["මේ shorts වර්ගයේ content ගැන කෙටියෙන් කියන්න","මේ topic එක සරලව පැහැදිලි කරන්න","මේ topic එකට අදාළ තවත් දේවල් යෝජනා කරන්න"];
+  const chips=presets.map((p,i)=>`<button type="button" class="btn" data-ai-preset="${i}" style="margin:3px;font-size:12px">${esc(p)}</button>`).join("");
+  openM("🤖 AI සහායක",`<p class="mu" style="font-size:12px;line-height:1.5">AI මේ video එක <b>බලන්නේ නැහැ</b>. ඔබේ ප්‍රශ්නයට පමණක් පිළිතුරු දෙනවා. ප්‍රශ්නය ඔබම ලියන්න.</p>
+    <div style="margin:6px 0">${chips}</div>
+    <textarea id="aiQ" rows="3" maxlength="400" placeholder="ඔබේ ප්‍රශ්නය…" aria-label="AI question" style="width:100%;box-sizing:border-box"></textarea>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn pri" id="aiAsk">පිළිතුර ලබාගන්න</button></div>
+    <div id="aiOut" role="status" style="margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-wrap"></div>`,
+  ()=>{
+    const mbd=document.getElementById("mbd");if(!mbd)return;
+    mbd.onclick=async e=>{
+      const pr=e.target.closest("[data-ai-preset]");
+      if(pr){document.getElementById("aiQ").value=presets[+pr.dataset.aiPreset];return;}
+      if(!e.target.closest("#aiAsk"))return;
+      const q=(document.getElementById("aiQ").value||"").trim();
+      const out=document.getElementById("aiOut");
+      if(!q){out.textContent="ප්‍රශ්නයක් ලියන්න.";return;}
+      out.textContent="සොයමින්…";
+      const d=await svAskAI(q);
+      if(d.error){out.textContent=d.error;return;}
+      const ans=(d.answer||"").trim()||"දැනට පිළිතුරක් නැහැ. පහත sources බලන්න.";
+      const srcs=(d.results||[]).filter(r=>/^https?:\/\//i.test(r.url||"")).slice(0,5)
+        .map(r=>`<div style="margin-top:4px"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a></div>`).join("");
+      out.innerHTML=esc(ans)+(srcs?`<div class="mu" style="font-size:12px;margin-top:10px">මූලාශ්‍ර:</div>${srcs}`:"");
+    };
   });
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest('[data-ig="ai"]'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openShortsAI();
+},true);
+const _renderSV3=renderSV;
+renderSV=function(msg){
+  _renderSV3(msg);
+  const rail=document.querySelector("#svBox .ig-rail");
+  if(rail&&!rail.querySelector('[data-ig="ai"]')){
+    const d=document.createElement("div");
+    d.innerHTML='<button type="button" data-ig="ai" aria-label="Ask AI about this topic">🤖</button><small>AI</small>';
+    rail.appendChild(d);
+  }
+};
 
-  if(typeof IntersectionObserver==="function"){
-    svObserver=new IntersectionObserver(entries=>{
-      entries.forEach(en=>{
-        if(en.isIntersecting&&en.intersectionRatio>=0.6){
-          svActivateSlide(+en.target.dataset.idx);
-        }
-      });
-    },{root:feed,threshold:0.6});
-    feed.querySelectorAll(".tt-slide").forEach(s=>svObserver.observe(s));
-  }
-  svScrollTo(window.SV_I||0);
-  svActivateSlide(window.SV_I||0);
-  svLoadShared();
-}
 
-function openShortsPanel(){
-  let panel=document.getElementById("shortsPanel");
-  if(!panel){
-    panel=document.createElement("div");
-    panel.id="shortsPanel";
-    panel.setAttribute("role","dialog");
-    panel.setAttribute("aria-label","Shorts");
-    panel.innerHTML=`
-      <div class="tt-stage">
-        <div class="tt-top">
-          <button type="button" id="shortsClose" class="tt-icon-btn" aria-label="Close">✕</button>
-          <div class="tt-tabs" role="tablist">
-            <button type="button" class="tt-tab on" data-tt-tab="foryou">For You</button>
-            <button type="button" class="tt-tab" data-tt-tab="saved">Saved</button>
-            <button type="button" class="tt-tab" data-tt-tab="discover">Discover</button>
-          </div>
-          <button type="button" id="ttOpenAdd" class="tt-icon-btn" aria-label="Add or upload short">＋</button>
-        </div>
-        <div class="tt-feed" id="ttFeed"></div>
-        <div class="tt-discover-pane" id="shortsDiscoverPane"><div id="shortsSlot"></div></div>
-        <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
-        <div class="tt-sheet-bg" id="ttSheetBg">
-          <div class="tt-sheet">
-            <div class="tt-sheet-h"><span>🎬 Add to Shorts</span><button type="button" id="ttSheetClose" class="tt-icon-btn" aria-label="Close sheet">✕</button></div>
-            <input id="svIn" type="url" placeholder="YouTube Shorts හෝ TikTok link දාන්න..." aria-label="Shorts link">
-            <div class="tt-sheet-actions">
-              <button type="button" class="tt-btn pri" id="svAdd">+ My Feed</button>
-              <button type="button" class="tt-btn" id="svShare">🌍 Share Everyone</button>
-              <button type="button" class="tt-btn full" id="svUpload">📤 Upload Video / Photo (max 50MB)</button>
-            </div>
-          </div>
-        </div>
-      </div>`;
-    document.body.appendChild(panel);
-    panel.querySelector("#shortsClose").addEventListener("click",closeShortsPanel);
-    panel.querySelector("#ttOpenAdd").addEventListener("click",()=>svToggleSheet(true));
-    panel.querySelector("#ttSheetClose").addEventListener("click",()=>svToggleSheet(false));
-    panel.querySelector("#ttSheetBg").addEventListener("click",e=>{if(e.target.id==="ttSheetBg")svToggleSheet(false);});
-    panel.querySelectorAll(".tt-tab").forEach(b=>b.addEventListener("click",()=>svSwitchTab(b.dataset.ttTab)));
-    panel.querySelector("#svAdd").addEventListener("click",()=>{
-      const inp=document.getElementById("svIn");const it=svParse(inp&&inp.value);
-      if(!it){svToast("link එක වලංගු නැහැ. YouTube Shorts හෝ tiktok.com/@user/video/... link එකක් දෙන්න.");return;}
-      const rest=svLoadLocal().filter(x=>!(x.p===it.p&&x.id===it.id));
-      svSave([it,...rest]);
-      if(inp)inp.value="";
-      svTab="foryou";
-      panel.querySelectorAll(".tt-tab").forEach(b=>b.classList.toggle("on",b.dataset.ttTab==="foryou"));
-      document.getElementById("shortsDiscoverPane")?.classList.remove("open");
-      window.SV_I=0;
-      svToggleSheet(false);
-      renderSV("එකතු කළා ✓");
-    });
-    panel.querySelector("#svShare").addEventListener("click",svShare);
-    panel.querySelector("#svUpload").addEventListener("click",svPickFile);
+/* ===== v149: AI summary panel on the search results page (uses the worker's AI route with web results + RESearch data) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>#aiPanel{margin:10px 0 14px;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;background:var(--card)}#aiPanel .ai-h{font-weight:700;margin-bottom:6px}#aiPanel .ai-turn{margin:8px 0;font-size:14px;line-height:1.6;white-space:pre-wrap}#aiPanel .ai-q{color:var(--mu);font-size:13px}#aiPanel .ai-src a{display:block;font-size:13px;margin-top:3px}</style>');
+const AI_CHAT={query:"",turns:[]};
+function aiPanelEl(){
+  const res=document.getElementById("res");if(!res)return null;
+  let p=document.getElementById("aiPanel");
+  if(!p){
+    p=document.createElement("div");p.id="aiPanel";
+    p.innerHTML='<div class="ai-h">🤖 AI සාරාංශය</div><div class="mu" style="font-size:12px;margin-bottom:8px">ඔයාගේ search එකට අදාළ වෙබ් ප්‍රතිඵල සහ RESearch දත්ත පාවිච්චි කරලා AI පිළිතුරක් හදනවා.</div><div id="aiBody"></div><div id="aiFollow" style="display:none;margin-top:8px"><div class="row"><input id="aiFollowIn" placeholder="තවත් ප්‍රශ්නයක් ඇහන්න…" aria-label="Follow-up question" style="flex:1" maxlength="300"><button type="button" class="btn pri" id="aiFollowGo">ඇහන්න</button></div></div>';
+    const rh=res.querySelector(".rh");
+    if(rh)rh.after(p);else res.prepend(p);
   }
-  const sw=document.querySelector(".shorts-wrap");
-  const slot=document.getElementById("shortsSlot");
-  if(sw&&slot){
-    if(!shortsHome)shortsHome=sw.parentNode;
-    slot.appendChild(sw);
-  }else if(slot){
-    slot.innerHTML='<p class="mu">Shorts දැනට ලබාගත නොහැකියි.</p>';
-  }
-  panel.classList.add("open");
-  renderSV();
+  return p;
 }
-function closeShortsPanel(){
-  svStopAllMedia();
-  svToggleSheet(false);
-  const panel=document.getElementById("shortsPanel");
-  const sw=panel&&panel.querySelector(".shorts-wrap");
-  if(sw&&shortsHome)shortsHome.appendChild(sw);
-  if(panel)panel.classList.remove("open");
-}
-document.addEventListener("keydown",e=>{
-  const panel=document.getElementById("shortsPanel");
-  if(!panel||!panel.classList.contains("open"))return;
-  if(e.key==="Escape"){
-    const bg=document.getElementById("ttSheetBg");
-    if(bg&&bg.classList.contains("open"))svToggleSheet(false);
-    else closeShortsPanel();
+function aiRender(){
+  const body=document.getElementById("aiBody");if(!body)return;
+  if(!AI_CHAT.turns.length){
+    body.innerHTML=`<button type="button" class="btn pri" id="aiStart">🤖 AI සාරාංශය ලබාගන්න</button>`;
+    document.getElementById("aiFollow").style.display="none";
     return;
   }
-  if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
-  if(e.key==="ArrowDown"||e.key==="PageDown"){e.preventDefault();svScrollTo((window.SV_I||0)+1);}
-  if(e.key==="ArrowUp"||e.key==="PageUp"){e.preventDefault();svScrollTo((window.SV_I||0)-1);}
-});
+  body.innerHTML=AI_CHAT.turns.map(t=>`<div class="ai-q">ප්‍රශ්නය: ${esc(t.q)}</div><div class="ai-turn">${esc(t.answer)}</div>${t.sources&&t.sources.length?`<div class="ai-src"><div class="mu" style="font-size:12px;margin-top:4px">මූලාශ්‍ර:</div>${t.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join("")}</div>`:""}`).join("");
+  document.getElementById("aiFollow").style.display="block";
+}
+async function aiAsk(question,context){
+  const base=svWorkerBase();
+  const body=document.getElementById("aiBody");
+  if(!base){if(body)body.innerHTML='<p class="mu">AI දැනට ලබාගත නොහැකියි.</p>';return;}
+  const lang=(typeof UL==="string"&&["si","en","ta"].includes(UL))?UL:"auto";
+  const q=context?`${context}\n\nFollow-up: ${question}`:question;
+  if(body)body.insertAdjacentHTML("beforeend",'<div class="mu" id="aiBusy" role="status" style="font-size:13px">සොයමින්…</div>');
+  try{
+    const r=await fetch(`${base}/?q=${encodeURIComponent(q.slice(0,1200))}&lang=${encodeURIComponent(lang)}&type=ai`,{cache:"no-cache"});
+    const d=await r.json().catch(()=>({}));
+    document.getElementById("aiBusy")?.remove();
+    if(!r.ok){AI_CHAT.turns.push({q:question,answer:d.error||"පිළිතුර ලබාගත නොහැකි වුණා.",sources:[]});}
+    else{
+      const sources=(d.results||[]).filter(x=>/^https?:\/\//i.test(x.url||"")).slice(0,5).map(x=>({title:x.title,url:x.url}));
+      AI_CHAT.turns.push({q:question,answer:(d.answer||"").trim()||"දැනට පිළිතුරක් නැහැ. පහත මූලාශ්‍ර බලන්න.",sources});
+    }
+  }catch(e){
+    document.getElementById("aiBusy")?.remove();
+    AI_CHAT.turns.push({q:question,answer:"පිළිතුර ලබාගත නොහැකි වුණා (internet).",sources:[]});
+  }
+  aiRender();
+}
 document.addEventListener("click",e=>{
-  const b=e.target.closest('[data-bnav="shorts"]');if(!b)return;
-  e.preventDefault();e.stopImmediatePropagation();
-  openShortsPanel();
+  if(e.target.closest("#aiStart")){
+    if(!AI_CHAT.query)return;
+    aiAsk(AI_CHAT.query,"");
+    return;
+  }
+  if(e.target.closest("#aiFollowGo")){
+    const inp=document.getElementById("aiFollowIn");const q=((inp&&inp.value)||"").trim();
+    if(!q)return;
+    inp.value="";
+    const last=AI_CHAT.turns[AI_CHAT.turns.length-1];
+    const ctx=last?`Previous question: ${last.q}\nPrevious answer: ${last.answer.slice(0,600)}`:"";
+    aiAsk(q,ctx);
+  }
+});
+const _doSearch9=window.doSearch;
+window.doSearch=function(q){
+  const r=_doSearch9.apply(this,arguments);
+  const query=String(q||"").trim();
+  setTimeout(()=>{
+    if(!query)return;
+    AI_CHAT.query=query;AI_CHAT.turns=[];
+    if(aiPanelEl())aiRender();
+  },200);
+  return r;
+};
+
+
+/* ===== v150: Hotel and restaurant web search in Travel (Brave + Sri Lanka index via the worker, Google-style results) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>.hr-res{margin-top:10px}.hr-item{padding:8px 0;border-bottom:1px solid var(--bd)}.hr-item a.t{font-size:16px;text-decoration:none;color:var(--ac)}.hr-item .u{font-size:12px;color:var(--mu);word-break:break-all}.hr-item .s{font-size:13px;margin-top:3px;line-height:1.5}</style>');
+const HR_CITIES=["Colombo","Galle","Kandy","Ella","Mirissa","Nuwara Eliya","Sigiriya","Hikkaduwa","Negombo","Trincomalee"];
+function hrBox(){
+  const kind=TT_TAB==="restaurants"?"restaurant":"hotel";
+  const chips=HR_CITIES.map(c=>`<button type="button" class="pill pill-btn" data-hrc="${esc(c)}" style="margin:2px;font-size:12px">${esc(c)}</button>`).join("");
+  return `<div id="hrBox" data-kind="${kind}" style="margin-bottom:10px">
+    <div class="row" style="flex-wrap:wrap"><input id="hrQ" type="search" placeholder="${kind==="hotel"?"ප්‍රදේශය හෝ hotel නම (උදා: Galle)":"ප්‍රදේශය හෝ restaurant නම (උදා: Kandy)"}" aria-label="Search hotels or restaurants" style="flex:1;min-width:180px"><button type="button" class="btn pri" id="hrGo">🔎 සොයන්න</button></div>
+    <div style="margin-top:6px">${chips}</div>
+    <div id="hrOut" class="hr-res" role="status"></div>
+  </div>`;
+}
+function hrRender(items){
+  const out=document.getElementById("hrOut");if(!out)return;
+  if(!items.length){out.innerHTML='<p class="mu" style="font-size:13px">ප්‍රතිඵල නැහැ. වෙනත් වචනයකින් උත්සාහ කරන්න.</p>';return;}
+  out.innerHTML=items.map(r=>{
+    let host=""; try{host=new URL(r.url).hostname;}catch(e){}
+    return `<div class="hr-item"><a class="t" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||host)}</a><div class="u">${esc(host)}</div>${r.snippet?`<div class="s">${esc(r.snippet)}</div>`:""}</div>`;
+  }).join("");
+}
+async function hrSearch(text){
+  const kind=(document.getElementById("hrBox")||{}).dataset?.kind||"hotel";
+  const base=svWorkerBase();
+  const out=document.getElementById("hrOut");
+  const q=String(text||"").trim();
+  if(!q){if(out)out.innerHTML='<p class="mu" style="font-size:13px">ප්‍රදේශයක් හෝ නමක් ලියන්න.</p>';return;}
+  if(!base){if(out)out.innerHTML='<p class="mu" style="font-size:13px">සෙවීම දැනට ලබාගත නොහැකියි.</p>';return;}
+  const full=`${q} ${kind} Sri Lanka`;
+  const lang=(typeof UL==="string"&&["si","en","ta"].includes(UL))?UL:"auto";
+  if(out)out.innerHTML='<p class="mu" role="status" style="font-size:13px">සොයමින්…</p>';
+  try{
+    const r=await fetch(`${base}/?type=web&q=${encodeURIComponent(full)}&lang=${encodeURIComponent(lang)}`,{cache:"no-cache"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){if(out)out.innerHTML=`<p class="mu" style="font-size:13px">${esc(d.error||"සෙවීම අසාර්ථකයි.")}</p>`;return;}
+    hrRender((d.results||[]).filter(x=>/^https?:\/\//i.test(x.url||"")));
+  }catch(e){if(out)out.innerHTML='<p class="mu" style="font-size:13px">සෙවීම අසාර්ථකයි (internet).</p>';}
+}
+const _ttRender3=ttRender;
+ttRender=function(){
+  _ttRender3.apply(this,arguments);
+  const mbd=document.getElementById("mbd");
+  if(!mbd||!(TT_TAB==="hotels"||TT_TAB==="restaurants"))return;
+  const tabs=mbd.firstElementChild;
+  if(tabs&&!document.getElementById("hrBox"))tabs.insertAdjacentHTML("afterend",hrBox());
+};
+document.addEventListener("click",e=>{
+  const go=e.target.closest("#hrGo");
+  if(go){hrSearch(document.getElementById("hrQ").value);return;}
+  const c=e.target.closest("[data-hrc]");
+  if(c){const inp=document.getElementById("hrQ");if(inp)inp.value=c.dataset.hrc;hrSearch(c.dataset.hrc);return;}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target&&e.target.id==="hrQ")hrSearch(e.target.value);
+});
+
+
+/* ===== v153: user data sync (login required) and uploads tied to the logged-in user ===== */
+const MY_DATA_KEYS=["rs_travel","rs_trip","rs_shorts_local","rs_shorts_likes","rs_shorts_saved","rs_qlinks"];
+let myPushTimer=null;
+function myLoggedIn(){return !!(typeof me!=="undefined"&&me&&me.idToken);}
+function myCollect(){
+  const out={};
+  MY_DATA_KEYS.forEach(k=>{
+    const raw=localStorage.getItem(k);
+    if(raw!==null){try{out[k]=JSON.parse(raw);}catch(e){}}
+  });
+  return out;
+}
+async function myPush(){
+  const base=svWorkerBase();
+  if(!base||!myLoggedIn())return;
+  try{
+    const r=await fetch(base+"/my/data",{method:"PUT",headers:{"Content-Type":"application/json",...authHdr()},body:JSON.stringify(myCollect())});
+    if(r.status===401)window.MY_SYNC_NOTE="Login එක කල් ඉකුත් වෙලා. නැවත login වෙන්න.";
+  }catch(e){}
+}
+function myScheduleSave(){
+  if(!myLoggedIn())return;
+  clearTimeout(myPushTimer);
+  myPushTimer=setTimeout(myPush,2000);
+}
+async function myPull(){
+  const base=svWorkerBase();
+  if(!base||!myLoggedIn())return;
+  try{
+    const r=await fetch(base+"/my/data",{headers:{...authHdr()},cache:"no-cache"});
+    if(!r.ok)return;
+    const d=(await r.json()).data||{};
+    let changed=false;
+    MY_DATA_KEYS.forEach(k=>{
+      // Server copy fills an empty device. A device that already has data keeps its own and sends it up.
+      if(d[k]!==undefined&&localStorage.getItem(k)===null){localStorage.setItem(k,JSON.stringify(d[k]));changed=true;}
+    });
+    if(changed)window.SV_SHARED_LOADED=false;
+    myPush();
+  }catch(e){}
+}
+(function(){
+  const _setItem=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){
+    _setItem.call(this,k,v);
+    if(this===localStorage&&MY_DATA_KEYS.includes(k))myScheduleSave();
+  };
+})();
+// Pull the user's data right after login
+(function(){
+  let seen=false;
+  setInterval(()=>{
+    if(myLoggedIn()&&!seen){seen=true;myPull();}
+    if(!myLoggedIn())seen=false;
+  },1500);
+})();
+// Uploads: logged-in users upload to their own folder; others use the anonymous upload
+const _svUploadFile0=svUploadFile;
+svUploadFile=async function(f){
+  if(!f)return;
+  if(!SV_UP_TYPES.includes(f.type))return renderSV("මෙම file type එක අනුමත නැහැ (mp4, webm, jpg, png, webp).");
+  if(f.size>SV_UP_MAX)return renderSV("File එක 50MB ට වැඩියි.");
+  const base=svWorkerBase();if(!base)return renderSV("Upload දැනට ලබාගත නොහැකියි.");
+  const path=myLoggedIn()?"/my/upload":"/shorts/upload";
+  renderSV("Upload වෙමින්… කරුණාකර රැඳී සිටින්න.");
+  try{
+    const r=await fetch(base+path,{method:"POST",headers:{"Content-Type":f.type,...(myLoggedIn()?authHdr():{})},body:f});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===429)return renderSV("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
+    if(r.status===401)return renderSV("Upload කරන්න login වෙන්න.");
+    if(!r.ok)return renderSV(d.error||"Upload වුණේ නැහැ.");
+    renderSV(myLoggedIn()?"Upload කළා ✓ ඔයාගේ uploads වල පෙනේ. Admin අනුමත කළ පසු හැමෝටම පෙනේ.":"Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+  }catch(e){renderSV("Upload වුණේ නැහැ (internet).");}
+};
+
+
+/* ===== v154: AI chat (ChatGPT-style conversation; the worker's AI route does the answering) ===== */
+document.head.insertAdjacentHTML("beforeend",'<style>#aiChat{display:flex;flex-direction:column;gap:8px;max-height:70vh}#aiChat .ac-log{overflow:auto;flex:1;min-height:200px;padding:4px}#aiChat .ac-m{padding:9px 12px;border-radius:12px;margin:6px 0;max-width:92%;font-size:14px;line-height:1.6;white-space:pre-wrap}#aiChat .ac-u{margin-left:auto;background:var(--ac);color:#fff}#aiChat .ac-a{background:var(--card);border:1px solid var(--bd)}#aiChat .ac-src{font-size:12px;margin-top:4px}#aiChat .ac-src a{display:block}</style>');
+const AC_KEY="rs_ai_chat", AC_MAX=30, AC_CTX_TURNS=4;
+function acLoad(){try{const v=JSON.parse(localStorage.getItem(AC_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return[];}}
+function acSave(list){try{localStorage.setItem(AC_KEY,JSON.stringify(list.slice(-AC_MAX)));}catch(e){}}
+function acBuildContext(list){
+  const recent=list.slice(-AC_CTX_TURNS*2);
+  if(!recent.length)return "";
+  return recent.map(m=>`${m.role==="user"?"User":"Assistant"}: ${String(m.text).slice(0,500)}`).join("\n");
+}
+function acRender(){
+  const log=document.querySelector("#aiChat .ac-log");if(!log)return;
+  const list=acLoad();
+  log.innerHTML=list.length?list.map(m=>`<div class="ac-m ${m.role==="user"?"ac-u":"ac-a"}">${esc(m.text)}${m.sources&&m.sources.length?`<div class="ac-src">${m.sources.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join("")}</div>`:""}</div>`).join(""):'<p class="mu" style="font-size:13px">ප්‍රශ්නයක් ලියලා ඇහන්න. උදා: "Galle ගමනට කළ යුතු දේවල් මොනවාද?"</p>';
+  log.scrollTop=log.scrollHeight;
+}
+async function acSend(text){
+  const q=String(text||"").trim().slice(0,400);
+  if(!q)return;
+  const base=svWorkerBase();
+  const list=acLoad();
+  const ctx=acBuildContext(list);
+  list.push({role:"user",text:q});
+  acSave(list);acRender();
+  const status=document.querySelector("#aiChat .ac-status");
+  if(status)status.textContent="ලියමින්…";
+  let reply={text:"AI දැනට ලබාගත නොහැකියි.",sources:[]};
+  if(base){
+    const lang=(typeof UL==="string"&&["si","en","ta"].includes(UL))?UL:"auto";
+    const full=ctx?`${ctx}\nUser: ${q}`:q;
+    try{
+      const r=await fetch(`${base}/?q=${encodeURIComponent(full.slice(0,1500))}&lang=${encodeURIComponent(lang)}&type=ai`,{cache:"no-cache"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)reply={text:d.error||"පිළිතුර ලබාගත නොහැකි වුණා.",sources:[]};
+      else reply={text:(d.answer||"").trim()||"දැනට පිළිතුරක් නැහැ.",sources:(d.results||[]).filter(x=>/^https?:\/\//i.test(x.url||"")).slice(0,4).map(x=>({title:x.title,url:x.url}))};
+    }catch(e){reply={text:"පිළිතුර ලබාගත නොහැකි වුණා (internet).",sources:[]};}
+  }
+  const after=acLoad();
+  after.push({role:"assistant",text:reply.text,sources:reply.sources});
+  acSave(after);
+  if(status)status.textContent="";
+  acRender();
+}
+function openAIChat(){
+  openM("🤖 AI chat",`<div id="aiChat">
+    <div class="ac-log" role="log" aria-live="polite"></div>
+    <div class="ac-status mu" role="status" style="font-size:12px;min-height:16px"></div>
+    <div class="row" style="flex-wrap:wrap"><input id="acIn" placeholder="ඔයාගේ ප්‍රශ්නය…" aria-label="Message" maxlength="400" style="flex:1;min-width:160px"><button type="button" class="btn pri" id="acSend">යවන්න</button><button type="button" class="btn" id="acClear">මකන්න</button></div>
+    <div class="mu" style="font-size:11px">AI වැරදි වෙන්න පුළුවන්. වැදගත් තීරණ ගන්නවාට පෙර මූලාශ්‍ර බලන්න.</div>
+  </div>`,()=>{
+    acRender();
+    const mbd=document.getElementById("mbd");
+    mbd.onclick=e=>{
+      if(e.target.closest("#acSend")){const i=document.getElementById("acIn");const t=i.value;i.value="";acSend(t);return;}
+      if(e.target.closest("#acClear")){acSave([]);acRender();return;}
+    };
+    mbd.onkeydown=e=>{if(e.key==="Enter"&&e.target.id==="acIn"){const t=e.target.value;e.target.value="";acSend(t);}};
+    setTimeout(()=>{const i=document.getElementById("acIn");if(i)i.focus();},50);
+  });
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-qa]");if(!b)return;
+  if(b.dataset.qa==="aichat"){openAIChat();e.stopImmediatePropagation();}
 },true);

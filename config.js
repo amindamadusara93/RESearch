@@ -5,7 +5,7 @@ window.RS_CONFIG = {
   workerUrl:       "PASTE_WORKER_URL_HERE",                        // https://xxxx.workers.dev
   googleCxId:      "74cfd5fe20a2245ec",                            // Programmable Search cx
   wishlistCsvUrl: "",   // Google Sheet → File → Share → Publish to web → CSV link (leave empty to show setup help)
-  googleClientId:  "YOUR-CLIENT-ID.apps.googleusercontent.com",    // Gmail login (Web application)
+  googleClientId:  "930980341937-5ec79oagqaq7a4anf1b7ujgotvu6h6aa.apps.googleusercontent.com",    // Gmail login (Web application)
   supabaseUrl:     "https://YOUR-PROJECT-REF.supabase.co",         // optional: sync
   supabaseAnonKey: "YOUR-ANON-PUBLIC-KEY",                         // optional: sync (anon key only)
   supportEmail:    "support@research.lk",                          // feedback / report links

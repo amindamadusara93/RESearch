@@ -42,7 +42,14 @@ function loginGis() {
   openM("👤 Login", `<p class="mu">Gmail account එකෙන් login වෙන්න:</p><div id="gisBtn" style="display:flex;justify-content:center;margin-top:12px"></div>`);
   loadGis(() => {
     google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGisCredential });
-    google.accounts.id.renderButton(document.getElementById("gisBtn"), { theme: "outline", size: "large", text: "continue_with", width: 260 });
+    const holder = document.getElementById("gisBtn");
+    google.accounts.id.renderButton(holder, { theme: "outline", size: "large", text: "continue_with", width: 260 });
+    // If Google did not draw its button, explain why instead of showing an empty box.
+    setTimeout(() => {
+      if (holder && holder.childElementCount === 0) {
+        holder.innerHTML = '<p class="mu" role="alert" style="font-size:13px;line-height:1.6;text-align:center">Google login button එක load වුණේ නැහැ.<br>1) Google Cloud එකේ Authorized JavaScript origins වලට <b>https://rawanasearch.github.io</b> එකතු කරලා තියෙනවාද බලන්න.<br>2) Ad blocker එක disable කරලා නැවත උත්සාහ කරන්න.<br>3) Ctrl+Shift+R දාන්න.</p>';
+      }
+    }, 3000);
   });
 }
 

@@ -342,274 +342,10 @@ async function apiSearch(request, env, url, ctx) {
 }
 
 
-/* Google Translate (public gtx endpoint + MyMemory fallback) */
-async function googleTranslate(q, tl = "si", sl = "auto") {
-  const text = String(q || "").trim().slice(0, 2000);
-  if (!text) return null;
-  try {
-    const u = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`;
-    const r = await fetchT(u, { headers: { "User-Agent": UA } }, 4000);
-    if (r.ok) {
-      const d = await r.json();
-      const translated = Array.isArray(d?.[0]) ? d[0].map((x) => x?.[0] || "").join("") : "";
-      if (translated) return { translated, detected: d?.[2] || sl, source: "Google Translate" };
-    }
-  } catch (e) {}
-  try {
-    const from = sl === "auto" ? "en" : sl;
-    const r = await fetchT(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(from)}|${encodeURIComponent(tl)}`, {}, 4000);
-    if (r.ok) {
-      const d = await r.json();
-      if (d?.responseData?.translatedText) return { translated: d.responseData.translatedText, detected: from, source: "MyMemory" };
-    }
-  } catch (e) {}
-  return null;
-}
-
-/* Google Books API */
-async function googleBooks(q) {
-  try {
-    const r = await fetchT(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12`, { headers: { "User-Agent": UA } }, 4000);
-    if (!r.ok) return [];
-    const d = await r.json();
-    return (d.items || []).map((v) => {
-      const info = v.volumeInfo || {};
-      return {
-        title: info.title || "",
-        authors: (info.authors || []).join(", "),
-        url: info.infoLink || info.previewLink || "",
-        thumb: (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || "").replace(/^http:/, "https:"),
-        snippet: (info.description || "").slice(0, 220),
-        published: info.publishedDate || "",
-      };
-    }).filter((x) => x.title && x.url);
-  } catch (e) { return []; }
-}
-
-/* Dictionary lookup */
-async function googleDict(q) {
-  const word = String(q || "").trim().split(/\s+/)[0].replace(/[^a-zA-Z-]/g, "");
-  if (!word) return null;
-  try {
-    const r = await fetchT(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, { headers: { "User-Agent": UA } }, 3500);
-    if (!r.ok) return null;
-    const d = await r.json();
-    const entry = d?.[0];
-    if (!entry) return null;
-    const phonetic = entry.phonetic || entry.phonetics?.find((p) => p.text)?.text || "";
-    const audio = entry.phonetics?.find((p) => p.audio)?.audio || "";
-    const meanings = (entry.meanings || []).slice(0, 3).map((m) => ({
-      pos: m.partOfSpeech || "",
-      defs: (m.definitions || []).slice(0, 2).map((x) => x.definition),
-    }));
-    return { word: entry.word || word, phonetic, audio, meanings };
-  } catch (e) { return null; }
-}
-
-/* Live Cricket Matches (ESPNcricinfo official public RSS + Google News RSS) */
-async function liveCricketMatches() {
-  const matches = [];
-  try {
-    const r = await fetchT("https://static.cricinfo.com/rss/livescores.xml", { headers: { "User-Agent": UA } }, 4500);
-    if (r.ok) {
-      const xml = await r.text();
-      const pick = (b, tag) => {
-        const m = b.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">"));
-        return m ? decodeEnt(m[1]) : "";
-      };
-      for (const m of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 15)) {
-        const b = m[1];
-        const title = pick(b, "title");
-        const url = pick(b, "link") || pick(b, "guid");
-        const desc = pick(b, "description");
-        if (title) matches.push({ title, desc: desc && desc !== title ? desc : "", url });
-      }
-    }
-  } catch (e) {}
-  const news = await googleNewsRss("cricket live score Sri Lanka").catch(() => []);
-  return { matches, news: news.slice(0, 6), updatedAt: new Date().toISOString() };
-}
-
-/* Keyless Live Cricket AI Engine: parses real scores, calculates CRR/RRR/targets, filters teams & news */
-function parseCricketScoreText(title) {
-  const s = String(title || "");
-  const teams = s.split(/\s+v\s+|\s+vs\s+/i).map((x) => x.trim());
-  const parseSide = (part) => {
-    if (!part) return null;
-    const sc = part.match(/(\d+)(?:\/(\d+))?/);
-    const ov = part.match(/\((\d+(?:\.\d+)?)\s*ov/i);
-    const name = part.replace(/\(.*?\)/g, "").replace(/\d+(?:\/\d+)?\*?/g, "").replace(/\s+/g, " ").trim();
-    const runs = sc ? parseInt(sc[1], 10) : null;
-    const wkts = sc && sc[2] != null ? parseInt(sc[2], 10) : null;
-    let overs = null;
-    if (ov) {
-      const [whole, balls] = ov[1].split(".");
-      overs = parseInt(whole, 10) + (balls ? parseInt(balls, 10) / 6 : 0);
-    }
-    return { name, runs, wkts, overs, rawOv: ov ? ov[1] : null, batting: part.includes("*") };
-  };
-  const a = parseSide(teams[0]);
-  const b = parseSide(teams[1]);
-  const done = /\b(won by|match drawn|match tied|no result|abandoned)\b/i.test(s);
-  return { a, b, done, raw: s };
-}
-
-function analyzeCricketMatch(m) {
-  const p = parseCricketScoreText(m.title);
-  const notes = [];
-  if (p.done) notes.push("🏁 Match අවසන් / Result ප්‍රකාශිතයි.");
-  const active = p.a?.batting ? p.a : (p.b?.batting ? p.b : (p.b?.overs ? p.b : p.a));
-  const other = active === p.a ? p.b : p.a;
-  if (active && active.runs != null && active.overs && active.overs > 0) {
-    const crr = (active.runs / active.overs).toFixed(2);
-    notes.push(`📈 ${active.name || "Batting"}: ${active.runs}${active.wkts != null ? "/" + active.wkts : ""} (${active.rawOv} ov) · CRR: ${crr}`);
-    if (other && other.runs != null && !p.done && active.overs < 50) {
-      const target = other.runs + 1;
-      const need = target - active.runs;
-      if (need > 0) {
-        const formatOv = active.overs > 20 || other.runs > 240 ? 50 : 20;
-        const remOv = Math.max(0.1, formatOv - active.overs);
-        const rrr = (need / remOv).toFixed(2);
-        notes.push(`🎯 Target: ${target} | තව ලකුණු ${need} ක් අවශ්‍යයි (RRR: ${rrr})`);
-        if (+rrr <= 5.5) notes.push("💡 Batting කණ්ඩායමට ඉතා හොඳ අවස්ථාවක් (control එකේ ඉන්නවා).");
-        else if (+rrr >= 9.5 || (active.wkts != null && active.wkts >= 7)) notes.push("🔥 Bowling කණ්ඩායමට වැඩි වාසියක් / පීඩනය වැඩියි.");
-        else notes.push("⚖️ තරගය තවමත් සමබර මට්ටමක පවතිනවා.");
-      }
-    } else if (!p.done && active.overs <= 20) {
-      notes.push(`🔮 T20 Projected (~20 ov): ~${Math.round((active.runs / active.overs) * 20)} ලකුණු`);
-    }
-  }
-  return notes;
-}
-
-async function smartCricketReply(query, targetLang, live) {
-  const q = String(query || "").trim();
-  const ql = q.toLowerCase();
-  const teamAliases = [
-    ["sri lanka", ["sri lanka", "sl", "lanka", "ලංකා", "ශ්‍රී ලංකා"]],
-    ["india", ["india", "ind", "ඉන්දියා"]],
-    ["australia", ["australia", "aus", "ඕස්ට්‍රේලියා"]],
-    ["england", ["england", "eng", "එංගලන්ත"]],
-    ["pakistan", ["pakistan", "pak", "පාකිස්තාන"]],
-    ["south africa", ["south africa", "sa", "proteas"]],
-    ["new zealand", ["new zealand", "nz", "kiwis"]],
-    ["bangladesh", ["bangladesh", "ban"]],
-    ["west indies", ["west indies", "wi", "windies"]],
-    ["afghanistan", ["afghanistan", "afg"]],
-  ];
-  const matchedTeam = teamAliases.find(([, keys]) => keys.some((k) => new RegExp(`(^|\\b|\\s)${k}($|\\b|\\s)`, "i").test(ql)));
-  let pool = live.matches || [];
-  if (matchedTeam) {
-    const [tName, keys] = matchedTeam;
-    const filtered = pool.filter((m) => keys.some((k) => m.title.toLowerCase().includes(k)) || m.title.toLowerCase().includes(tName));
-    if (filtered.length) pool = filtered;
-    else {
-      const tNews = (live.news || []).filter((n) => n.title.toLowerCase().includes(tName));
-      const lines = [`🏏 දැනට **${tName.toUpperCase()}** සඳහා Live match එකක් feed එකේ හමු වුණේ නැහැ.`];
-      if (tNews.length) {
-        lines.push("\n📰 **අලුත් පුවත්:**");
-        tNews.slice(0, 4).forEach((n) => lines.push(`• ${n.title}`));
-      }
-      if (live.matches.length) {
-        lines.push("\n🔴 **දැනට පවතින වෙනත් Live Matches:**");
-        live.matches.slice(0, 4).forEach((m) => lines.push(`• ${m.title}`));
-      }
-      return lines.join("\n");
-    }
-  }
-
-  const wantsAnalysis = /win|chance|predict|rate|target|crr|rrr|analysis|විස්තර|කොහොමද|දිනයි|ලකුණු|summary|highlight/i.test(ql);
-  const wantsNews = /news|headline|update|පුවත්|අලුත්/i.test(ql);
-
-  if (pool.length && (!wantsNews || matchedTeam || wantsAnalysis)) {
-    const top = pool.slice(0, matchedTeam || wantsAnalysis ? 4 : 6);
-    const lines = [`🏏 **Live Cricket Status (${top.length} matches):**`];
-    for (const m of top) {
-      lines.push(`\n• **${m.title}**`);
-      const notes = analyzeCricketMatch(m);
-      notes.forEach((n) => lines.push(`  ${n}`));
-    }
-    if (live.news?.length && (wantsNews || wantsAnalysis)) {
-      lines.push("\n📰 **Latest Cricket Headlines:**");
-      live.news.slice(0, 3).forEach((n) => lines.push(`• ${n.title}`));
-    }
-    return lines.join("\n");
-  }
-
-  if (wantsNews && live.news?.length) {
-    return "📰 **අලුත්ම Cricket පුවත්:**\n" + live.news.slice(0, 6).map((n) => `• ${n.title}`).join("\n");
-  }
-
-  // Fallback for general cricket knowledge questions via Wikipedia (keyless)
-  const wHits = await wikiSearch("cricket " + q, targetLang === "si" ? "si" : "en").catch(() => []);
-  if (wHits.length) {
-    return `📚 **${wHits[0].title}**\n${wHits[0].snippet}\n🔗 ${wHits[0].url}`;
-  }
-  return live.matches.length
-    ? "🏏 **Live Matches:**\n" + live.matches.slice(0, 6).map((m) => `• ${m.title}`).join("\n")
-    : "දැනට live match feed එකේ active matches නැහැ. '📰 News' හෝ ඕනෑම කණ්ඩායමක නම (උදා: Sri Lanka) type කරලා අහන්න!";
-}
-
-/* Cricket AI Bot: 100% keyless intelligent engine first, with optional AI enhancement if configured */
-async function cricketAiBot(query, targetLang, env) {
-  const live = await liveCricketMatches();
-  const keylessAnswer = await smartCricketReply(query, targetLang, live);
-
-  // If optional Gemini or Workers AI key is configured, enhance only when helpful; otherwise keylessAnswer is already complete!
-  if (env.GEMINI_API_KEY) {
-    try {
-      const matchCtx = live.matches.map((m, i) => `${i + 1}. ${m.title}`).join("\n") || "None";
-      const lp = targetLang === "si" ? "Respond in natural Sinhala." : targetLang === "ta" ? "Respond in Tamil." : "Respond in the user's language.";
-      const prompt = `You are RESearch Live Cricket AI Bot. Use ONLY these live matches:\n${matchCtx}\n\nAnalysis:\n${keylessAnswer}\n\n${lp}\nQuestion: ${query || "Summary"}`;
-      const model = env.GEMINI_MODEL || "gemini-2.0-flash";
-      const gRes = await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 700 } }),
-      }, 5000);
-      if (gRes.ok) {
-        const gData = await gRes.json();
-        const ans = gData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (ans) return { answer: ans, matches: live.matches, news: live.news, updatedAt: live.updatedAt };
-      }
-    } catch (e) {}
-  }
-
-  return { answer: keylessAnswer, matches: live.matches, news: live.news, updatedAt: live.updatedAt };
-}
-
-/* Singleflight + KV cache helper for 1M+ concurrent users */
-const WORKER_INFLIGHT = new Map();
-async function edgeCoalesce(key, ttlSec, env, ctx, fn) {
-  if (WORKER_INFLIGHT.has(key)) return WORKER_INFLIGHT.get(key);
-  const p = (async () => {
-    const kv = env.SEARCH_CACHE || env.RS_KV;
-    if (kv) {
-      try {
-        const hit = await kv.get(key, "json");
-        if (hit && hit.data !== undefined) {
-          if (hit.exp && Date.now() > hit.exp && ctx?.waitUntil) {
-            ctx.waitUntil(fn().then((fresh) => fresh != null && kv.put(key, JSON.stringify({ data: fresh, exp: Date.now() + ttlSec * 1000 }), { expirationTtl: Math.max(60, ttlSec * 2) })).catch(() => {}));
-          }
-          return hit.data;
-        }
-      } catch (e) {}
-    }
-    const fresh = await fn();
-    if (kv && fresh != null) {
-      const job = kv.put(key, JSON.stringify({ data: fresh, exp: Date.now() + ttlSec * 1000 }), { expirationTtl: Math.max(60, ttlSec * 2) }).catch(() => {});
-      if (ctx?.waitUntil) ctx.waitUntil(job);
-    }
-    return fresh;
-  })().finally(() => WORKER_INFLIGHT.delete(key));
-  WORKER_INFLIGHT.set(key, p);
-  return p;
-}
-
 /* Per-IP search limiter, per isolate (no KV writes). Edge WAF rate limiting is the hard limit. */
 const SEARCH_WINDOWS = new Map();
 function searchRateLimited(request, env) {
-  const limit = parseInt(env.SEARCH_RATE_PER_MIN || "300", 10) || 300;
+  const limit = parseInt(env.SEARCH_RATE_PER_MIN || "60", 10) || 60;
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const now = Date.now();
   let w = SEARCH_WINDOWS.get(ip);
@@ -703,6 +439,76 @@ async function verifiedUid(request, env) {
   } catch (e) { return null; }
 }
 
+
+/* ---------- Per-user data and uploads (login required) ---------- */
+const MY_DATA_MAX = 300 * 1024;
+const MY_RATE = new Map();
+async function handleMy(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "User storage is not connected" });
+  const uid = await verifiedUid(request, env);
+  if (!uid) return pj(401, { error: "Login required" });
+  const path = url.pathname;
+
+  // Save or load this user's app data (travel plans, saved shorts, settings)
+  if (path === "/my/data" && request.method === "GET") {
+    const data = (await kv.get(`udata:${uid}`, "json")) || {};
+    return pj(200, { data });
+  }
+  if (path === "/my/data" && request.method === "PUT") {
+    const raw = await request.text();
+    if (raw.length > MY_DATA_MAX) return pj(413, { error: "Data is too large" });
+    let body = null;
+    try { body = JSON.parse(raw); } catch { return pj(400, { error: "Send JSON" }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return pj(400, { error: "Send a JSON object" });
+    await kv.put(`udata:${uid}`, JSON.stringify(body));
+    return pj(200, { status: "saved" });
+  }
+
+  // Upload a photo or video owned by this user (pending until admin approves)
+  if (path === "/my/upload" && request.method === "POST") {
+    const bucket = env.SHORTS_BUCKET;
+    if (!bucket) return pj(503, { error: "Uploads are not connected yet" });
+    const now = Date.now();
+    let win = MY_RATE.get(uid);
+    if (!win || now >= win.resetAt) { win = { n: 0, resetAt: now + 60000 }; MY_RATE.set(uid, win); }
+    win.n++;
+    if (win.n > 5) return pj(429, { error: "Too many uploads. Try again in a minute." });
+    const ctype = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const ext = SHORTS_MEDIA_TYPES[ctype];
+    if (!ext) return pj(415, { error: "Only mp4, webm, jpg, png or webp files" });
+    const maxBytes = (parseInt(env.SHORTS_MAX_MB || "50", 10) || 50) * 1024 * 1024;
+    const body = await request.arrayBuffer();
+    if (body.byteLength === 0) return pj(400, { error: "Empty file" });
+    if (body.byteLength > maxBytes) return pj(413, { error: "File is too large" });
+    const key = `user/${uid}/${now.toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    await bucket.put(key, body, { httpMetadata: { contentType: ctype } });
+    const item = {
+      p: "up", id: key, key, src: `/shorts/media/${key}`, owner: uid,
+      kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now,
+    };
+    const pending = await shortsRead(kv, SHORTS_PENDING);
+    await kv.put(SHORTS_PENDING, JSON.stringify([item, ...pending].slice(0, 300)));
+    const mine = (await kv.get(`uploads:${uid}`, "json")) || [];
+    await kv.put(`uploads:${uid}`, JSON.stringify([{ key, kind: item.kind, at: now, status: "pending" }, ...mine].slice(0, 200)));
+    return pj(201, { status: "pending", key });
+  }
+
+  // This user's uploads and their status
+  if (path === "/my/uploads" && request.method === "GET") {
+    const mine = (await kv.get(`uploads:${uid}`, "json")) || [];
+    const approved = await shortsRead(kv, SHORTS_APPROVED);
+    const rejectedOrPending = await shortsRead(kv, SHORTS_PENDING);
+    const items = mine.map((u) => ({
+      ...u,
+      status: approved.some((x) => x.key === u.key) ? "approved" : rejectedOrPending.some((x) => x.key === u.key) ? "pending" : "rejected",
+    }));
+    return pj(200, { items });
+  }
+
+  return pj(404, { error: "Not found" });
+}
+
 /* ---------- Shared shorts (uses POSTS_KV, key prefix "shorts:") ---------- */
 const SHORTS_APPROVED = "shorts:approved";
 const SHORTS_PENDING = "shorts:pending";
@@ -772,7 +578,7 @@ async function handleShorts(request, env, url) {
   if (request.method === "GET" && path.startsWith("/shorts/media/")) {
     const bucket = env.SHORTS_BUCKET;
     const key = decodeURIComponent(path.slice("/shorts/media/".length));
-    if (!bucket || !key.startsWith("up/") || key.includes("..")) return new Response("Not found", { status: 404 });
+    if (!bucket || !(key.startsWith("up/") || key.startsWith("user/")) || key.includes("..")) return new Response("Not found", { status: 404 });
     const approved = await shortsRead(kv, SHORTS_APPROVED);
     if (!approved.some((x) => x.key === key)) return new Response("Not found", { status: 404 });
     const obj = await bucket.get(key, { range: request.headers });
@@ -1063,71 +869,30 @@ async function queueRemove(kv, id) {
 }
 
 import { searchEntireWeb } from "./searchEntireWeb.js";
-
-function canonicalCacheRequest(request, url, bodyData) {
-  const q = (bodyData ? bodyData.query : url.searchParams.get("q") || "").trim().toLowerCase().replace(/\s+/g, " ").slice(0, 200);
-  const type = (bodyData ? bodyData.type : url.searchParams.get("type") || "ai").toLowerCase();
-  const lang = (bodyData ? bodyData.targetLang : url.searchParams.get("lang") || "auto").toLowerCase();
-  const country = (url.searchParams.get("country") || "all").toLowerCase();
-  const safe = (url.searchParams.get("safe") || "moderate").toLowerCase();
-  const tl = (url.searchParams.get("tl") || "").toLowerCase();
-  const sl = (url.searchParams.get("sl") || "").toLowerCase();
-  const lat = url.searchParams.get("lat") ? Number(url.searchParams.get("lat")).toFixed(2) : "";
-  const lon = url.searchParams.get("lon") ? Number(url.searchParams.get("lon")).toFixed(2) : "";
-  const cu = new URL("https://edge-cache.research.internal/");
-  cu.searchParams.set("p", url.pathname);
-  cu.searchParams.set("t", type);
-  cu.searchParams.set("q", q);
-  cu.searchParams.set("l", lang);
-  if (country !== "all") cu.searchParams.set("c", country);
-  if (safe !== "moderate") cu.searchParams.set("s", safe);
-  if (tl) cu.searchParams.set("tl", tl);
-  if (sl) cu.searchParams.set("sl", sl);
-  if (lat && lon) { cu.searchParams.set("lat", lat); cu.searchParams.set("lon", lon); }
-  return new Request(cu.toString(), { method: "GET" });
-}
+import { kbSearch } from "./kb.js";
 
 export default {
-  /* Edge Cache + Singleflight for 1,000,000+ concurrent users (caches GET & POST search/AI queries). */
+  /* Cache successful GET searches for 10 minutes (per data center). Logged-in or admin requests are never cached. */
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const hasAuth =
-      request.headers.get("x-user-id") ||
-      request.headers.get("x-id-token") ||
-      request.headers.get("x-admin-token") ||
-      request.headers.get("authorization");
-
-    let reqToHandle = request;
-    let bodyData = null;
-    const isGetSearch = request.method === "GET" && (url.pathname === "/" || url.pathname === "/search" || url.pathname === "/api/search") && (url.searchParams.get("q") || ["weather", "cricket", "cricket_ai"].includes(url.searchParams.get("type")));
-    const isPostSearch = request.method === "POST" && url.pathname === "/";
-
-    if (isPostSearch && !hasAuth) {
-      try {
-        const raw = await request.text();
-        bodyData = JSON.parse(raw || "{}");
-        reqToHandle = new Request(request.url, { method: "POST", headers: request.headers, body: raw });
-      } catch (e) { bodyData = null; }
-    }
-
-    const cacheable = !hasAuth && caches && caches.default && (isGetSearch || (isPostSearch && bodyData && bodyData.query));
-    if (!cacheable) return this.handle(reqToHandle, env, ctx);
-
+    const cacheable =
+      request.method === "GET" &&
+      url.pathname === "/" &&
+      url.searchParams.get("q") &&
+      !request.headers.get("x-user-id") &&
+      !request.headers.get("x-id-token") &&
+      !request.headers.get("x-admin-token") &&
+      !request.headers.get("authorization");
+    if (!cacheable || !caches || !caches.default) return this.handle(request, env, ctx);
     const cache = caches.default;
-    const key = canonicalCacheRequest(request, url, bodyData);
+    const key = new Request(url.toString(), { method: "GET" });
     const hit = await cache.match(key);
-    if (hit) {
-      const h = new Headers(hit.headers);
-      h.set("X-Edge-Cache", "HIT");
-      return new Response(hit.body, { status: hit.status, headers: h });
-    }
-
-    const res = await this.handle(reqToHandle, env, ctx);
+    if (hit) return hit;
+    const res = await this.handle(request, env, ctx);
     if (res.status !== 200) return res;
     const body = await res.arrayBuffer();
     const headers = new Headers(res.headers);
-    headers.set("Cache-Control", "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600");
-    headers.set("X-Edge-Cache", "MISS");
+    headers.set("Cache-Control", "public, max-age=600");
     const out = new Response(body, { status: 200, headers });
     const put = cache.put(key, out.clone());
     if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
@@ -1164,6 +929,11 @@ export default {
       return new Response(JSON.stringify({ error: "This origin is not allowed." }), {
         status: 403, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
+    }
+
+    /* Per-user data and uploads. Every call needs a verified Google login (x-id-token). */
+    if (reqUrl.pathname.startsWith("/my/")) {
+      return handleMy(request, env, reqUrl);
     }
 
     /* Shared shorts: anyone can submit, admin approves before others see it */
@@ -1211,7 +981,7 @@ export default {
         safe = ["off", "moderate", "strict"].includes(rawS) ? rawS : "moderate";
       }
 
-      if ((!query || typeof query !== "string") && !["safety", "weather", "tiktok", "cricket", "cricket_ai"].includes(type)) {
+      if ((!query || typeof query !== "string") && !["safety", "weather", "tiktok"].includes(type)) {
         return new Response(JSON.stringify({ error: "Query is required" }), {
           status: 400,
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
@@ -1312,48 +1082,16 @@ export default {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900" },
         });
       }
-      if (type === "cricket") {
-        const data = await edgeCoalesce("cricket:live", 45, env, ctx, () => liveCricketMatches());
-        return new Response(JSON.stringify(data), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=45" },
-        });
-      }
-      if (type === "cricket_ai") {
-        const data = await edgeCoalesce(`cricket_ai:${targetLang}:${query.toLowerCase().slice(0, 120)}`, 60, env, ctx, () => cricketAiBot(query, targetLang, env));
-        return new Response(JSON.stringify(data), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60" },
-        });
-      }
-      if (type === "translate") {
-        const tl = new URL(request.url).searchParams.get("tl") || targetLang || "si";
-        const sl = new URL(request.url).searchParams.get("sl") || "auto";
-        const data = await edgeCoalesce(`tr:${sl}:${tl}:${query.toLowerCase().slice(0, 120)}`, 3600, env, ctx, () => googleTranslate(query, tl, sl));
-        return new Response(JSON.stringify({ translation: data }), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" },
-        });
-      }
-      if (type === "books") {
-        const results = await edgeCoalesce(`books:${query.toLowerCase().slice(0, 120)}`, 1800, env, ctx, () => googleBooks(query));
-        return new Response(JSON.stringify({ results }), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=1800" },
-        });
-      }
-      if (type === "define") {
-        const entry = await edgeCoalesce(`dict:${query.toLowerCase().slice(0, 60)}`, 86400, env, ctx, () => googleDict(query));
-        return new Response(JSON.stringify({ entry }), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=86400" },
-        });
-      }
       if (type === "places") {
-        const results = await edgeCoalesce(`places:${query.toLowerCase().slice(0, 120)}`, 3600, env, ctx, () => placesSearch(query));
+        const results = await placesSearch(query);
         return new Response(JSON.stringify({ results }), {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" },
         });
       }
       if (type === "shorts") {
-        const results = await edgeCoalesce(`shorts:${query.toLowerCase().slice(0, 120)}`, 600, env, ctx, () => youtubeShorts(query, env));
+        const results = await youtubeShorts(query, env);
         return new Response(JSON.stringify({ results }), {
-          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" },
+          headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" },
         });
       }
       if (type === "tiktok") {
@@ -1377,136 +1115,106 @@ export default {
       }
 
       if (type === "web") {
-        const t0 = Date.now();
-        if (query.startsWith("!")) {
-          const m = query.match(/^!([a-z]+)\s*(.*)$/i);
-          const cmd = (m ? m[1] : "").toLowerCase();
-          const rest = (m ? m[2] : "").trim();
-          const bangs = {
-            g: `https://www.google.com/search?q=${encodeURIComponent(rest)}`,
-            w: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(rest)}`,
-            yt: `https://www.youtube.com/results?search_query=${encodeURIComponent(rest)}`,
-            gh: `https://github.com/search?q=${encodeURIComponent(rest)}`,
-            so: `https://stackoverflow.com/search?q=${encodeURIComponent(rest)}`,
-            map: `https://maps.google.com/maps?q=${encodeURIComponent(rest)}`,
-            tr: `https://translate.google.com/?sl=auto&tl=si&text=${encodeURIComponent(rest)}`,
-            news: `https://news.google.com/search?q=${encodeURIComponent(rest)}`,
-          };
-          if (bangs[cmd]) {
-            return new Response(JSON.stringify({ bang: { cmd, query: rest, url: bangs[cmd] }, results: [], meta: { ms: Date.now() - t0, sources: ["bang"] } }), {
-              headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
-            });
-          }
-        }
         const web = await searchEntireWeb(query, env, ctx);
-        let results = web.results.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet, source: r.source || "web" }));
+        let results = web.results.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet }));
         if (!results.length) results = await freeWeb(query, env);
-        const sources = [...new Set(results.map((r) => r.source).filter(Boolean))];
-        return new Response(JSON.stringify({
-          results,
-          meta: { ms: Date.now() - t0, sources, count: results.length, cached: !!web.cached },
-        }), {
+        return new Response(JSON.stringify({ results }), {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" },
         });
       }
 
-      const t0Ai = Date.now();
-      const aiPayload = await edgeCoalesce(
-        `ai:${targetLang}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 160)}`,
-        1800,
-        env,
-        ctx,
-        async () => {
-          // Step 1: Optional Web Grounding via Brave Search
-          let webResults = [];
-          let webContext = "";
-          if (env.BRAVE_API_KEY) {
-            try {
-              const braveRes = await fetchT(
-                `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=5`,
-                {
-                  headers: {
-                    "Accept": "application/json",
-                    "X-Subscription-Token": env.BRAVE_API_KEY,
-                  },
-                }
-              );
-              if (braveRes.ok) {
-                const data = await braveRes.json();
-                webResults = (data.web?.results || []).map((r) => ({
-                  title: r.title,
-                  url: r.url,
-                  snippet: r.description,
-                }));
-                webContext = webResults.map((r, i) => `[${i + 1}] ${r.title}\n${r.snippet}\nLink: ${r.url}`).join("\n\n");
-              }
-            } catch (e) {
-              console.error("Brave search error:", e);
+      // Step 1: Optional Web Grounding via Brave Search
+      let webResults = [];
+      let webContext = "";
+      if (env.BRAVE_API_KEY) {
+        try {
+          const braveRes = await fetchT(
+            `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=5`,
+            {
+              headers: {
+                "Accept": "application/json",
+                "X-Subscription-Token": env.BRAVE_API_KEY,
+              },
             }
+          );
+          if (braveRes.ok) {
+            const data = await braveRes.json();
+            webResults = (data.web?.results || []).map((r) => ({
+              title: r.title,
+              url: r.url,
+              snippet: r.description,
+            }));
+            webContext = webResults.map((r, i) => `[${i + 1}] ${r.title}\n${r.snippet}\nLink: ${r.url}`).join("\n\n");
           }
-
-          // Step 2: Generate Answer via Google Gemini API
-          let answer = "";
-          const langPrompt = targetLang === "si"
-            ? "Respond in fluent, clear, natural Sinhala (සිංහල). Use bullet points and clear sections."
-            : targetLang === "ta"
-            ? "Respond in fluent Tamil."
-            : targetLang === "en"
-            ? "Respond in English."
-            : "Respond in the same language as the user query.";
-
-          const systemPrompt = `You are RESearch Rawana AI, an ultra-fast, intelligent, comprehensive search engine assistant. Provide accurate, clear, well-structured answers with bullet points and key takeaways. ${langPrompt}`;
-
-          if (env.GEMINI_API_KEY) {
-            const model = env.GEMINI_MODEL || "gemini-2.0-flash";
-            const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-            const promptText = webContext
-              ? `${systemPrompt}\n\nWeb context:\n${webContext}\n\nUser Question: ${query}`
-              : `${systemPrompt}\n\nUser Question: ${query}`;
-
-            const gRes = await fetchT(geminiUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: promptText }] }],
-                generationConfig: {
-                  temperature: 0.4,
-                  maxOutputTokens: 800,
-                },
-              }),
-            });
-
-            if (gRes.ok) {
-              const gData = await gRes.json();
-              answer = gData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-            }
-          } else if (env.AI) {
-            try {
-              const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-                messages: [
-                  { role: "system", content: systemPrompt },
-                  { role: "user", content: webContext ? `${webContext}\n\nQuestion: ${query}` : query },
-                ],
-              });
-              answer = aiRes?.response?.trim() || "";
-            } catch (e) {}
-          }
-
-          return {
-            answer: answer || "Top web search results found below:",
-            results: webResults,
-            meta: { ms: Date.now() - t0Ai, sources: webResults.length ? ["Brave", "Gemini"] : ["AI"] },
-          };
+        } catch (e) {
+          console.error("Brave search error:", e);
         }
-      );
+      }
+
+      // RAG: add the closest RESearch knowledge base entries (hotels, travel guide, emergency numbers) to the context
+      const kbHits = kbSearch(query, 3);
+      if (kbHits.length) {
+        const kbBlock = "Local knowledge (RESearch data):\n" + kbHits.map((d, i) => `[K${i + 1}] ${d.title}\n${d.text}`).join("\n\n");
+        webContext = webContext ? `${kbBlock}\n\n${webContext}` : kbBlock;
+      }
+
+      // Step 2: Generate Answer via Google Gemini API
+      let answer = "";
+      const langPrompt = targetLang === "si" 
+        ? "Respond in fluent, clear, natural Sinhala (සිංහල). Use bullet points and clear sections." 
+        : targetLang === "ta" 
+        ? "Respond in fluent Tamil." 
+        : targetLang === "en" 
+        ? "Respond in English." 
+        : "Respond in the same language as the user query.";
+
+      const systemPrompt = `You are RESearch Rawana AI, an ultra-fast, intelligent, comprehensive search engine assistant. Provide accurate, clear, well-structured answers with bullet points and key takeaways. ${langPrompt}`;
+
+      if (env.GEMINI_API_KEY) {
+        const model = env.GEMINI_MODEL || "gemini-2.0-flash";
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+        const promptText = webContext 
+          ? `${systemPrompt}\n\nWeb context:\n${webContext}\n\nUser Question: ${query}`
+          : `${systemPrompt}\n\nUser Question: ${query}`;
+
+        const gRes = await fetchT(geminiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 800,
+            },
+          }),
+        });
+
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          answer = gData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+        }
+      } else if (env.AI) {
+        // Cloudflare Workers AI free fallback
+        try {
+          const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: webContext ? `${webContext}\n\nQuestion: ${query}` : query },
+            ],
+          });
+          answer = aiRes?.response?.trim() || "";
+        } catch (e) {}
+      }
 
       return new Response(
-        JSON.stringify(aiPayload),
+        JSON.stringify({
+          answer: answer || "Top web search results found below:",
+          results: webResults,
+        }),
         {
           headers: {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": "*",
-            "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600",
           },
         }
       );
