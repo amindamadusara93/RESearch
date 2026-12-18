@@ -116,72 +116,39 @@ async function fetchSearxng(query, env) {
   return { items: [], error: errors.join(" | "), transient: true };
 }
 
-async function fetchDdgHtml(query) {
+// Sri Lanka site index (search_bot.py serve). Optional: set SEARCH_INDEX_URL. Failures are ignored.
+async function fetchLocalIndex(query, env) {
+  const base = (env.SEARCH_INDEX_URL || "").replace(/\/+$/, "");
+  if (!base) return { items: [] };
   try {
-    const res = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; RESearch/1.0; +https://research.lk)",
-        "Accept": "text/html",
-      },
-      signal: timeoutSignal(4500),
-    });
-    if (!res.ok) return { items: [], error: `ddg HTTP ${res.status}`, transient: res.status >= 500 };
-    const html = await res.text();
-    const items = [];
-    const blocks = html.split(/class="result\s+results_links/g).slice(1, 20);
-    for (const b of blocks) {
-      const a = b.match(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
-      if (!a) continue;
-      let href = a[1].replace(/&amp;/g, "&");
-      const uddg = href.match(/[?&]uddg=([^&]+)/);
-      if (uddg) { try { href = decodeURIComponent(uddg[1]); } catch {} }
-      const title = a[2].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").trim();
-      const sn = b.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a>|class="result__snippet"[^>]*>([\s\S]*?)<\/div>/);
-      const snippet = (sn ? (sn[1] || sn[2] || "") : "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").trim();
-      if (href && title) items.push({ title, url: href, snippet, source: "web" });
-    }
-    return { items, error: null, transient: false };
-  } catch (err) {
-    return { items: [], error: `ddg ${err?.name || "Error"}`, transient: true };
-  }
-}
-
-async function fetchGoogleCse(query, env) {
-  if (!env.GOOGLE_API_KEY || !env.GOOGLE_CX) return { items: [], error: "gcse missing key", transient: false };
-  try {
-    const u = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(env.GOOGLE_API_KEY)}&cx=${encodeURIComponent(env.GOOGLE_CX)}&q=${encodeURIComponent(query)}&num=10&gl=${encodeURIComponent(env.SEARCH_COUNTRY || "lk")}`;
-    const res = await fetch(u, { signal: timeoutSignal(4000) });
-    if (!res.ok) return { items: [], error: `gcse HTTP ${res.status}`, transient: res.status >= 500 };
+    const endpoint = new URL(`${base}/search`);
+    endpoint.searchParams.set("q", query);
+    endpoint.searchParams.set("limit", "10");
+    const res = await fetch(endpoint.toString(), { headers: { Accept: "application/json" }, signal: timeoutSignal(2000) });
+    if (!res.ok) return { items: [] };
     const data = await res.json();
-    const items = (data.items || []).map((i) => ({ title: i.title || "", url: i.link || "", snippet: i.snippet || "", source: i.displayLink || "google" }));
-    return { items, error: null, transient: false };
-  } catch (err) {
-    return { items: [], error: `gcse ${err?.name || "Error"}`, transient: true };
+    const items = (data?.results || []).map((r) => ({
+      title: r.title, url: r.url, snippet: r.snippet, source: "lk-index",
+    }));
+    return { items };
+  } catch {
+    return { items: [] };
   }
 }
 
 async function runUpstream(query, env) {
   const errors = [];
   let transient = true;
-  const brave = await fetchBrave(query, env);
+  // Sri Lanka index and Brave run in parallel. Local Sri Lankan results go first.
+  const [local, brave] = await Promise.all([fetchLocalIndex(query, env), fetchBrave(query, env)]);
   if (brave.error) errors.push(brave.error);
   transient = transient && brave.transient;
-  let items = brave.items;
+  let items = [...local.items, ...brave.items];
   if (items.length === 0) {
     const sx = await fetchSearxng(query, env);
     if (sx.error) errors.push(sx.error);
     transient = transient && sx.transient;
     items = sx.items;
-  }
-  if (items.length === 0) {
-    const gc = await fetchGoogleCse(query, env);
-    if (gc.error) errors.push(gc.error);
-    items = gc.items;
-  }
-  if (items.length === 0) {
-    const ddg = await fetchDdgHtml(query);
-    if (ddg.error) errors.push(ddg.error);
-    items = ddg.items;
   }
   const results = dedupeAndRank(items);
   return { results, errors, transient: results.length === 0 && transient };

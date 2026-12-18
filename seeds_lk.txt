@@ -1,0 +1,16 @@
+# Sri Lankan sites to index. Check each domain, and crawl only what robots.txt allows.
+https://www.gov.lk/
+https://www.srilanka.travel/
+https://www.doenets.lk/
+https://www.topjobs.lk/
+https://www.sltb.gov.lk/
+https://www.railway.gov.lk/
+https://www.meteo.gov.lk/
+https://www.eta.gov.lk/
+https://www.immigration.gov.lk/
+https://www.mfa.gov.lk/
+https://www.adaderana.lk/
+https://www.dailymirror.lk/
+https://www.newsfirst.lk/
+https://www.hirunews.lk/
+https://www.theisland.lk/
