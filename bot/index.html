@@ -235,7 +235,7 @@
         <h2>Cloudflare version eka (optional)</h2>
         <label for="workerUrl">Cloudflare version eka thiyenawanam Worker URL eka methana danna, nathnam hiswa thiyanna.</label>
         <input id="workerUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
-               placeholder="https://madusara-ai-bot.oba.workers.dev">
+               placeholder="https://madusara-ai-bot.amindamadusara93.workers.dev">
         <p class="hint"><span id="workerStatus">Danata free widihata wada karanawa.</span>
           Worker URL ekak dammoth bot eka mulinma eken uththara ganna try karanawa; bari unoth free widihata maru wenawa. Meeka API key ekak nemei.</p>
       </div>
@@ -363,13 +363,13 @@
   }
 
   function workerUrl(){
-    return normalizeWorkerUrl(workerInput.value) || "";
+    return normalizeWorkerUrl(workerInput.value) || "https://madusara-ai-bot.amindamadusara93.workers.dev";
   }
 
   function refreshWorkerStatus(){
     var raw = workerInput.value.trim();
     if (!raw) {
-      workerStatusEl.textContent = "Danata free widihata wada karanawa.";
+      workerStatusEl.textContent = "Cloudflare AI eken uththara denawa (API key ona na).";
     } else if (normalizeWorkerUrl(raw)) {
       workerStatusEl.textContent = "Cloudflare Worker eka save una.";
     } else {

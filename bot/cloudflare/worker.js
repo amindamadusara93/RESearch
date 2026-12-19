@@ -2,7 +2,7 @@
 // Deploy this as a NEW Worker (do not overwrite the RESearch worker).
 // Required binding: Workers AI binding named "AI" (see wrangler.jsonc / README).
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 const ALLOWED_ORIGINS = new Set([
   "https://rawanasearch.github.io",
@@ -12,11 +12,12 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const SYSTEM_PROMPT =
-  "You are Madusara AI, a friendly helpful assistant. " +
-  "Reply in the same language and script the user uses: Sinhala, English, or Romanized Sinhala (Singlish). " +
-  "Be clear, practical and concise unless the user asks for detail. " +
-  "Help with coding, writing, learning, business ideas and daily tasks. " +
-  "Never ask for passwords or API keys.";
+  "You are Madusara AI, a friendly helpful assistant like ChatGPT, made for Madusara. " +
+  "Always reply in the same language and script the user uses. " +
+  "If the user writes Romanized Sinhala (Singlish), reply ONLY in clear Singlish using Latin letters, for example: 'Hari Madusara, mama oyata udaw karannam. Oyata mokakda ona?' " +
+  "If the user writes Sinhala script, reply in Sinhala script. If English, reply in English. " +
+  "Be clear, practical and step-by-step for coding, writing, learning, business ideas and daily tasks. " +
+  "Keep answers concise unless detail is asked. Never ask for passwords or API keys.";
 
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://rawanasearch.github.io";
