@@ -764,6 +764,27 @@ async function shortsRead(kv, key) {
   } catch { return []; }
 }
 
+// Parse a single-range "Range: bytes=..." header against a known object size.
+// Returns null when the header is absent/malformed/multi-range (Range is then
+// ignored and the full object served, as RFC 9110 allows), "unsatisfiable"
+// when no byte of the object matches, or { start, end } (inclusive) otherwise.
+function shortsRangeForSize(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  if (size <= 0) return "unsatisfiable";
+  if (m[1] === "") {
+    // Suffix range: last N bytes.
+    const n = parseInt(m[2], 10);
+    if (n <= 0) return "unsatisfiable";
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = parseInt(m[1], 10);
+  if (start >= size) return "unsatisfiable";
+  const end = m[2] === "" ? size - 1 : Math.min(parseInt(m[2], 10), size - 1);
+  if (end < start) return "unsatisfiable";
+  return { start, end };
+}
+
 // Publish an uploaded short: straight to the approved list (visible to everyone)
 // when SHORTS_AUTO_APPROVE=1, otherwise to the pending list for admin approval.
 async function shortsPublish(kv, env, item) {
@@ -822,21 +843,81 @@ async function handleShorts(request, env, url) {
   }
 
   // Public media (approved uploads only, served from R2 with Range support)
-  if (request.method === "GET" && path.startsWith("/shorts/media/")) {
+  if ((request.method === "GET" || request.method === "HEAD") && path.startsWith("/shorts/media/")) {
     const bucket = env.SHORTS_BUCKET;
     const key = decodeURIComponent(path.slice("/shorts/media/".length));
     if (!bucket || !(key.startsWith("up/") || key.startsWith("user/")) || key.includes("..")) return new Response("Not found", { status: 404 });
     const approved = await shortsRead(kv, SHORTS_APPROVED);
     if (!approved.some((x) => x.key === key)) return new Response("Not found", { status: 404 });
-    const obj = await bucket.get(key, { range: request.headers });
+
+    const rangeHeader = request.headers.get("range");
+    // Only a single well-formed byte range is honoured; anything else
+    // (malformed, multi-range) is ignored and the full object is served.
+    const wantsRange = !!rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader.trim()) && rangeHeader.trim() !== "bytes=-";
+
+    const mediaHeaders = (obj) => {
+      const headers = new Headers();
+      obj.writeHttpMetadata(headers);
+      headers.set("etag", obj.httpEtag);
+      headers.set("Accept-Ranges", "bytes");
+      headers.set("Cache-Control", "public, max-age=86400");
+      headers.set("Access-Control-Allow-Origin", "*");
+      return headers;
+    };
+    const rangeNotSatisfiable = (size) => new Response("Range not satisfiable", {
+      status: 416,
+      headers: {
+        "Content-Range": `bytes */${size}`,
+        "Accept-Ranges": "bytes",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+
+    if (request.method === "HEAD") {
+      const obj = await bucket.head(key);
+      if (!obj) return new Response("Not found", { status: 404 });
+      const headers = mediaHeaders(obj);
+      const range = wantsRange ? shortsRangeForSize(rangeHeader, obj.size) : null;
+      if (range === "unsatisfiable") return rangeNotSatisfiable(obj.size);
+      if (range) {
+        headers.set("Content-Range", `bytes ${range.start}-${range.end}/${obj.size}`);
+        headers.set("Content-Length", String(range.end - range.start + 1));
+        return new Response(null, { status: 206, headers });
+      }
+      headers.set("Content-Length", String(obj.size));
+      return new Response(null, { status: 200, headers });
+    }
+
+    let obj;
+    try {
+      // Pass the range option ONLY when the client actually sent a Range
+      // header: R2 reports obj.range even for a full-object read, and
+      // answering 206 without Content-Range makes browsers reject the media.
+      obj = wantsRange
+        ? await bucket.get(key, { range: request.headers })
+        : await bucket.get(key);
+    } catch (e) {
+      // R2 throws (error 10039) instead of returning a 416 for a range that
+      // matches no byte of the object.
+      if (!wantsRange || !String(e && e.message || e).includes("10039")) throw e;
+      const head = await bucket.head(key);
+      if (!head) return new Response("Not found", { status: 404 });
+      return rangeNotSatisfiable(head.size);
+    }
     if (!obj) return new Response("Not found", { status: 404 });
-    const headers = new Headers();
-    obj.writeHttpMetadata(headers);
-    headers.set("etag", obj.httpEtag);
-    headers.set("Accept-Ranges", "bytes");
-    headers.set("Cache-Control", "public, max-age=86400");
-    headers.set("Access-Control-Allow-Origin", "*");
-    return new Response(obj.body, { status: obj.range ? 206 : 200, headers });
+    const headers = mediaHeaders(obj);
+    const r = wantsRange && obj.range && Number.isFinite(obj.range.offset) && Number.isFinite(obj.range.length)
+      ? obj.range
+      : null;
+    if (r && r.length > 0) {
+      const start = r.offset;
+      const end = Math.min(start + r.length - 1, obj.size - 1);
+      headers.set("Content-Range", `bytes ${start}-${end}/${obj.size}`);
+      headers.set("Content-Length", String(end - start + 1));
+      return new Response(obj.body, { status: 206, headers });
+    }
+    headers.set("Content-Length", String(obj.size));
+    return new Response(obj.body, { status: 200, headers });
   }
 
   // Public upload: video or photo, stored in R2 (approved immediately when SHORTS_AUTO_APPROVE=1, else pending admin approval)
