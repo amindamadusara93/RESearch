@@ -692,7 +692,7 @@ html.rs-hc a{color:#ffff00}
 <script src="config.js"></script></script>
 <script>
 /* ============ CONFIG ============ */
-const AI_WORKER_URL = ((window.RS_CONFIG||{}).workerUrl)||"PASTE_WORKER_URL_HERE"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
+const AI_WORKER_URL = ((window.RS_CONFIG||{}).workerUrl)||"https://research.amindamadusara93.workers.dev"; // POST {query,targetLang} -> {answer} (Cloudflare Worker with Gemini/Claude)
 const GOOGLE_CX_ID = ((window.RS_CONFIG||{}).googleCxId)||"74cfd5fe20a2245ec";                       // Optional: Google Programmable Search ID (max 50 sites)
 const GOOGLE_SHEET_ID = "";                   // Google Sheet ID (from its URL). Share it: "Anyone with the link → Viewer". Tabs: Market, Gov, News, Notice
 const YOUTUBE_API_KEY = "";                   // Optional: Google Cloud YouTube Data API v3 key for in-page YouTube results
