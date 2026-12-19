@@ -3858,6 +3858,16 @@ function svWorkerBase(){
   const u=(window.RS_CONFIG||{}).workerUrl||"";
   return u&&!u.includes("PASTE_")?u.replace(/\/+$/,""):"";
 }
+/* v167: versioned media URLs. Phones cached the pre-PR#12 invalid 206
+   media response (Cache-Control max-age=86400), so the same URL keeps
+   failing even though the server is fixed. ?mv=2 is a fresh cache key;
+   the worker serves versioned URLs immutable, unversioned revalidate. */
+function svMediaUrl(it){
+  const src=typeof it==="string"?it:((it&&it.src)||"");
+  const url=svWorkerBase()+src;
+  if(!url.includes("/shorts/media/")||/[?&]mv=/.test(url))return url;
+  return url+(url.includes("?")?"&":"?")+"mv=2";
+}
 async function svLoadShared(){
   if(window.SV_SHARED_LOADED)return;
   window.SV_SHARED_LOADED=true;
@@ -4607,7 +4617,7 @@ setTimeout(async()=>{
     const cc=(ttComments()[k]||[]).length;
     let media="";
     if(it.p==="up"){
-      const src=svWorkerBase()+(it.src||"");
+      const src=svMediaUrl(it);
       media=it.kind==="image"
         ?`<img class="tt-media contain" data-tt-media src="${esc(src)}" alt="Shared photo">`
         :`<video class="tt-media" data-tt-media src="${esc(src)}" loop playsinline preload="metadata" ${window.TT_MUTED?"muted":""}></video>`;
@@ -5622,8 +5632,8 @@ td,th{overflow-wrap:anywhere}
   function closeSheet(){const sh=document.querySelector("#svBox .tt-sheet2");if(sh)sh.classList.remove("open");}
   function thumbHTML(it){
     if(it.p==="yt")return `<img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/hqdefault.jpg" alt="">`;
-    if(it.p==="up"&&it.kind!=="image")return `<video muted playsinline preload="metadata" src="${esc(svWorkerBase()+(it.src||""))}"></video>`;
-    if(it.p==="up")return `<img loading="lazy" src="${esc(svWorkerBase()+(it.src||""))}" alt="">`;
+    if(it.p==="up"&&it.kind!=="image")return `<video muted playsinline preload="metadata" src="${esc(svMediaUrl(it))}"></video>`;
+    if(it.p==="up")return `<img loading="lazy" src="${esc(svMediaUrl(it))}" alt="">`;
     return `<span class="tt-gplay">▶</span>`;
   }
   function gridHTML(list){
@@ -6785,4 +6795,615 @@ td,th{overflow-wrap:anywhere}
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
     setInterval(checkUpdate,30*60*1000);
   }
+})();
+
+/* ===== v167: Shorts media cache-bust + playback error recovery =====
+   Existing phones may hold the old invalid-206 media response in HTTP
+   cache (max-age=86400) and/or a video element stuck in error state, so
+   Shorts still won't play for them although the server is fixed and a
+   fresh browser plays fine. Feed/grid srcs are built versioned (?mv=2,
+   see svMediaUrl); this layer also rewrites any other /shorts/media/
+   src that slips through unversioned, and retries a failed/stalled
+   active video once with a cache-busted URL before showing ▶. Tapping
+   ▶ on a broken video forces reload+play instead of play() on a dead
+   element. */
+(function(){
+  function bust(url){
+    if(!url||!url.includes("/shorts/media/"))return url;
+    let u=url;
+    if(!/[?&]mv=/.test(u))u+=(u.includes("?")?"&":"?")+"mv=2";
+    return u;
+  }
+  function rewriteSrcs(root){
+    (root||document).querySelectorAll("#svBox video[src],#svBox img[src]").forEach(el=>{
+      const src=el.getAttribute("src")||"";
+      if(src.includes("/shorts/media/")&&!/[?&]mv=/.test(src))el.setAttribute("src",bust(src));
+    });
+  }
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function isActive(v){
+    const sl=v.closest(".tt-slide");if(!sl)return false;
+    if(window.TT_ACTIVE_KEY)return sl.dataset.ttKey===window.TT_ACTIVE_KEY;
+    const box=document.getElementById("svBox");
+    const first=box&&[...box.querySelectorAll(".tt-slide")].find(x=>x.style.display!=="none");
+    return sl===first;
+  }
+  function showBtn(v,show){
+    const sl=v.closest(".tt-slide");const b=sl&&sl.querySelector(".tt-playbtn");
+    if(b)b.classList.toggle("show",!!show);
+  }
+  function retry(v,force){
+    if(!v||v.dataset.userPaused&&!force)return false;
+    if(!force&&v.dataset.mvRetry)return false;
+    v.dataset.mvRetry="1";
+    const cur=v.getAttribute("src")||v.currentSrc||"";
+    if(!cur.includes("/shorts/media/"))return false;
+    const base=bust(cur).replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");
+    const fresh=base+(base.includes("?")?"&":"?")+"r="+Date.now();
+    const t=v.currentTime||0;
+    showBtn(v,false);
+    v.setAttribute("src",fresh);
+    try{v.load();}catch(e){}
+    if(t>1)v.addEventListener("loadedmetadata",()=>{try{v.currentTime=t;}catch(e){}},{once:true});
+    if(isActive(v)||force){
+      v.muted=window.TT_MUTED!==false?true:v.muted;
+      v.playsInline=true;
+      try{const p=v.play();if(p&&p.catch)p.catch(()=>showBtn(v,true));}catch(e){showBtn(v,true);}
+    }
+    return true;
+  }
+  // Error on a media element: one silent cache-busted retry first;
+  // ▶ only if that also fails. Capture phase: error doesn't bubble.
+  document.addEventListener("error",e=>{
+    const v=e.target;
+    if(!v||v.tagName!=="VIDEO"||!v.closest||!v.closest("#svBox"))return;
+    if(!v.dataset.mvRetry&&retry(v,false)){
+      // v163's own error listener shows ▶ after this capture handler;
+      // hide it again once that has run — retry is already in flight.
+      setTimeout(()=>{if(!v.dataset.mvFailed)showBtn(v,false);},0);
+      return;
+    }
+    v.dataset.mvFailed="1";
+    showBtn(v,true);
+  },true);
+  // Stalled with no data on the active slide: same one-time retry.
+  document.addEventListener("stalled",e=>{
+    const v=e.target;
+    if(!v||v.tagName!=="VIDEO"||!v.closest||!v.closest("#svBox"))return;
+    if(v.dataset.mvRetry||v.readyState>=2||!isActive(v))return;
+    setTimeout(()=>{if(v.readyState<2&&isActive(v)&&panelOpen())retry(v,false);},3000);
+  },true);
+  document.addEventListener("playing",e=>{
+    const v=e.target;
+    if(v&&v.tagName==="VIDEO"){delete v.dataset.mvRetry;delete v.dataset.mvFailed;showBtn(v,false);}
+  },true);
+  // Tap ▶ on a broken/empty video: force reload+play (v163's handler
+  // only calls play(), which does nothing on an errored element).
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest(".tt-playbtn");
+    if(!b)return;
+    const sl=b.closest(".tt-slide");const v=sl&&sl.querySelector("video[data-tt-media]");
+    if(!v)return;
+    if(v.error||v.readyState===0||v.networkState===3){
+      e.stopPropagation();e.preventDefault();
+      delete v.dataset.userPaused;
+      delete v.dataset.mvFailed;
+      retry(v,true);
+    }
+  },true);
+  const _renderSVMv=renderSV;
+  renderSV=function(msg){
+    _renderSVMv(msg);
+    rewriteSrcs(document);
+    // Active video already in error state from a previous open: retry now.
+    const box=document.getElementById("svBox");
+    const v=box&&[...box.querySelectorAll("video[data-tt-media]")].find(x=>isActive(x));
+    if(v&&(v.error||v.networkState===3))retry(v,false);
+  };
+  if("MutationObserver" in window){
+    let queued=false;
+    const mo=new MutationObserver(()=>{
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{queued=false;rewriteSrcs(document);});
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+  rewriteSrcs(document);
+})();
+
+/* ===== v168: TikTok-like sound (tap to unmute) =====
+   Autoplay must start muted (browser policy), and v163 hid the rail
+   mute button, so users had no obvious way to get sound. Now: a hint
+   shows while muted, the first tap/interaction anywhere in Shorts
+   unmutes (without pausing), the speaker button is visible and toggles
+   correctly, the preference persists (rs_shorts_muted), future slides
+   stay unmuted, and YouTube embeds get mute=0 after unmute. */
+(function(){
+  if(!document.getElementById("ttSoundStyle")){
+    const st=document.createElement("style");st.id="ttSoundStyle";
+    st.textContent=`
+#svBox .tt-rail .tt-act:has([data-tt="mute"]){display:flex!important}
+.tt-sound-hint{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.65);color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:99px;pointer-events:none;white-space:nowrap}
+`;
+    document.head.appendChild(st);
+  }
+  const pref=()=>{try{return localStorage.getItem("rs_shorts_muted");}catch(e){return null;}};
+  const savePref=()=>{try{localStorage.setItem("rs_shorts_muted",window.TT_MUTED?"1":"0");}catch(e){}};
+  if(window.TT_MUTED==null)window.TT_MUTED=true; // autoplay starts muted
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function activeVideo(){
+    const box=document.getElementById("svBox");if(!box)return null;
+    const slides=[...box.querySelectorAll(".tt-slide")].filter(sl=>sl.style.display!=="none");
+    const sl=slides.find(x=>x.dataset.ttKey===window.TT_ACTIVE_KEY)||slides[0];
+    return sl&&sl.querySelector("video[data-tt-media]");
+  }
+  function updateUI(){
+    document.querySelectorAll('#svBox [data-tt="mute"]').forEach(m=>{
+      m.textContent=window.TT_MUTED?"🔇":"🔊";
+      m.setAttribute("aria-pressed",window.TT_MUTED?"true":"false");
+      const lab=m.parentElement&&m.parentElement.querySelector("small");
+      if(lab)lab.textContent=window.TT_MUTED?"Muted":"Sound";
+      const act=m.closest(".tt-act");if(act)act.style.display="";
+    });
+    document.querySelectorAll('#svBox [data-opt="mute"]').forEach(m=>{
+      m.textContent=window.TT_MUTED?"🔇 Mute / unmute":"🔊 Sound on / mute";
+    });
+    const hint=document.querySelector("#svBox .tt-sound-hint");
+    if(hint)hint.style.display=window.TT_MUTED?"":"none";
+  }
+  function applySound(){
+    document.querySelectorAll("#svBox video[data-tt-media]").forEach(v=>{
+      v.muted=!!window.TT_MUTED;
+      v.volume=1;
+      if(window.TT_MUTED)v.setAttribute("muted","");else v.removeAttribute("muted");
+    });
+    // YouTube embeds: sound follows the same toggle (TikTok embed has
+    // no sound parameter).
+    document.querySelectorAll("#svBox iframe[data-tt-frame]").forEach(f=>{
+      const src=f.getAttribute("src")||"";
+      if(src.includes("youtube.com/embed/")){
+        const want=src.replace(/([?&])mute=[01]/,"$1mute="+(window.TT_MUTED?1:0));
+        if(want!==src)f.setAttribute("src",want);
+      }
+    });
+    updateUI();
+  }
+  function setMuted(muted,playActive){
+    window.TT_MUTED=!!muted;
+    savePref();
+    applySound();
+    if(!muted&&playActive!==false){
+      const v=activeVideo();
+      if(v&&v.paused&&!v.dataset.userPaused){
+        try{const p=v.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+      }
+    }
+  }
+  function ensureHint(){
+    const feed=document.querySelector("#svBox .tt-feed");if(!feed)return;
+    let hint=feed.querySelector(".tt-sound-hint");
+    if(!hint){
+      hint=document.createElement("div");
+      hint.className="tt-sound-hint";
+      hint.textContent="🔊 Sound on karanna tap karanna";
+      feed.appendChild(hint);
+    }
+    hint.style.display=window.TT_MUTED&&panelOpen()?"":"none";
+    if(window.TT_MUTED&&panelOpen()){
+      clearTimeout(hint._t);
+      hint._t=setTimeout(()=>{hint.style.display="none";},5000);
+    }
+  }
+  let justUnmutedAt=0;
+  // First interaction anywhere in Shorts unmutes.
+  document.addEventListener("pointerdown",e=>{
+    if(!window.TT_MUTED||!panelOpen())return;
+    if(!e.target.closest||!e.target.closest("#shortsPanel"))return;
+    if(e.target.closest('[data-tt="mute"],[data-opt="mute"]'))return; // toggle handles it
+    justUnmutedAt=Date.now();
+    setMuted(false);
+  },true);
+  // The tap that unmuted must not also tap-to-pause.
+  document.addEventListener("click",e=>{
+    if(!justUnmutedAt||Date.now()-justUnmutedAt>600)return;
+    const sl=e.target.closest&&e.target.closest(".tt-slide");
+    if(sl&&!e.target.closest(".tt-rail,.tt-cap,.tt-playbtn,.tt-nav,.tt-top,.tt-side,.tt-sheet,.tt-sheet2,.tt-overlay")){
+      e.stopPropagation();e.preventDefault();
+      justUnmutedAt=0;
+    }
+  },true);
+  // Speaker / options mute toggle (capture: stop the older handlers
+  // from toggling a second time).
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest('[data-tt="mute"],[data-opt="mute"]');
+    if(!b||!panelOpen())return;
+    e.stopPropagation();e.preventDefault();
+    setMuted(!window.TT_MUTED);
+  },true);
+  // Returning user who left sound on: try unmuted autoplay once; if the
+  // browser blocks it, fall back to muted + hint (first tap unmutes).
+  let prefTried=false;
+  function tryPref(){
+    if(prefTried||pref()!=="0"||!panelOpen())return;
+    const v=activeVideo();if(!v)return;
+    prefTried=true;
+    window.TT_MUTED=false;applySound();
+    try{
+      const p=v.play();
+      if(p&&p.catch)p.catch(()=>{window.TT_MUTED=true;applySound();ensureHint();
+        try{const q=v.play();if(q&&q.catch)q.catch(()=>{});}catch(e){}});
+    }catch(e){window.TT_MUTED=true;applySound();ensureHint();}
+  }
+  const _renderSVSound=renderSV;
+  renderSV=function(msg){
+    _renderSVSound(msg);
+    applySound();
+    ensureHint();
+    tryPref();
+  };
+  if("MutationObserver" in window){
+    let queued=false;
+    const mo=new MutationObserver(()=>{
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{queued=false;updateUI();ensureHint();});
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+})();
+
+/* ===== v169: sound directly on + real Messages + full Profile =====
+   Madusara: "mute unmute oni na kelinma sound ena widihata hadanna.
+   massage ha profile hadanna" — no mute button, sound comes directly;
+   fix Messages and Profile.
+   Sound: TT_MUTED defaults false; opening Shorts by tap is a gesture so
+   the active video plays with sound. Deep-link/no-gesture autoplay is
+   blocked by browsers with sound, so only then it falls back to muted
+   + hint and the first tap anywhere unmutes (v168). No rail/options
+   mute button. Messages: worker /messages + /inbox (login, participants
+   only), thread view with polling. Profile: own (photo/name/bio edit,
+   counts, Videos/Liked/Favorites grids, upload) and other-user
+   (follow, message, their videos grid). */
+(function(){
+  try{localStorage.removeItem("rs_shorts_muted");}catch(e){}
+  window.TT_MUTED=false;
+  if(!document.getElementById("ttV169Style")){
+    const st=document.createElement("style");st.id="ttV169Style";
+    st.textContent=`
+#svBox .tt-rail .tt-act:has([data-tt="mute"]),#svBox [data-opt="mute"]{display:none!important}
+.tt-msg-list{display:flex;flex-direction:column}
+.tt-msg-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;text-align:left;padding:12px 4px;cursor:pointer;font-size:15px}
+.tt-msg-row .tt-ava{width:46px;height:46px;font-size:18px;flex:none}
+.tt-msg-row .tt-msg-main{flex:1;min-width:0}
+.tt-msg-row small{display:block;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-msg-unread{background:#fe2c55;color:#fff;border-radius:99px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 6px}
+.tt-chat{display:flex;flex-direction:column;gap:8px;padding:8px 2px}
+.tt-bubble{max-width:78%;padding:9px 13px;border-radius:18px;background:#262626;color:#fff;font-size:15px;line-height:1.4;align-self:flex-start;word-break:break-word}
+.tt-bubble.me{background:#fe2c55;align-self:flex-end}
+.tt-bubble small{display:block;font-size:11px;opacity:.65;margin-top:3px}
+.tt-chat-row{display:flex;gap:8px;padding:10px 0 calc(6px + env(safe-area-inset-bottom))}
+.tt-chat-row input{flex:1;background:#262626;border:0;border-radius:99px;color:#fff;padding:12px 16px;font-size:16px;min-width:0}
+.tt-chat-row button{background:#fe2c55;color:#fff;border:0;border-radius:99px;padding:0 20px;font-weight:800;cursor:pointer}
+.tt-prof-ava{width:96px;height:96px;border-radius:50%;background:#262626;color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;margin:8px auto;overflow:hidden}
+.tt-prof-ava img{width:100%;height:100%;object-fit:cover}
+.tt-prof-actions{display:flex;gap:10px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+`;
+    document.head.appendChild(st);
+  }
+  const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}};
+  const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const savedUser=()=>lsGet("rs_user",{});
+  const myName=()=>{try{return (typeof me!=="undefined"&&me&&((me.user_metadata&&me.user_metadata.full_name)||me.username))||savedUser().username||"";}catch(e){return savedUser().username||"";}};
+  const myId=()=>{try{return (typeof me!=="undefined"&&me&&me.id)||savedUser().id||savedUser().uid||"";}catch(e){return savedUser().id||"";}};
+  const loggedIn=()=>typeof myLoggedIn==="function"&&myLoggedIn();
+  const creator=it=>{if(!it)return null;const c=it.owner||it.username||it.channel||it.user||null;return c?String(c).replace(/^@/,""):null;};
+  const isOwn=o=>!!o&&(o===myId()||o===myName());
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function feedEl(){const box=document.getElementById("svBox");return box&&box.querySelector(".tt-feed");}
+  function overlayEl(){
+    const feed=feedEl();if(!feed)return null;
+    let ov=feed.querySelector(".tt-overlay");
+    if(!ov){ov=document.createElement("div");ov.className="tt-overlay";feed.appendChild(ov);}
+    return ov;
+  }
+  let pollTimer=null;
+  function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
+  function showOverlay(title,bodyHTML){
+    const ov=overlayEl();if(!ov)return null;
+    ov.innerHTML=`<div class="tt-ov-head"><button type="button" data-v169="ov-close" aria-label="Back">‹</button><b>${esc(title)}</b></div><div class="tt-ov-body">${bodyHTML}</div>`;
+    ov.classList.add("open");
+    return ov;
+  }
+  function closeOverlay(){stopPoll();const ov=document.querySelector("#svBox .tt-overlay");if(ov)ov.classList.remove("open");}
+  function thumbHTML(it){
+    if(it.p==="yt")return `<img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/hqdefault.jpg" alt="">`;
+    if(it.p==="up"&&it.kind!=="image")return `<video muted playsinline preload="metadata" src="${esc(svMediaUrl(it))}"></video>`;
+    if(it.p==="up")return `<img loading="lazy" src="${esc(svMediaUrl(it))}" alt="">`;
+    return `<span class="tt-gplay">▶</span>`;
+  }
+  function gridHTML(list){
+    if(!list.length)return `<div class="tt-clean-empty" style="height:auto;padding:60px 20px"><div class="tt-big">🎬</div><p>No videos yet</p></div>`;
+    return `<div class="tt-grid">${list.map(it=>`<button type="button" data-full-jump="${esc(igKey(it))}">${thumbHTML(it)}<span class="tt-gt">${esc(it.title||it.caption||"Video")}</span></button>`).join("")}</div>`;
+  }
+
+  /* ---------- Sound directly on ---------- */
+  let hadGesture=false;
+  document.addEventListener("pointerdown",()=>{hadGesture=true;},{capture:true,once:false});
+  document.addEventListener("keydown",()=>{hadGesture=true;},{capture:true});
+  function activeVideo(){
+    const box=document.getElementById("svBox");if(!box)return null;
+    const slides=[...box.querySelectorAll(".tt-slide")].filter(sl=>sl.style.display!=="none");
+    const sl=slides.find(x=>x.dataset.ttKey===window.TT_ACTIVE_KEY)||slides[0];
+    return sl&&sl.querySelector("video[data-tt-media]");
+  }
+  function soundOn(){
+    window.TT_MUTED=false;
+    document.querySelectorAll("#svBox video[data-tt-media]").forEach(v=>{
+      v.muted=false;v.volume=1;v.removeAttribute("muted");
+    });
+    document.querySelectorAll("#svBox iframe[data-tt-frame]").forEach(f=>{
+      const src=f.getAttribute("src")||"";
+      if(src.includes("youtube.com/embed/"))f.setAttribute("src",src.replace(/([?&])mute=1/,"$1mute=0"));
+    });
+    const hint=document.querySelector("#svBox .tt-sound-hint");
+    if(hint)hint.style.display="none";
+  }
+  function trySoundPlay(){
+    if(!panelOpen())return;
+    soundOn();
+    const v=activeVideo();if(!v||v.dataset.userPaused)return;
+    if(!v.paused)return;
+    try{
+      const p=v.play();
+      if(p&&p.catch)p.catch(()=>{
+        // No-gesture autoplay with sound blocked: muted fallback + hint,
+        // first tap anywhere unmutes (v168 pointerdown).
+        window.TT_MUTED=true;
+        v.muted=true;v.setAttribute("muted","");
+        const hint=document.querySelector("#svBox .tt-sound-hint");
+        if(hint)hint.style.display="";
+        try{const q=v.play();if(q&&q.catch)q.catch(()=>{});}catch(e){}
+      });
+    }catch(e){}
+  }
+
+  /* ---------- Messages ---------- */
+  async function api(path,opts){
+    const base=svWorkerBase();if(!base)throw new Error("no worker");
+    const r=await fetch(base+path,{cache:"no-cache",...(opts||{}),
+      headers:{"Content-Type":"application/json",...(typeof authHdr==="function"?authHdr():{}),...((opts&&opts.headers)||{})}});
+    let d={};try{d=await r.json();}catch(e){}
+    if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+    return d;
+  }
+  function loginPrompt(title){
+    showOverlay(title,`<div class="tt-clean-empty" style="height:auto;padding:60px 20px">
+      <div class="tt-big">💬</div><p>Messages walata log in wenna ona.</p>
+      <button type="button" class="tt-redbtn" data-v169="login">Log in</button></div>`);
+  }
+  async function openMessages(){
+    stopPoll();
+    if(!loggedIn()){loginPrompt("Messages");return;}
+    const ov=showOverlay("Messages",`<div class="tt-msg-list"><p style="color:#aaa;padding:16px">Loading…</p></div>`);
+    if(!ov)return;
+    let threads=[];
+    try{threads=(await api("/inbox")).threads||[];}catch(e){}
+    const known=new Map(threads.map(t=>[t.with,t]));
+    // Start-chat rows: people you follow + creators in the feed.
+    const starters=new Set([...lsGet("rs_follows",[]),...svLoad().map(creator).filter(Boolean)]);
+    starters.delete(myId());starters.delete(myName());
+    const rows=[
+      ...threads.map(t=>({with:t.with,name:t.name||t.with,last:t.last||"",unread:t.unread||0})),
+      ...[...starters].filter(o=>!known.has(o)).map(o=>({with:o,name:o,last:"Message karanna tap karanna",unread:0})),
+    ];
+    const body=ov.querySelector(".tt-ov-body");if(!body)return;
+    body.innerHTML=rows.length?`<div class="tt-msg-list">${rows.map(t=>`
+      <button type="button" class="tt-msg-row" data-v169-thread="${esc(t.with)}" data-v169-name="${esc(t.name)}">
+        <span class="tt-ava">${esc(String(t.name).slice(0,1).toUpperCase())}</span>
+        <span class="tt-msg-main"><b>@${esc(t.name)}</b><small>${esc(t.last)}</small></span>
+        ${t.unread?`<span class="tt-msg-unread">${t.unread}</span>`:""}
+      </button>`).join("")}</div>`
+      :`<div class="tt-clean-empty" style="height:auto;padding:60px 20px"><div class="tt-big">💬</div><p>No messages yet. Follow kenekge profile eken Message karanna.</p></div>`;
+  }
+  let chatWith=null,chatName="";
+  function renderChat(messages){
+    const ov=overlayEl();if(!ov)return;
+    const list=ov.querySelector(".tt-chat");if(!list)return;
+    list.innerHTML=messages.length?messages.map(m=>`
+      <div class="tt-bubble ${m.from===myId()?"me":""}">${esc(m.text)}<small>${new Date(m.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small></div>`).join("")
+      :`<p style="color:#aaa;text-align:center">Message ekak yawanna 👋</p>`;
+    const body=ov.querySelector(".tt-ov-body");if(body)body.scrollTop=body.scrollHeight;
+  }
+  async function refreshChat(){
+    if(!chatWith)return;
+    try{const d=await api("/messages?with="+encodeURIComponent(chatWith));renderChat(d.messages||[]);}catch(e){}
+  }
+  async function openThread(withId,name){
+    stopPoll();
+    if(!loggedIn()){loginPrompt("Messages");return;}
+    chatWith=withId;chatName=name||withId;
+    const ov=showOverlay("@"+chatName,`
+      <div class="tt-chat"><p style="color:#aaa">Loading…</p></div>
+      <div class="tt-chat-row"><input id="ttMsgIn" type="text" maxlength="1000" placeholder="Message…" aria-label="Message">
+      <button type="button" data-v169="msg-send">Send</button></div>`);
+    if(!ov)return;
+    await refreshChat();
+    const inp=ov.querySelector("#ttMsgIn");if(inp)inp.focus();
+    pollTimer=setInterval(()=>{if(panelOpen()&&chatWith)refreshChat();else stopPoll();},5000);
+  }
+  async function sendMsg(){
+    const inp=document.getElementById("ttMsgIn");
+    const text=(inp&&inp.value||"").trim();
+    if(!text||!chatWith)return;
+    if(inp)inp.value="";
+    try{
+      const d=await api("/messages",{method:"POST",body:JSON.stringify({to:chatWith,text})});
+      renderChat(d.messages||[]);
+    }catch(e){
+      if(inp)inp.value=text;
+      const list=document.querySelector("#svBox .tt-chat");
+      if(list)list.insertAdjacentHTML("beforeend",`<p style="color:#fe2c55;text-align:center">${esc(e.message||"Message eka giye na")}</p>`);
+    }
+  }
+
+  /* ---------- Profile ---------- */
+  let profTab="videos",profEditing=false;
+  async function openOwnProfile(){
+    stopPoll();
+    const name=myName()||"you";
+    const prof=lsGet("rs_profile",{});
+    const follows=lsGet("rs_follows",[]);
+    const liked=igSet("rs_shorts_likes"),saved=igSet("rs_shorts_saved");
+    const all=svLoad();
+    const mine=all.filter(it=>creator(it)===myId()||creator(it)===myName());
+    const lists={videos:mine,liked:all.filter(it=>liked.has(igKey(it))),favorites:all.filter(it=>saved.has(igKey(it)))};
+    const ov=showOverlay("Profile",`
+      <div class="tt-profile-head">
+        <div class="tt-prof-ava">${prof.avatar?`<img src="${esc(prof.avatar)}" alt="">`:esc((prof.name||name).slice(0,1).toUpperCase())}</div>
+        <h3>${esc(prof.name||name)}</h3>
+        <div style="color:#aaa">@${esc(name)}</div>
+        ${prof.bio?`<div class="tt-bio">${esc(prof.bio)}</div>`:""}
+        <div class="tt-stats">
+          <div><b>${follows.length}</b><span>Following</span></div>
+          <div><b id="ttFollowersCount2">–</b><span>Followers</span></div>
+          <div><b>${liked.size}</b><span>Likes</span></div>
+        </div>
+        <div class="tt-prof-actions">
+          <button type="button" class="tt-greybtn" data-v169="prof-edit">${profEditing?"Close edit":"Edit profile"}</button>
+          <button type="button" class="tt-redbtn" data-v169="prof-upload">＋ Upload</button>
+          ${loggedIn()?"":`<button type="button" class="tt-redbtn" data-v169="login">Log in</button>`}
+        </div>
+        ${profEditing?`<div class="tt-editrow">
+          <input id="ttProfName2" placeholder="Display name" value="${esc(prof.name||"")}" aria-label="Display name">
+          <input id="ttProfBio2" placeholder="Bio" value="${esc(prof.bio||"")}" aria-label="Bio">
+          <label class="tt-greybtn" style="cursor:pointer">📷 Photo<input id="ttProfPhoto" type="file" accept="image/*" style="display:none"></label>
+          <button type="button" class="tt-redbtn" data-v169="prof-save">Save</button>
+        </div>`:""}
+      </div>
+      <div class="tt-tabs">${[["videos","Videos"],["liked","Liked"],["favorites","Favorites"]].map(([k,l])=>`<button type="button" data-v169-tab="${k}" class="${profTab===k?"on":""}">${l}</button>`).join("")}</div>
+      ${gridHTML(lists[profTab]||[])}`);
+    if(!ov)return;
+    const photo=ov.querySelector("#ttProfPhoto");
+    if(photo)photo.addEventListener("change",()=>{
+      const f=photo.files&&photo.files[0];if(!f)return;
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          const c=document.createElement("canvas");c.width=c.height=256;
+          const x=c.getContext("2d");
+          const s=Math.min(img.width,img.height);
+          x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);
+          const prof2=lsGet("rs_profile",{});prof2.avatar=c.toDataURL("image/jpeg",0.85);
+          lsSet("rs_profile",prof2);openOwnProfile();
+        }catch(e){}
+        URL.revokeObjectURL(img.src);
+      };
+      img.src=URL.createObjectURL(f);
+    });
+    const base=svWorkerBase();
+    if(base&&(myId()||myName())){
+      try{
+        const r=await fetch(base+"/followers?owner="+encodeURIComponent(myId()||myName()),{cache:"no-cache"});
+        if(r.ok){const d=await r.json();const el=ov.querySelector("#ttFollowersCount2");if(el)el.textContent=d.count;}
+      }catch(e){}
+    }
+  }
+  async function openOtherProfile(owner){
+    stopPoll();
+    if(!owner)return;
+    if(isOwn(owner)){openOwnProfile();return;}
+    const mine=svLoad().filter(it=>creator(it)===owner);
+    const following=lsGet("rs_follows",[]).includes(owner);
+    const ov=showOverlay("@"+owner,`
+      <div class="tt-profile-head">
+        <div class="tt-prof-ava">${esc(owner.slice(0,1).toUpperCase())}</div>
+        <h3>@${esc(owner)}</h3>
+        <div class="tt-stats">
+          <div><b>${mine.length}</b><span>Videos</span></div>
+          <div><b id="ttFollowersCount2">–</b><span>Followers</span></div>
+        </div>
+        <div class="tt-prof-actions">
+          <button type="button" class="tt-follow-pill ${following?"following":""}" data-follow="${esc(owner)}" style="margin:0;padding:11px 34px">${following?"Following":"Follow"}</button>
+          <button type="button" class="tt-greybtn" data-v169-thread="${esc(owner)}" data-v169-name="${esc(owner)}">Message</button>
+        </div>
+      </div>
+      ${gridHTML(mine)}`);
+    if(!ov)return;
+    const base=svWorkerBase();
+    if(base){
+      try{
+        const r=await fetch(base+"/followers?owner="+encodeURIComponent(owner),{cache:"no-cache"});
+        if(r.ok){const d=await r.json();const el=ov.querySelector("#ttFollowersCount2");if(el)el.textContent=d.count;}
+      }catch(e){}
+    }
+  }
+
+  /* ---------- Routing (capture, before v162/v160 handlers) ---------- */
+  document.addEventListener("click",e=>{
+    if(!panelOpen())return;
+    const t=e.target;
+    const thread=t.closest&&t.closest("[data-v169-thread]");
+    if(thread){e.preventDefault();e.stopPropagation();openThread(thread.dataset.v169Thread,thread.dataset.v169Name);return;}
+    const actEl=t.closest&&t.closest("[data-v169]");
+    if(actEl){
+      const act=actEl.dataset.v169;
+      if(act==="ov-close"){e.preventDefault();e.stopPropagation();chatWith=null;closeOverlay();return;}
+      if(act==="login"){e.preventDefault();e.stopPropagation();closeOverlay();if(typeof openAuthModal==="function")openAuthModal("login");return;}
+      if(act==="msg-send"){e.preventDefault();e.stopPropagation();sendMsg();return;}
+      if(act==="prof-edit"){e.preventDefault();e.stopPropagation();profEditing=!profEditing;openOwnProfile();return;}
+      if(act==="prof-save"){
+        e.preventDefault();e.stopPropagation();
+        const prof=lsGet("rs_profile",{});
+        prof.name=(document.getElementById("ttProfName2")||{}).value||"";
+        prof.bio=(document.getElementById("ttProfBio2")||{}).value||"";
+        lsSet("rs_profile",prof);profEditing=false;openOwnProfile();return;
+      }
+      if(act==="prof-upload"){e.preventDefault();e.stopPropagation();closeOverlay();if(typeof svPickFile==="function")svPickFile();return;}
+    }
+    const tab=t.closest&&t.closest("[data-v169-tab]");
+    if(tab){e.preventDefault();e.stopPropagation();profTab=tab.dataset.v169Tab;openOwnProfile();return;}
+    const full=t.closest&&t.closest("[data-full]");
+    if(full&&(full.dataset.full==="inbox-messages")){e.preventDefault();e.stopPropagation();openMessages();return;}
+    if(full&&full.dataset.full==="message"){
+      e.preventDefault();e.stopPropagation();
+      const ps=t.closest(".tt-profile-sheet");
+      const h=ps&&ps.querySelector("h4");
+      const owner=h?h.textContent.replace(/^@/,"").trim():"";
+      if(ps)ps.classList.remove("open");
+      openThread(owner,owner);return;
+    }
+    const tt=t.closest&&t.closest("[data-tt]");
+    if(tt&&tt.dataset.tt==="nav-profile"){e.preventDefault();e.stopPropagation();openOwnProfile();return;}
+    const side=t.closest&&t.closest("[data-side]");
+    if(side&&side.dataset.side==="profile"){e.preventDefault();e.stopPropagation();openOwnProfile();return;}
+    // Avatar / @name -> other-user profile (but + badge = follow, pill = follow)
+    const ava=t.closest&&t.closest("[data-follow-avatar]");
+    if(ava&&!t.closest("i")){e.preventDefault();e.stopPropagation();openOtherProfile(ava.dataset.followAvatar);return;}
+    const userRow=t.closest&&t.closest(".tt-cap .tt-user");
+    if(userRow&&!t.closest("[data-follow]")){
+      const sl=userRow.closest(".tt-slide");
+      const it=sl&&svLoad().find(x=>igKey(x)===sl.dataset.ttKey);
+      const owner=creator(it);
+      if(owner){e.preventDefault();e.stopPropagation();openOtherProfile(owner);return;}
+    }
+    const srow=t.closest&&t.closest(".tt-suggest");
+    if(srow&&!t.closest("[data-follow]")){
+      const nameEl=srow.querySelector(".tt-sname");
+      const owner=nameEl?nameEl.textContent.replace(/^@/,"").split("\n")[0].trim():"";
+      if(owner){e.preventDefault();e.stopPropagation();openOtherProfile(owner);return;}
+    }
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(e.target&&e.target.id==="ttMsgIn"&&e.key==="Enter"){e.preventDefault();sendMsg();}
+  },true);
+
+  const _renderSV169=renderSV;
+  renderSV=function(msg){
+    _renderSV169(msg);
+    if(panelOpen())setTimeout(trySoundPlay,60);
+  };
+  const _open169=openShortsPanel;
+  openShortsPanel=function(){
+    _open169();
+    setTimeout(trySoundPlay,80);
+  };
 })();
