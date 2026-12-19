@@ -366,7 +366,7 @@ $("#th").onchange=e=>{if(e.target.value==="__add__"){populateThemes();themeApp()
 $("#thBtn").onclick=themeApp;
 $("#aiT").onclick=function(){AIon=!AIon;this.setAttribute("aria-pressed",AIon);this.querySelector("i").classList.toggle("on",AIon)};
 function openM(title,html,init){$("#mt").textContent=title;$("#mbd").innerHTML=html;$("#ov").style.display="grid";init&&init()}
-function closeM(){$("#ov").style.display="none";$("#mbd").innerHTML="";speechSynthesis.cancel()}
+function closeM(){$("#ov").style.display="none";$("#mbd").innerHTML="";window.speechSynthesis&&speechSynthesis.cancel()}
 $("#ov").onclick=e=>{if(e.target.id=="ov")closeM()};document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeM();closeVidModal();$("#apps").style.display="none"}});
 
 /* ---------- PWA (Google App-Like Install) ---------- */
@@ -439,7 +439,7 @@ return{text:t("no"),src:"",hits}}
 async function ask(q,lang){const l=lang=="auto"?detect(q):lang;
 if(AI_WORKER_URL&&!AI_WORKER_URL.includes("PASTE_")){try{const r=await fetch(AI_WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,targetLang:l})});const d=await r.json();const x=d.answer||d.response||d.text||d.result;if(x||d.results?.length)return{text:x||"Top web results:",src:x?"AI":"",hits:[],results:d.results||[]}}catch(e){}}
 return wiki(q,l)}
-function speak(txt,lang){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=vl(lang);speechSynthesis.speak(u)}
+function speak(txt,lang){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=vl(lang);speechSynthesis.speak(u)}
 
 /* Chat app */
 function chatApp(){openM("AI Assistant",`<select id="cl" class="ctl" style="width:100%">${aiOpt()}</select><div class="chat" id="ch"><div class="m b">Hello! Ask me anything in any language. 👋</div></div><div class="fu"><input id="ci" placeholder="Type a message…"><button class="btn pri" id="cs">Send</button></div>`,()=>{
@@ -6669,5 +6669,120 @@ td,th{overflow-wrap:anywhere}
 #shortsSlot>#svBox{display:flex!important;height:100%}
 `;
     document.head.appendChild(st);
+  }
+})();
+
+
+/* ===== v166: bottom bar on EVERY screen + ?shorts=1 deep link + visibility pins =====
+   Madusara: the bottom bar (Home, Shorts, Discover, Cricket, Travel,
+   Settings) must show on any screen size, not only phones — on desktop
+   there was no Shorts entry at all. Also: deep link ?shorts=1 / #shorts
+   auto-opens the panel so anyone can verify directly; the whole panel
+   chain is pinned visible (display/opacity/visibility/height) and the
+   panel height is set in px from innerHeight, so no dvh/height-chain
+   quirk on a real phone can leave a black screen; SW updates are
+   checked on load/return/periodically and reload once per update
+   (the v159 reload guard was a fixed session key, so later updates in
+   the same session never reloaded onto the new code). */
+(function(){
+  if(!document.getElementById("ttEverywhereStyle")){
+    const st=document.createElement("style");st.id="ttEverywhereStyle";
+    st.textContent=`
+/* Bottom bar: every screen size. Mobile keeps the existing full-width bar;
+   wider screens get the same bar as a centered column that floats above
+   the page, with body padding so it never covers content. */
+.bnav{display:flex!important}
+@media(min-width:721px){
+  body{padding-bottom:104px}
+  .bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(620px,calc(100vw - 32px));z-index:65;background:var(--card,#fff);border:1px solid var(--bd,#ddd);border-radius:20px;box-shadow:0 10px 34px rgba(0,0,0,.18);padding:6px}
+  .bn{flex:1;background:none;border:0;color:var(--mu,#666);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:54px;cursor:pointer;border-radius:14px;font-family:inherit}
+  .bn .bi{font-size:20px;line-height:1}
+  .bn:hover{background:rgba(127,127,127,.12)}
+  .bn.on{color:var(--ac,#d81b60);font-weight:700}
+  .pwab{bottom:104px}
+}
+/* Panel chain pinned visible: nothing in any layer may fade, hide,
+   shrink or shift the feed off-screen while the panel is open. */
+#shortsPanel{position:fixed!important;inset:0;z-index:9000!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}
+#shortsPanel>#shortsSlot{display:block!important;height:100%!important;opacity:1!important;visibility:visible!important}
+#shortsSlot>#svBox{display:flex!important;height:100%!important;opacity:1!important;visibility:visible!important}
+#svBox .tt-feed{height:100%!important;min-height:0;opacity:1!important;visibility:visible!important;color:#fff}
+#svBox .tt-scroll{flex:1;min-height:0;opacity:1!important;visibility:visible!important}
+#svBox .tt-slide{height:100%;min-height:100%;opacity:1!important;visibility:visible!important}
+#svBox .tt-top,#svBox .tt-nav{opacity:1!important;visibility:visible!important;color:#fff}
+#svBox .tt-backdrop:not(.open){opacity:0!important;pointer-events:none!important}
+`;
+    document.head.appendChild(st);
+  }
+
+  // Real px height for the panel: kills any 100dvh / %-chain collapse
+  // (older iOS Safari, in-app webviews) that could leave a black box.
+  function fixPanelHeight(){
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    const h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+    if(h>0)panel.style.height=Math.round(h)+"px";
+  }
+  const _openV166=openShortsPanel;
+  openShortsPanel=function(){
+    _openV166.apply(this,arguments);
+    fixPanelHeight();
+    setTimeout(fixPanelHeight,350);
+  };
+  window.addEventListener("resize",fixPanelHeight);
+  window.addEventListener("orientationchange",()=>setTimeout(fixPanelHeight,250));
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",fixPanelHeight);
+
+  // Deep link: ?shorts=1 or #shorts opens the panel on load (and when the
+  // hash is set later), so the feed can be verified directly on any device.
+  function wantsShorts(){
+    try{
+      if(new URLSearchParams(location.search).get("shorts")==="1")return true;
+    }catch(e){}
+    return location.hash==="#shorts";
+  }
+  function maybeOpenShorts(){
+    if(!wantsShorts())return;
+    try{openShortsPanel();}catch(e){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(maybeOpenShorts,300));
+  else setTimeout(maybeOpenShorts,300);
+  window.addEventListener("hashchange",maybeOpenShorts);
+  // Closing clears the deep link so a reload does not reopen the panel.
+  const _closeV166=closeShortsPanel;
+  closeShortsPanel=function(){
+    _closeV166.apply(this,arguments);
+    try{
+      if(location.hash==="#shorts"||new URLSearchParams(location.search).get("shorts")==="1"){
+        const u=new URL(location.href);
+        u.searchParams.delete("shorts");
+        if(u.hash==="#shorts")u.hash="";
+        history.replaceState(null,"",u.pathname+u.search+u.hash);
+      }
+    }catch(e){}
+  };
+
+  // Cache freshness: re-register bypassing HTTP cache for sw.js, check for
+  // updates on load, when the tab returns, and every 30 minutes; reload
+  // once when a NEW worker takes control (timestamp guard, not a fixed
+  // session key, so every release can land in the same session).
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    const hadController=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if(!hadController)return;
+      try{
+        const last=Number(sessionStorage.getItem("rs_sw_reloaded_at")||0);
+        if(Date.now()-last<15000)return;
+        sessionStorage.setItem("rs_sw_reloaded_at",String(Date.now()));
+      }catch(e){return;}
+      location.reload();
+    });
+    const checkUpdate=()=>{
+      navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})
+        .then(r=>r&&r.update()).catch(()=>{});
+    };
+    window.addEventListener("load",checkUpdate);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
+    setInterval(checkUpdate,30*60*1000);
   }
 })();
