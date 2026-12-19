@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Madusara AI Bot v2 — JARVIS style AI assistant. API key ekak nathuwa chat, voice, photo saha image hadanna puluwan.">
+<meta name="description" content="J.A.V.E.S. — Madusara ge AI. Tony Stark ge JARVIS wage HUD, voice conversation, photo, image saha chat. API key ekak one na.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305111f'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2322d3ee'/%3E%3C/svg%3E">
-<title>Madusara AI Bot</title>
+<title>J.A.V.E.S. — Madusara ge AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -203,6 +203,79 @@
     .send{padding:0;width:52px}
     .attach-preview{padding-left:12px;padding-right:12px}
   }
+
+  /* ---------- J.A.V.E.S. Stark HUD ---------- */
+  .head{flex-wrap:wrap;background:radial-gradient(420px 180px at 18% 0%,rgba(34,211,238,.14),transparent 65%)}
+  .orb-wrap{width:98px;height:98px;background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
+  .orb-wrap:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+  .ring3{inset:-4px;border:1px solid rgba(34,211,238,.18);border-top-color:rgba(34,211,238,.85);border-bottom-color:rgba(34,211,238,.5);animation:spin 26s linear infinite}
+  .orb-wrap::before,.orb-wrap::after{content:"";position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(34,211,238,.0);pointer-events:none}
+  .orb-wrap.listening::before{animation:expandRing 1.4s ease-out infinite}
+  .orb-wrap.listening::after{animation:expandRing 1.4s ease-out .7s infinite}
+  @keyframes expandRing{0%{transform:scale(.72);border-color:rgba(34,211,238,.75);opacity:1}100%{transform:scale(1.28);border-color:rgba(34,211,238,0);opacity:0}}
+  .orb-wrap.listening .orb{animation:pulse .7s ease-in-out infinite}
+  .orb-wrap.thinking .ring{animation-duration:1.6s}
+  .orb-wrap.thinking .ring2{animation-duration:.9s}
+  .orb-wrap.thinking .ring3{animation-duration:3s}
+  .wave{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:none;gap:3px;align-items:flex-end;height:20px;pointer-events:none}
+  .wave i{width:4px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px rgba(34,211,238,.9);animation:waveBar .55s ease-in-out infinite alternate}
+  .wave i:nth-child(1){height:8px}.wave i:nth-child(2){height:16px;animation-delay:.12s}
+  .wave i:nth-child(3){height:20px;animation-delay:.24s}.wave i:nth-child(4){height:14px;animation-delay:.36s}
+  .wave i:nth-child(5){height:8px;animation-delay:.48s}
+  @keyframes waveBar{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  .orb-wrap.speaking .wave{display:flex}
+  .hud-text{min-width:0;flex:1}
+  .head .title{font-size:1.28rem;letter-spacing:.06em;color:#f2fbff;text-shadow:0 0 16px rgba(34,211,238,.55)}
+  .head .title .sub{color:var(--cyan);letter-spacing:.01em}
+  .clock{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--cyan);font-size:.86rem;margin-top:2px}
+  .persona-line{color:var(--muted);font-size:.82rem}
+  .voice-row{padding:14px 18px 0}
+  .voice-btn{width:100%;min-height:60px;border:0;border-radius:16px;font-weight:800;font-size:1.06rem;
+    background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e;
+    display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;text-align:center;
+    box-shadow:0 0 24px rgba(34,211,238,.35)}
+  .voice-btn:hover{filter:brightness(1.08)}
+  .voice-btn.active{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;box-shadow:0 0 24px rgba(248,113,113,.4)}
+  .greet{display:none;margin:12px 18px 0;padding:12px 14px;border:1px solid var(--cyan);border-radius:14px;
+    background:rgba(34,211,238,.1);align-items:center;gap:10px;font-weight:700}
+  .greet.show{display:flex}
+  .greet button{flex:none;min-height:44px;border:0;border-radius:11px;padding:0 14px;font-weight:800;
+    background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 2px}
+  .quick button{min-height:46px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+    padding:9px 15px;font-weight:700;font-size:.9rem}
+  .quick button:hover{border-color:var(--cyan)}
+  .mode-toggle{display:none}
+  @media (prefers-reduced-motion:reduce){.wave i,.orb-wrap::before,.orb-wrap::after{animation:none!important}}
+  @media (max-width:860px){
+    .head{padding:8px 10px;gap:8px}
+    .orb-wrap{width:56px;height:56px}
+    .new-head{display:none}
+    .head .title{font-size:1.02rem;line-height:1.2}
+    .head .title .sub{display:block;font-size:.84rem}
+    .clock{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .head .status{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .persona-line{display:none}
+    .voice-row{padding:8px 12px 0}
+    .voice-btn{min-height:50px;font-size:.98rem;border-radius:14px}
+    .greet{margin:8px 12px 0;padding:8px 10px;font-size:.88rem;gap:8px}
+    .greet span{min-width:0!important}
+    .greet button{min-height:40px;padding:0 12px}
+    .quick{padding:8px 12px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .quick button{min-height:40px;padding:5px 4px;font-size:.76rem;line-height:1.2;border-radius:12px}
+    .mode-toggle{display:block;margin:8px 12px 0;min-height:42px;border:1px solid var(--line);background:var(--panel2);
+      border-radius:12px;font-weight:700;font-size:.88rem;padding:8px 12px;text-align:left}
+    .personas{display:none}
+    .personas.open{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px 0}
+    .persona{min-height:38px;padding:6px 4px;font-size:.8rem}
+    .chips{display:none!important}
+    .messages{padding:12px}
+    .composer{padding-top:10px}
+    .tool-btn{width:44px;height:50px;border-radius:13px}
+    textarea#input{min-height:50px;padding:12px}
+    .send{width:50px;min-height:50px}
+    .meta{font-size:.74rem}
+  }
 </style>
 </head>
 <body>
@@ -213,8 +286,8 @@
   <aside class="panel side" id="sidebar" aria-label="Chats saha settings">
     <div class="side-head">
       <div>
-        <div class="t">Madusara AI Bot</div>
-        <div class="s">JARVIS mode &middot; API key one na</div>
+        <div class="t">J.A.V.E.S.</div>
+        <div class="s">Madusara ge AI &middot; API key one na</div>
       </div>
     </div>
     <button class="new-chat" id="newChatBtn" type="button">
@@ -258,20 +331,43 @@
       <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Chats pennanna">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <div class="orb-wrap" id="orbWrap" aria-hidden="true">
-        <div class="ring"></div><div class="ring ring2"></div><div class="orb"></div>
-      </div>
-      <div>
-        <div class="title" id="headTitle">Super AI</div>
+      <button class="orb-wrap" id="orbWrap" type="button" aria-label="JAVES orb eka — obala greeting eka ahanna" title="Obala greeting eka ahanna">
+        <span class="ring ring3"></span><span class="ring"></span><span class="ring ring2"></span><span class="orb"></span>
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+      <div class="hud-text">
+        <div class="title" id="headTitle">J.A.V.E.S. <span class="sub">&mdash; Madusara ge AI</span></div>
+        <div class="clock" id="hudClock" aria-label="Welawa saha dawasa"></div>
         <div class="status" id="chatStatus">Ready &mdash; prashnayak ahanna</div>
+        <div class="persona-line" id="personaLine"></div>
       </div>
-      <div class="spacer"></div>
       <button class="icon-btn new-head" id="newChatBtn2" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Aluth chat</span>
       </button>
     </div>
 
+    <div class="voice-row">
+      <button class="voice-btn" id="voiceModeBtn" type="button" aria-pressed="false">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+        <span id="voiceModeLabel">JAVES ekka katha karanna</span>
+      </button>
+    </div>
+
+    <div class="greet" id="greetBar">
+      <span style="flex:1;min-width:180px">Ayubowan Madusara. Mama JAVES. Oyata mokakda ona?</span>
+      <button type="button" id="greetBtn">Ahanna</button>
+    </div>
+
+    <div class="quick" aria-label="Quick actions">
+      <button type="button" data-quick="image">Photo ekak hadanna</button>
+      <button type="button" data-quick="vision">Photo ekak balanna</button>
+      <button type="button" data-quick="business">Business idea ekak</button>
+      <button type="button" data-quick="code">Code ekak liyanna</button>
+      <button type="button" data-quick="sinhala">Sinhala walin kiyanna</button>
+    </div>
+
+    <button class="mode-toggle" id="modeToggle" type="button" aria-expanded="false">Mode: JAVES — wenas karanna</button>
     <div class="personas" id="personas" aria-label="Mode thoranna"></div>
 
     <div class="messages" id="messages" aria-live="polite"></div>
@@ -297,7 +393,7 @@
         </button>
         <input type="file" id="fileInput" accept="image/*" hidden>
         <label for="input" style="position:absolute;left:-9999px">Obage prashnaya</label>
-        <textarea id="input" rows="2" maxlength="4000" placeholder="Methana type karanna... (Sinhala / Singlish / English)" autocomplete="off"></textarea>
+        <textarea id="input" rows="2" maxlength="4000" placeholder="Type karanna..." autocomplete="off"></textarea>
         <button class="send" id="sendBtn" type="submit">
           <span>Yawanna</span>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
@@ -323,7 +419,7 @@
   var OLD_HISTORY_KEY = "madusara-ai-bot-history-v1";
 
   var PERSONAS = [
-    { id:"super", label:"Super AI", instruction:"You are a smart all-round assistant like JARVIS: helpful, proactive, practical. Answer, plan, write, explain and solve problems step by step." },
+    { id:"super", label:"JAVES", instruction:"You are JAVES, Madusara's personal AI like Tony Stark's JARVIS: polite, calm, proactive and practical. Address the user as Madusara when natural. Answer, plan, write, explain and solve problems step by step." },
     { id:"builder", label:"Builder", instruction:"You are a project builder assistant. Help plan and build apps, websites and projects: give clear steps, file structure, and ready-to-use code when asked." },
     { id:"engineer", label:"Engineer", instruction:"You are an engineer. Explain how things work, calculate, troubleshoot and give safe practical technical advice." },
     { id:"robotics", label:"Robotics", instruction:"You are a robotics and Stark Lab assistant. Help with Arduino, ESP32, sensors, motors, circuits and robot projects with wiring and code." },
@@ -347,6 +443,9 @@
   var memoryEl = $("memoryNotes"), workerInput = $("workerUrl");
   var attachPreview = $("attachPreview"), attachImg = $("attachImg"), fileInput = $("fileInput");
   var imageBtn = $("imageBtn"), micBtn = $("micBtn"), modeHint = $("modeHint"), charCountEl = $("charCount");
+  var voiceModeBtn = $("voiceModeBtn"), voiceModeLabel = $("voiceModeLabel");
+  var personaLine = $("personaLine"), hudClock = $("hudClock"), modeToggle = $("modeToggle");
+  var voiceMode = false, speakReplies = false, voiceRecognition = null, voiceListening = false;
 
   var busy = false;
   var imageMode = false;
@@ -437,7 +536,8 @@
                     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
   function inline(s){
-    return s.replace(/`([^`]+)`/g,"<code>$1</code>")
+    return s.replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--cyan)">$1</a>')
+            .replace(/`([^`]+)`/g,"<code>$1</code>")
             .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
             .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
   }
@@ -494,15 +594,46 @@
   var ICON_DL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>';
   var ICON_TRASH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>';
 
-  function speak(text){
-    if (!("speechSynthesis" in window)) { setStatus("Me browser eke voice na."); return; }
+  function pickVoice(text){
+    if (!("speechSynthesis" in window)) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    if (/[\u0D80-\u0DFF]/.test(text)) {
+      for (var i=0;i<voices.length;i++) if (/^si/i.test(voices[i].lang)) return voices[i];
+    }
+    var gb = voices.filter(function(v){ return /^en-GB/i.test(v.lang); });
+    var maleNames = /daniel|george|ryan|arthur|brian|male/i;
+    for (var j=0;j<gb.length;j++) if (maleNames.test(gb[j].name)) return gb[j];
+    if (gb.length) return gb[0];
+    for (var k=0;k<voices.length;k++) if (/^en/i.test(voices[k].lang) && maleNames.test(voices[k].name)) return voices[k];
+    return null;
+  }
+  function speak(text, onDone){
+    if (!("speechSynthesis" in window)) { setStatus("Me browser eke voice na."); if (onDone) onDone(); return; }
     window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(plainText(text).slice(0, 900));
-    u.lang = /[\u0D80-\u0DFF]/.test(text) ? "si-LK" : "en-US";
-    u.rate = 1;
-    u.onstart = function(){ setOrb("speaking"); };
-    u.onend = u.onerror = function(){ if (!busy) setOrb(""); };
+    var clean = plainText(text).slice(0, 600);
+    if (!clean) { if (onDone) onDone(); return; }
+    var u = new SpeechSynthesisUtterance(clean);
+    var v = pickVoice(text);
+    if (v) { u.voice = v; u.lang = v.lang; }
+    else u.lang = /[\u0D80-\u0DFF]/.test(text) ? "si-LK" : "en-GB";
+    u.rate = 1; u.pitch = 0.92;
+    var finished = false;
+    function done(){
+      if (finished) return; finished = true;
+      if (!busy && !voiceListening) { setOrb(voiceMode ? "listening" : ""); }
+      if (onDone) onDone();
+      else if (!voiceMode) setStatus("Ready — prashnayak ahanna");
+    }
+    u.onstart = function(){ setOrb("speaking"); setStatus("Katha karanawa..."); };
+    u.onend = done; u.onerror = done;
     window.speechSynthesis.speak(u);
+  }
+  function afterReply(replyText, opts){
+    if (opts && opts.voice) {
+      speak(replyText, function(){ if (voiceMode) setTimeout(listenVoice, 350); });
+    } else if (speakReplies) {
+      speak(replyText);
+    }
   }
 
   function addMessageEl(msg, isError){
@@ -510,7 +641,7 @@
     wrap.className = "msg " + (msg.role === "user" ? "user" : "bot") + (isError ? " error" : "");
     var who = document.createElement("div");
     who.className = "who";
-    who.textContent = msg.role === "user" ? "Oba" : "Madusara AI Bot";
+    who.textContent = msg.role === "user" ? "Oba" : "JAVES";
     wrap.appendChild(who);
 
     var bubble = document.createElement("div");
@@ -571,11 +702,10 @@
 
   function welcomeText(){
     var p = personaById(activeChat().persona);
-    return "Ayubowan Madusara! Mama obage **" + p.label + "** mode eke innawa.\n\n" +
-      "- Prashna ahanna, liyanna, plan karanna, code hadanna puluwan\n" +
-      "- Photo ekak dala e gana ahannath puluwan\n" +
-      "- Sparkle button eken image hadannath puluwan\n" +
-      "- Mic button eken katha karala type karannath puluwan\n\n" +
+    return "Ayubowan Madusara. Mama **JAVES** — obage AI eka. Dan inne **" + p.label + "** mode eke.\n\n" +
+      "- Uda loku button eken mata ekka **katha karanna** puluwan\n" +
+      "- \"Welawa kiyada\", \"vinadi 5 timer ekak danna\", \"25*4 kiyada\", \"YouTube open karanna\" wage commands kelinma wada karanawa\n" +
+      "- Photo ekak dala e gana ahanna, image hadanna, code liyanna puluwan\n\n" +
       "Sinhala, Singlish ho English walin ahanna. API key ekak one na.";
   }
 
@@ -620,13 +750,17 @@
         activeChat().persona = p.id;
         saveChats();
         renderPersonas();
-        headTitle.textContent = p.label;
-        setStatus(p.label + " mode eka on una — prashnayak ahanna");
+        personaLine.textContent = "Mode: " + p.label;
+        modeToggle.textContent = "Mode: " + p.label + " — wenas karanna";
+        personasEl.classList.remove("open");
+        modeToggle.setAttribute("aria-expanded", "false");
+        setStatus("Ready — " + p.label + " mode eka on una");
         if (!activeChat().messages.length) renderMessages();
       });
       personasEl.appendChild(b);
     });
-    headTitle.textContent = personaById(current).label;
+    personaLine.textContent = "Mode: " + personaById(current).label;
+    modeToggle.textContent = "Mode: " + personaById(current).label + " — wenas karanna";
   }
 
   function renderChatList(){
@@ -688,7 +822,7 @@
   function addTyping(){
     var wrap = document.createElement("div");
     wrap.className = "msg bot"; wrap.id = "typingMsg";
-    wrap.innerHTML = '<div class="who">Madusara AI Bot</div>' +
+    wrap.innerHTML = '<div class="who">JAVES</div>' +
       '<div class="bubble"><span class="typing" aria-label="Uththara liyanawa"><span></span><span></span><span></span></span></div>';
     messagesEl.appendChild(wrap);
     scrollToBottom();
@@ -727,7 +861,8 @@
 
   function memoryPayload(){
     var p = personaById(activeChat().persona);
-    var parts = ["Persona: " + p.label + " — " + p.instruction];
+    var parts = ["User name: Madusara. Assistant name: JAVES, Tony Stark style JARVIS-like, polite, short spoken-style answers in voice mode.",
+                 "Persona: " + p.label + " — " + p.instruction];
     var notes = memoryEl.value.trim();
     if (notes) parts.push("Mathaka thiyaganna ona dewal (user notes): " + notes);
     return parts.join("\n");
@@ -741,7 +876,7 @@
     });
     var messages = [{
       role:"system",
-      content: p.instruction + " Always reply in the same language and script the user used: Singlish in, Singlish out; Sinhala script in, Sinhala out; English in, English out. Be concise and practical."
+      content: p.instruction + " Always reply in the same language and script the user used: Singlish in, Singlish out; Sinhala script in, Sinhala out; English in, English out. Be concise and practical." + (voiceMode ? " Voice mode is on: keep the answer short and spoken-style, no markdown tables or long lists." : "")
     }].concat(recent);
     return postJson("/chat", { messages:messages, memory:memoryPayload() }).then(function(data){
       var reply = data && (data.reply || data.response || data.content || data.message);
@@ -798,6 +933,178 @@
     renderChips();
   }
 
+
+  /* ---------- Instant local commands (AI call ekak na) ---------- */
+  var timerId = null, timerEndsAt = 0, timerLabel = "";
+  function beep(times){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = beep._ctx || (beep._ctx = new AC());
+      if (ctx.resume) ctx.resume();
+      for (var i=0;i<times;i++) {
+        (function(at){
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.value = 880;
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(at); o.stop(at + 0.4);
+        })(ctx.currentTime + i * 0.45);
+      }
+    } catch(e){}
+  }
+  function fmtClock(d){
+    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+  }
+  var DAY_SI = ["Irida","Sanduda","Angaharuwada","Badada","Brahaspathinda","Sikurada","Senasurada"];
+  var MON_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function dateLine(d){
+    return DAY_SI[d.getDay()] + ", " + d.getDate() + " " + MON_EN[d.getMonth()] + " " + d.getFullYear();
+  }
+  function calcExpr(expr){
+    var i = 0, s2 = expr.replace(/\s+/g,"");
+    function peek(){ return s2.charAt(i); }
+    function parseExpr(){
+      var v = parseTerm();
+      while (peek() === "+" || peek() === "-") { var op = s2.charAt(i++); var r = parseTerm(); v = op === "+" ? v + r : v - r; }
+      return v;
+    }
+    function parseTerm(){
+      var v = parseFactor();
+      while (peek() === "*" || peek() === "/") { var op = s2.charAt(i++); var r = parseFactor(); v = op === "*" ? v * r : v / r; }
+      return v;
+    }
+    function parseFactor(){
+      if (peek() === "(") { i++; var v = parseExpr(); if (peek() === ")") i++; return v; }
+      if (peek() === "-") { i++; return -parseFactor(); }
+      if (peek() === "+") { i++; return parseFactor(); }
+      var start = i;
+      while (i < s2.length && /[0-9.]/.test(s2.charAt(i))) i++;
+      if (start === i) throw new Error("bad");
+      return parseFloat(s2.slice(start, i));
+    }
+    var out = parseExpr();
+    if (i !== s2.length || !isFinite(out)) throw new Error("bad");
+    return Math.round(out * 1e10) / 1e10;
+  }
+  function localReply(text, reply, opts){
+    var botMsg = { role:"assistant", content:reply };
+    pushMessage(botMsg);
+    addMessageEl(botMsg);
+    setStatus("Ready — prashnayak ahanna");
+    afterReply(reply, opts);
+  }
+  function startTimer(seconds, label, opts){
+    if (timerId) clearInterval(timerId);
+    timerEndsAt = Date.now() + seconds * 1000;
+    timerLabel = label;
+    localReply("", "Hari Madusara, timer eka damma: **" + label + "**. Iwara unama mama kiyannam.", opts);
+    timerId = setInterval(function(){
+      var left = Math.round((timerEndsAt - Date.now()) / 1000);
+      if (left > 0) {
+        var mm = Math.floor(left / 60), ss = left % 60;
+        setStatus("Timer: " + mm + ":" + (ss < 10 ? "0" : "") + ss + " ithiriyi");
+        return;
+      }
+      clearInterval(timerId); timerId = null;
+      beep(3);
+      if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+      var doneMsg = { role:"assistant", content:"**Timer eka iwaraí, Madusara.** (" + timerLabel + ")" };
+      pushMessage(doneMsg);
+      addMessageEl(doneMsg);
+      setStatus("Ready — prashnayak ahanna");
+      speak("Timer eka iwaraí, Madusara.");
+    }, 500);
+  }
+  /* true nam command eka local widiyata handle kala */
+  function tryLocalCommand(text, opts){
+    var t = " " + text.toLowerCase().trim() + " ";
+    var userMsg = { role:"user", content:text };
+    function claim(){ pushMessage(userMsg); addMessageEl(userMsg); }
+
+    /* timer cancel */
+    if (/timer/.test(t) && /(nawath|stop|cancel|ain karanna)/.test(t)) {
+      claim();
+      if (timerId) { clearInterval(timerId); timerId = null; localReply(text, "Timer eka nawaththuwa, Madusara.", opts); }
+      else localReply(text, "Danata timer ekak run wenne na, Madusara.", opts);
+      return true;
+    }
+    /* timer start */
+    if (/(timer|alarm|mathak karanna)/.test(t)) {
+      var tm = t.match(/(\d+(?:\.\d+)?)\s*(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)/);
+      if (tm) {
+        var n = parseFloat(tm[1]), unit = tm[2], secs, label;
+        if (/^(vinadi|min)/.test(unit)) { secs = n * 60; label = "vinadi " + n; }
+        else if (/^(thathpara|sec)/.test(unit)) { secs = n; label = "thathpara " + n; }
+        else { secs = n * 3600; label = "paya " + n; }
+        claim();
+        startTimer(Math.max(1, Math.round(secs)), label, opts);
+        return true;
+      }
+    }
+    /* open apps/sites */
+    var sites = [
+      [/youtube/, "YouTube", "https://www.youtube.com"],
+      [/whatsapp/, "WhatsApp", "https://web.whatsapp.com"],
+      [/research/, "RESearch", "https://rawanasearch.github.io/RESearch/"],
+      [/google/, "Google", "https://www.google.com"]
+    ];
+    if (/(open|yanna|ekata|patan ganna)/.test(t)) {
+      for (var si=0; si<sites.length; si++) {
+        if (sites[si][0].test(t)) {
+          claim();
+          window.open(sites[si][2], "_blank", "noopener");
+          localReply(text, sites[si][1] + " open karanawa, Madusara: " + sites[si][2], opts);
+          return true;
+        }
+      }
+    }
+    /* battery */
+    if (/battery|battari/.test(t)) {
+      claim();
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function(b){
+          var pct = Math.round(b.level * 100);
+          localReply(text, "Battery eka **" + pct + "%** yi, Madusara. " + (b.charging ? "Dan charge wenawa." : "Charge wenne na."), opts);
+        }).catch(function(){ localReply(text, "Battery level eka balanna bari una, Madusara.", opts); });
+      } else {
+        localReply(text, "Me browser eken battery level eka balanna ba, Madusara.", opts);
+      }
+      return true;
+    }
+    /* calculate */
+    var exprText = t.replace(/×/g,"*").replace(/÷/g,"/")
+      .replace(/(\d)\s*x\s*(\d)/g,"$1*$2").replace(/,/g,"");
+    var em = exprText.match(/[-+*/().\d][-+*/().\d\s]*[-+*/().\d]/);
+    if (em && /\d\s*[-+*/]\s*\d/.test(em[0]) && /(kiyada|kiiyada|calculate|ganana|equal|=|\?)/.test(t)) {
+      try {
+        var expr = em[0].trim();
+        var ans = calcExpr(expr);
+        claim();
+        localReply(text, expr.replace(/\*/g," × ").replace(/\//g," ÷ ") + " = **" + ans + "**", opts);
+        return true;
+      } catch(e){ /* AI ekata yawanna */ }
+    }
+    /* date */
+    if (/(ada dawasa|dawasa mokakda|date eka|ada mokakda|what.*date|today)/.test(t)) {
+      claim();
+      localReply(text, "Ada dawasa **" + dateLine(new Date()) + "**, Madusara.", opts);
+      return true;
+    }
+    /* time */
+    if (/(welawa|welaawa|what time|time eka|dan kiyada|keeyada)/.test(t) && !/\d/.test(t)) {
+      claim();
+      var now = new Date();
+      localReply(text, "Dan welawa **" + fmtClock(now) + "** (" + dateLine(now) + "), Madusara.", opts);
+      return true;
+    }
+    return false;
+  }
+
   /* ---------- Send flow ---------- */
   function setBusy(on, statusText){
     busy = on;
@@ -806,15 +1113,16 @@
     if (statusText) setStatus(statusText);
   }
 
-  function failMessage(){
-    addMessageEl({
-      role:"assistant",
-      content:"Samawenna Madusara, danata uththara ganna bari una. Internet connection eka check karala, tikak welawakin aye try karanna."
-    }, true);
+  function failMessage(opts){
+    var text = "Samawenna Madusara, danata uththara ganna bari una. Internet connection eka check karala, tikak welawakin aye try karanna.";
+    addMessageEl({ role:"assistant", content:text }, true);
     setStatus("Ready — prashnayak ahanna");
+    if (opts && opts.voice) afterReply("Samawenna Madusara, uththara ganna bari una. Aye kiyanna.", opts);
   }
 
-  function handleSend(text){
+  function handleSend(text, opts){
+    opts = opts || {};
+    if (!attached && !imageMode && text && tryLocalCommand(text, opts)) return;
     if (attached) {
       var photo = attached;
       clearAttach();
@@ -822,7 +1130,7 @@
       var userMsg = { role:"user", content:question, img:photo.thumb, kind:"photo" };
       pushMessage(userMsg);
       addMessageEl(userMsg);
-      setBusy(true, "Photo eka balanawa...");
+      setBusy(true, "Hithanawa... photo eka balanawa");
       addTyping();
       askVision(photo.base64, question).then(function(reply){
         removeTyping();
@@ -830,9 +1138,10 @@
         pushMessage(botMsg);
         addMessageEl(botMsg);
         setStatus("Ready — prashnayak ahanna");
+        afterReply(reply, opts);
       }).catch(function(){
-        removeTyping(); failMessage();
-      }).then(function(){ setBusy(false); input.focus(); });
+        removeTyping(); failMessage(opts);
+      }).then(function(){ setBusy(false); if (!voiceMode) input.focus(); });
       return;
     }
 
@@ -841,7 +1150,7 @@
       var imgUserMsg = { role:"user", content:"Image ekak hadanna: " + text };
       pushMessage(imgUserMsg);
       addMessageEl(imgUserMsg);
-      setBusy(true, "Image eka hadanawa... tikak wela yanna puluwan");
+      setBusy(true, "Hithanawa... image eka hadanawa");
       addTyping();
       askImage(text).then(function(dataUrl){
         return shrinkDataUrl(dataUrl, 720, 0.82).then(function(thumb){
@@ -852,10 +1161,11 @@
           var displayMsg = { role:"assistant", content:botMsg.content, img:dataUrl, kind:"generated" };
           addMessageEl(displayMsg);
           setStatus("Image eka ready");
+          afterReply("Image eka ready, Madusara.", opts);
         });
       }).catch(function(){
-        removeTyping(); failMessage();
-      }).then(function(){ setBusy(false); input.focus(); });
+        removeTyping(); failMessage(opts);
+      }).then(function(){ setBusy(false); if (!voiceMode) input.focus(); });
       return;
     }
 
@@ -863,7 +1173,7 @@
     var msg = { role:"user", content:text };
     pushMessage(msg);
     addMessageEl(msg);
-    setBusy(true, personaById(activeChat().persona).label + " uththara liyanawa...");
+    setBusy(true, "Hithanawa...");
     addTyping();
     askChat().then(function(reply){
       removeTyping();
@@ -871,9 +1181,10 @@
       pushMessage(botMsg);
       addMessageEl(botMsg);
       setStatus("Ready — prashnayak ahanna");
+      afterReply(reply, opts);
     }).catch(function(){
-      removeTyping(); failMessage();
-    }).then(function(){ setBusy(false); input.focus(); });
+      removeTyping(); failMessage(opts);
+    }).then(function(){ setBusy(false); if (!voiceMode) input.focus(); });
   }
 
   form.addEventListener("submit", function(e){
@@ -939,8 +1250,8 @@
     imageBtn.classList.toggle("active", on);
     imageBtn.setAttribute("aria-pressed", on ? "true" : "false");
     input.placeholder = on
-      ? "Hadanna ona image eka describe karanna... (udaharana: sunset ekak laga inna robot kenek)"
-      : "Methana type karanna... (Sinhala / Singlish / English)";
+      ? "Image eka describe karanna..."
+      : "Type karanna...";
     modeHint.textContent = on ? "Image mode: type karana de image ekak wenawa" : "";
     if (on) input.focus();
   }
@@ -960,7 +1271,7 @@
     recognition.onstart = function(){
       listening = true;
       micBtn.classList.add("listening");
-      setOrb("speaking");
+      setOrb("listening");
       setStatus("Ahanawa... katha karanna");
     };
     recognition.onresult = function(event){
@@ -1021,6 +1332,12 @@
     if (scr) scr.classList.remove("show");
     var prev = clone.querySelector("#attachPreview");
     if (prev) prev.classList.remove("show");
+    var gb = clone.querySelector("#greetBar");
+    if (gb) gb.classList.remove("show");
+    var vb = clone.querySelector("#voiceModeBtn");
+    if (vb) vb.classList.remove("active");
+    var vl = clone.querySelector("#voiceModeLabel");
+    if (vl) vl.textContent = "JAVES ekka katha karanna";
 
     var html = "<!doctype html>\n" + clone.outerHTML;
     var blob = new Blob([html], { type:"text/html;charset=utf-8" });
@@ -1034,11 +1351,148 @@
     setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
   });
 
+
+  /* ---------- Voice conversation mode (hands-free) ---------- */
+  var GREET_KEY = "javes-greet-date-v1";
+  var GREETING = "Ayubowan Madusara. Mama JAVES. Oyata mokakda ona?";
+  function todayKey(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+  function greetingPending(){ return read(GREET_KEY) !== todayKey(); }
+  function markGreeted(){ store(GREET_KEY, todayKey()); $("greetBar").classList.remove("show"); }
+  function speakGreeting(onDone){
+    markGreeted();
+    speak(GREETING, onDone);
+  }
+  $("greetBtn").addEventListener("click", function(){ speakGreeting(); });
+  orbWrap.addEventListener("click", function(){
+    if (greetingPending()) speakGreeting();
+    else speak("Mama JAVES, Madusara. Oyata mokakda ona?");
+  });
+
+  function setVoiceBtn(on){
+    voiceModeBtn.classList.toggle("active", on);
+    voiceModeBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    voiceModeLabel.textContent = on ? "Nawaththanna — JAVES ahanawa" : "JAVES ekka katha karanna";
+  }
+  function stopVoiceMode(note){
+    voiceMode = false;
+    voiceListening = false;
+    setVoiceBtn(false);
+    if (voiceRecognition) { try { voiceRecognition.stop(); } catch(e){} voiceRecognition = null; }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setOrb("");
+    setStatus(note || "Ready — prashnayak ahanna");
+  }
+  function listenVoice(){
+    if (!voiceMode || voiceListening || busy) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { stopVoiceMode("Voice na — type karanna"); return; }
+    var rec = new SR();
+    voiceRecognition = rec;
+    voiceListening = true;
+    rec.lang = "si-LK";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    var retried = false, gotResult = false;
+    rec.onstart = function(){
+      voiceListening = true;
+      setOrb("listening");
+      setStatus("Ahanawa... katha karanna");
+    };
+    rec.onresult = function(event){
+      gotResult = true;
+      var said = event.results[0][0].transcript.trim();
+      voiceListening = false;
+      if (said) handleSend(said, { voice:true });
+      else if (voiceMode) setTimeout(listenVoice, 400);
+    };
+    rec.onerror = function(event){
+      voiceListening = false;
+      if (!voiceMode) return;
+      if (!retried && event.error === "language-not-supported") {
+        retried = true;
+        try { rec.lang = "en-US"; rec.start(); return; } catch(e){}
+      }
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        stopVoiceMode("Mic permission eka denna ona");
+        addMessageEl({ role:"assistant", content:"Mic permission eka nathuwa katha karanna ba, Madusara. Browser eke mic permission eka dala aye try karanna." }, true);
+        return;
+      }
+      if (event.error === "no-speech" || event.error === "aborted" || event.error === "network") {
+        setTimeout(listenVoice, 600);
+      }
+    };
+    rec.onend = function(){
+      voiceListening = false;
+      if (voiceMode && !gotResult && !busy) setTimeout(listenVoice, 500);
+    };
+    try { rec.start(); }
+    catch(e){ voiceListening = false; setTimeout(listenVoice, 700); }
+  }
+  voiceModeBtn.addEventListener("click", function(){
+    if (voiceMode || speakReplies) {
+      speakReplies = false;
+      stopVoiceMode();
+      return;
+    }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      /* iPhone Safari wage: voice input na — uththara kiyawanawa, type karanna */
+      speakReplies = true;
+      setVoiceBtn(true);
+      voiceModeLabel.textContent = "Nawaththanna — uththara kiyawanawa";
+      var note = "Me browser eke (iPhone Safari wage) voice input na, Madusara. Oba type karanna — mama uththara saddayen kiyannam. Katha karala ahanna ona nam Chrome walin open karanna.";
+      addMessageEl({ role:"assistant", content:note });
+      if (greetingPending()) speakGreeting(function(){ speak(note); });
+      else speak(note);
+      input.focus();
+      return;
+    }
+    voiceMode = true;
+    setVoiceBtn(true);
+    if (greetingPending()) speakGreeting(function(){ if (voiceMode) listenVoice(); });
+    else listenVoice();
+  });
+
+  /* ---------- HUD clock ---------- */
+  function tickClock(){
+    var d = new Date();
+    var sec = d.getSeconds();
+    var timePart = window.innerWidth < 860 ? fmtClock(d)
+      : fmtClock(d).replace(/ (AM|PM)$/, ":" + (sec < 10 ? "0" : "") + sec + " $1");
+    hudClock.textContent = DAY_SI[d.getDay()] + " " + d.getDate() + " " + MON_EN[d.getMonth()].slice(0,3) + " " + d.getFullYear() + "  •  " + timePart;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  modeToggle.addEventListener("click", function(){
+    var open = personasEl.classList.toggle("open");
+    modeToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  /* ---------- Quick actions ---------- */
+  document.querySelectorAll("[data-quick]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var q = btn.getAttribute("data-quick");
+      if (q === "image") { setImageMode(true); setStatus("Hadanna ona image eka type karanna"); }
+      else if (q === "vision") { fileInput.click(); }
+      else if (q === "business") { if (!busy) handleSend("Mata podi business idea ekak denna"); }
+      else if (q === "code") {
+        input.value = "Mata code ekak liyanna help karanna: ";
+        charCountEl.textContent = String(input.value.length); autoGrow(); input.focus();
+      }
+      else if (q === "sinhala") {
+        input.value = "Meeka Sinhala walin kiyanna: ";
+        charCountEl.textContent = String(input.value.length); autoGrow(); input.focus();
+      }
+    });
+  });
+
   /* ---------- Init ---------- */
   saveChats();
   renderChatList();
   renderPersonas();
   renderMessages();
+  if (greetingPending()) $("greetBar").classList.add("show");
   setStatus("Ready — prashnayak ahanna");
 })();
 </script>
