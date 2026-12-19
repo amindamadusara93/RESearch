@@ -6419,3 +6419,236 @@ td,th{overflow-wrap:anywhere}
   renderSV=function(msg){_renderSVObs(msg);requestAnimationFrame(observeSlides);};
   parity();
 })();
+
+
+/* ===== v164: Shorts panel must NEVER be a black screen =====
+   Root cause: the layered renderSV chain (v157-v163) was unguarded and
+   trusted persisted localStorage shapes. One bad entry (e.g. a null in
+   rs_shorts_local, an object instead of an array in rs_shorts_hidden)
+   threw before box.innerHTML was painted, leaving the fixed black panel
+   with no tabs, no nav, no way out. Stale mode/search/hidden state could
+   also leave zero visible slides. This layer sanitizes persisted state,
+   paints a TikTok shell immediately on open, guards every render with a
+   fallback + retry, and resets stale filters that yield an empty feed. */
+(function(){
+  if(!document.getElementById("ttGuardStyle")){
+    const st=document.createElement("style");st.id="ttGuardStyle";
+    st.textContent=`
+#shortsPanel{position:fixed;inset:0;height:100vh;height:100dvh;background:#000;overflow:hidden}
+#shortsSlot{height:100%;margin:0!important}
+#svBox{height:100%;margin:0!important;display:flex}
+.tt-feed{height:100%;min-height:0;flex:1;min-width:0}
+.tt-scroll{min-height:0}
+.tt-guard{height:100%;display:flex;flex-direction:column;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.tt-guard .tt-guard-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:28px}
+.tt-guard .tt-big{font-size:64px}
+.tt-guard p{margin:0;font-size:16px;font-weight:700;line-height:1.5}
+.tt-guard .tt-spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fe2c55;animation:ttGuardSpin .8s linear infinite}
+@keyframes ttGuardSpin{to{transform:rotate(360deg)}}
+.tt-guard button.tt-redbtn{background:#fe2c55;color:#fff;border:0;border-radius:4px;padding:13px 34px;font-size:16px;font-weight:800;cursor:pointer}
+.tt-guard button.tt-greybtn{background:#262626;color:#fff;border:0;border-radius:4px;padding:13px 26px;font-size:15px;font-weight:700;cursor:pointer}
+.tt-empty .tt-resetbtn,.tt-side-empty .tt-resetbtn,.tt-clean-empty .tt-resetbtn{background:#262626;color:#fff;border:0;border-radius:4px;padding:12px 26px;font-size:15px;font-weight:700;cursor:pointer}
+`;
+    document.head.appendChild(st);
+  }
+
+  // --- 1. Sanitize persisted Shorts state (bad shapes crashed the render) ---
+  function lsJSON(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
+  function lsFix(k,val){try{localStorage.setItem(k,JSON.stringify(val));}catch(e){}}
+  function sanitize(){
+    const local=lsJSON("rs_shorts_local");
+    if(local!==null){
+      const clean=(Array.isArray(local)?local:[]).filter(x=>x&&typeof x==="object"&&typeof x.p==="string"&&x.id!=null&&String(x.id)!=="");
+      if(JSON.stringify(clean)!==JSON.stringify(local))lsFix("rs_shorts_local",clean);
+    }
+    ["rs_shorts_likes","rs_shorts_saved","rs_shorts_hidden","rs_follows","rs_shorts_activity","rs_comment_likes"].forEach(k=>{
+      const v=lsJSON(k);
+      if(v!==null&&!Array.isArray(v))lsFix(k,[]);
+    });
+    ["rs_shorts_comments","rs_shorts_shares","rs_profile"].forEach(k=>{
+      const v=lsJSON(k);
+      if(v!==null&&(typeof v!=="object"||Array.isArray(v)))lsFix(k,{});
+    });
+    if(Array.isArray(window.SV_SHARED)){
+      window.SV_SHARED=window.SV_SHARED.filter(x=>x&&typeof x==="object"&&x.p&&x.id!=null);
+    }
+  }
+  sanitize();
+
+  // Belt and braces: svLoad itself only ever returns well-formed items.
+  if(typeof svLoad==="function"){
+    const _svLoadGuard=svLoad;
+    svLoad=function(){
+      let list=[];
+      try{list=_svLoadGuard()||[];}catch(e){list=[];}
+      return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x==="object"&&typeof x.p==="string"&&x.id!=null&&String(x.id)!=="");
+    };
+  }
+
+  // --- 2. TikTok shell painted immediately, so open is never black ---
+  function shellHTML(mid){
+    return `<div class="tt-guard">
+      <div class="tt-top" style="position:relative">
+        <button type="button" data-guard="foryou">Following</button>
+        <button type="button" class="on" data-guard="foryou">For You</button>
+        <span class="tt-sp"></span>
+        <button type="button" class="tt-ic" data-guard="close" aria-label="Close shorts">✕</button>
+      </div>
+      <div class="tt-guard-mid">${mid}</div>
+      <nav class="tt-nav" aria-label="Shorts navigation">
+        <button type="button" class="on" data-guard="foryou"><span>Home</span></button>
+        <button type="button" data-guard="foryou"><span>Discover</span></button>
+        <button type="button" data-guard="upload" aria-label="Upload a video or photo"><span class="tt-plus"><span>+</span></span></button>
+        <button type="button" data-guard="foryou"><span>Inbox</span></button>
+        <button type="button" data-guard="foryou"><span>Profile</span></button>
+      </nav>
+    </div>`;
+  }
+  function paintShell(kind){
+    const slot=document.getElementById("shortsSlot");if(!slot)return;
+    let box=document.getElementById("svBox");
+    if(!box){box=document.createElement("div");box.id="svBox";slot.insertBefore(box,slot.firstChild);}
+    if(box.querySelector(".tt-feed"))return; // real UI already there
+    box.innerHTML=shellHTML(kind==="error"
+      ?`<div class="tt-big">🎬</div><p>Shorts load වුණේ නැහැ.</p>
+        <button type="button" class="tt-redbtn" data-guard="retry">Retry</button>
+        <button type="button" class="tt-greybtn" data-guard="upload">Upload</button>`
+      :`<div class="tt-spin" aria-label="Loading"></div><p>Loading…</p>`);
+  }
+
+  function resetStale(){
+    if(window.TT_SIDE){window.TT_SIDE.mode="foryou";window.TT_SIDE.q="";window.TT_SIDE.drawer=false;}
+    window.TT_TAB="foryou";window.TT_ACTIVE_KEY=null;
+  }
+  function visibleSlides(box){
+    return [...box.querySelectorAll(".tt-slide")].filter(sl=>sl.style.display!=="none").length;
+  }
+  // After a render: if stale mode/search/hidden left zero visible slides
+  // while videos exist, reset to For You once and re-render. Also make
+  // sure empty states always offer a way back (For You / show all).
+  let fixing=false;
+  function ensureVisible(){
+    if(fixing)return;
+    const box=document.getElementById("svBox");if(!box)return;
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    if(!box.querySelector(".tt-feed")){paintShell("error");return;}
+    const total=box.querySelectorAll(".tt-slide").length;
+    if(total>0&&visibleSlides(box)===0){
+      const side=window.TT_SIDE||{};
+      // Only reset stale filters on open: a deliberate Following/LIVE tap
+      // inside Shorts must keep its (visible) empty state.
+      const stale=window.__ttOpening&&((side.mode&&side.mode!=="foryou")||(side.q&&side.q.trim())||window.TT_TAB==="following");
+      fixing=true;
+      try{
+        if(stale){resetStale();renderSV();}
+        else{
+          // Everything is hidden via Not interested: offer a way back.
+          const scroller=box.querySelector(".tt-scroll");
+          if(scroller&&!scroller.querySelector("[data-guard='showall']")){
+            const empty=document.createElement("div");
+            empty.className="tt-clean-empty";
+            empty.innerHTML=`<div class="tt-big">🎬</div><p>No videos yet</p>
+              <button type="button" data-tt="upload">Upload</button>
+              <button type="button" class="tt-resetbtn" data-guard="showall">Show all videos</button>`;
+            scroller.appendChild(empty);
+          }
+        }
+      }finally{fixing=false;}
+      return;
+    }
+    if(total===0){
+      // Still loading the shared list? Say so instead of "No videos yet",
+      // and re-check shortly in case the fetch failed silently.
+      const empty=box.querySelector(".tt-empty,.tt-clean-empty");
+      if(empty&&!window.SV_SHARED&&typeof svWorkerBase==="function"&&svWorkerBase()){
+        const p=empty.querySelector("p");
+        if(p&&p.textContent.includes("No videos yet")){
+          p.textContent="Loading…";
+          setTimeout(()=>{
+            const b2=document.getElementById("svBox");
+            const p2=b2&&b2.querySelector(".tt-empty p,.tt-clean-empty p");
+            if(p2&&p2.textContent==="Loading…"&&!window.SV_SHARED){
+              window.SV_SHARED_LOADED=false;
+              renderSV();
+            }
+          },4000);
+        }
+      }
+      // Empty state always gets a For You way back.
+      box.querySelectorAll(".tt-empty,.tt-side-empty,.tt-clean-empty").forEach(el=>{
+        if(el.style.display!=="none"&&!el.querySelector("[data-guard='foryou']")){
+          const b=document.createElement("button");
+          b.type="button";b.className="tt-resetbtn";b.dataset.guard="foryou";b.textContent="For You";
+          el.appendChild(b);
+        }
+      });
+    }
+  }
+
+  // --- 3. Guard every render: a throw becomes shell + retry, never black ---
+  const _renderSVGuard=renderSV;
+  renderSV=function(msg){
+    sanitize();
+    try{
+      _renderSVGuard(msg);
+    }catch(e){
+      try{console.warn("Shorts render failed, showing fallback",e);}catch(_){}
+      const box=document.getElementById("svBox");
+      if(box)box.innerHTML="";
+      paintShell("error");
+      return;
+    }
+    ensureVisible();
+  };
+
+  // --- 4. Open: shell first, drawer closed, watchdog verifies real UI ---
+  const _openShortsPanelGuard=openShortsPanel;
+  openShortsPanel=function(){
+    sanitize();
+    if(window.TT_SIDE)window.TT_SIDE.drawer=false;
+    let panel=document.getElementById("shortsPanel");
+    if(!panel){
+      panel=document.createElement("div");
+      panel.id="shortsPanel";
+      panel.setAttribute("role","dialog");
+      panel.setAttribute("aria-label","Shorts");
+      panel.style.cssText="position:fixed;inset:0;z-index:9000;background:#000;overflow:hidden";
+      panel.innerHTML='<div id="shortsSlot"></div>';
+      document.body.appendChild(panel);
+    }
+    panel.style.display="block";
+    window.__ttOpening=true;
+    paintShell("loading");
+    try{
+      _openShortsPanelGuard();
+    }catch(e){
+      try{console.warn("Shorts open failed, showing fallback",e);}catch(_){}
+      paintShell("error");
+    }
+    ensureVisible();
+    window.__ttOpening=false;
+    setTimeout(ensureVisible,600);
+  };
+
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest("[data-guard]");
+    if(!b)return;
+    const act=b.dataset.guard;
+    if(act==="close"){closeShortsPanel();return;}
+    if(act==="upload"){if(typeof svPickFile==="function")svPickFile();return;}
+    if(act==="showall"){
+      try{localStorage.setItem("rs_shorts_hidden","[]");}catch(err){}
+      resetStale();renderSV();return;
+    }
+    if(act==="retry"){
+      window.SV_SHARED_LOADED=false;
+      const box=document.getElementById("svBox");if(box)box.innerHTML="";
+      paintShell("loading");
+      renderSV();
+      setTimeout(ensureVisible,600);
+      return;
+    }
+    if(act==="foryou"){resetStale();renderSV();return;}
+  },true);
+})();
