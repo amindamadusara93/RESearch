@@ -68,7 +68,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     if (url.pathname === "/" || url.pathname === "/health") {
-      return json({ ok: true, service: "madusara-ai-bot", version: 2, model: MODEL, features: ["chat", "image", "vision"] }, 200, origin);
+      return json({ ok: true, service: "madusara-ai-bot", version: 4, model: MODEL, features: ["chat", "image", "vision", "search", "weather"] }, 200, origin);
     }
     if (request.method !== "POST") return json({ error: "Use POST /chat, /image or /vision" }, 404, origin);
     if (!env.AI) return json({ error: "Workers AI binding 'AI' is missing." }, 500, origin);
@@ -88,6 +88,8 @@ export default {
         let system = SYSTEM_PROMPT + " Today is " + new Date().toISOString().slice(0, 10) + ".";
         const memory = typeof body.memory === "string" ? body.memory.trim().slice(0, 1000) : "";
         if (memory) system += " Things to remember about the user: " + memory;
+        const context = typeof body.context === "string" ? body.context.trim().slice(0, 8000) : "";
+        if (context) system += "\n\nUse this reference material to answer, cite source titles/URLs when present, and say if it does not cover the question:\n" + context;
         const out = await env.AI.run(MODEL, {
           messages: [{ role: "system", content: system }, ...messages],
           max_tokens: 900,
@@ -127,7 +129,36 @@ export default {
         return json({ reply }, 200, origin);
       }
 
-      return json({ error: "Not found. Use POST /chat, /image or /vision" }, 404, origin);
+      if (url.pathname === "/search") {
+        const q = String(body.query || "").trim().slice(0, 300);
+        if (!q) return json({ error: "Search karanna ona de danna." }, 400, origin);
+        const fetchRss = async query => (await fetch("https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query), { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+        let rss = await fetchRss(q);
+        const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+        if (words.length > 1 && !words.some(w => rss.toLowerCase().includes(w))) rss = await fetchRss('"' + q + '"');
+        const decode = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+        const results = [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 6).map(m => {
+          const pick = tag => { const x = m[1].match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">")); return x ? decode(x[1]) : ""; };
+          return { title: pick("title"), url: pick("link"), snippet: pick("description") };
+        }).filter(r => r.title && r.url);
+        if (!results.length) return json({ error: "Search results hambune na. Wena widiyata ahanna." }, 502, origin);
+        return json({ results }, 200, origin);
+      }
+
+      if (url.pathname === "/weather") {
+        let lat = Number(body.lat), lon = Number(body.lon), place = String(body.place || "").trim().slice(0, 80);
+        if (!isFinite(lat) || !isFinite(lon)) {
+          const name = place || "Colombo";
+          const geo = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name))).json();
+          const hit = geo.results && geo.results[0];
+          if (!hit) return json({ error: "E thana hoyaganna bari una." }, 404, origin);
+          lat = hit.latitude; lon = hit.longitude; place = hit.name + (hit.country ? ", " + hit.country : "");
+        }
+        const w = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3")).json();
+        return json({ place: place || "Oyage thana", current: w.current, daily: w.daily }, 200, origin);
+      }
+
+      return json({ error: "Not found. Use POST /chat, /image, /vision, /search or /weather" }, 404, origin);
     } catch (err) {
       return aiError(err, origin);
     }
