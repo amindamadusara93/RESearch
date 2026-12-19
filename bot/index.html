@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="J.A.V.E.S. — Madusara ge AI. Tony Stark ge JARVIS wage HUD, voice conversation, photo, image saha chat. API key ekak one na.">
+<meta name="description" content="J.A.V.E.S. — Madusara ge AI. JARVIS wage HUD, voice, internet research, weather, file reading, reminders, todo, photo, image saha chat. API key ekak one na.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305111f'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%2322d3ee' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2322d3ee'/%3E%3C/svg%3E">
 <title>J.A.V.E.S. — Madusara ge AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -276,6 +276,45 @@
     .send{width:50px;min-height:50px}
     .meta{font-size:.74rem}
   }
+  /* ---------- v4 abilities ---------- */
+  .quick button.active{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e;border-color:transparent}
+  .tools-row{display:flex;flex-wrap:wrap;gap:8px;padding:8px 18px 2px}
+  .tools-row button{min-height:42px;border:1px dashed var(--line);background:transparent;border-radius:999px;
+    padding:7px 14px;font-weight:700;font-size:.86rem;color:var(--muted)}
+  .tools-row button:hover{border-color:var(--cyan);color:var(--ink)}
+  .file-preview{display:none;align-items:center;gap:10px;padding:10px 18px 0;flex-wrap:wrap}
+  .file-preview.show{display:flex}
+  .file-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--cyan);border-radius:999px;
+    padding:7px 13px;font-size:.86rem;font-weight:700;background:rgba(34,211,238,.1);max-width:100%;overflow-wrap:anywhere}
+  .sources{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+  .sources .src-head{font-size:.76rem;font-weight:800;color:var(--cyan);letter-spacing:.03em;margin-bottom:5px}
+  .sources a{display:block;color:var(--cyan2);font-size:.86rem;padding:3px 0;overflow-wrap:anywhere;text-decoration:none}
+  .sources a:hover{text-decoration:underline}
+  .code-wrap{margin:0 0 9px}
+  .code-wrap pre{margin:0 0 6px}
+  .run-btn{min-height:40px;border:1px solid var(--cyan);background:rgba(34,211,238,.12);color:var(--cyan);
+    border-radius:11px;padding:7px 14px;font-weight:800;font-size:.86rem}
+  .run-btn:hover{background:rgba(34,211,238,.22)}
+  .run-output{margin-top:8px;background:#03101f;border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere;color:#b7f4c9}
+  .run-output.err{color:#fca5a5}
+  .todo-list,.reminder-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .todo-item,.reminder-item{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:7px 8px 7px 12px;font-size:.88rem}
+  .todo-item .txt,.reminder-item .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+  .todo-item.done .txt{text-decoration:line-through;color:var(--muted)}
+  .todo-item button,.reminder-item button{flex:none;min-height:38px;border:1px solid var(--line);background:transparent;
+    border-radius:10px;padding:5px 11px;font-weight:700;font-size:.8rem;color:var(--cyan)}
+  .todo-add-row{display:flex;gap:7px;margin-top:8px}
+  .todo-add-row input{flex:1;min-width:0}
+  .todo-add-row button{flex:none;min-height:44px;border:0;border-radius:12px;padding:0 15px;font-weight:800;
+    background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e}
+  .empty-note{color:var(--muted);font-size:.84rem;margin:4px 0}
+  @media (max-width:860px){
+    .tools-row{padding:6px 12px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .tools-row button{min-height:40px;padding:5px 3px;font-size:.7rem;line-height:1.2;border-radius:12px}
+    .file-preview{padding-left:12px;padding-right:12px}
+  }
 </style>
 </head>
 <body>
@@ -307,6 +346,26 @@
         <input id="workerUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
                placeholder="https://madusara-ai-bot.oba.workers.dev">
       </div>
+
+      <div class="settings-block">
+        <h2>Wada list eka (Todo)</h2>
+        <div class="todo-list" id="todoList"></div>
+        <div class="todo-add-row">
+          <input id="todoInput" type="text" maxlength="160" placeholder="Aluth wadak liyanna..." aria-label="Aluth wadak">
+          <button id="todoAddBtn" type="button">Danna</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h2>Mathak karanna (Reminders)</h2>
+        <p class="hint">Chat eke kiyanna: "vinadi 10n mathak karanna beheth bonna".</p>
+        <div class="reminder-list" id="reminderList"></div>
+      </div>
+
+      <button class="download export-chat" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        Me chat eka .txt download karanna
+      </button>
 
       <button class="download" id="downloadBtn" type="button">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -360,11 +419,22 @@
     </div>
 
     <div class="quick" aria-label="Quick actions">
+      <button type="button" data-quick="briefing">Ada dawasa</button>
+      <button type="button" data-quick="weather">Weather eka</button>
+      <button type="button" data-quick="research" id="researchBtn" aria-pressed="false">Internet eken hoyanna</button>
+      <button type="button" data-quick="file">File ekak kiyawanna</button>
       <button type="button" data-quick="image">Photo ekak hadanna</button>
-      <button type="button" data-quick="vision">Photo ekak balanna</button>
-      <button type="button" data-quick="business">Business idea ekak</button>
       <button type="button" data-quick="code">Code ekak liyanna</button>
+    </div>
+    <div class="tools-row" aria-label="Thawa tools">
+      <button type="button" data-quick="camera">Camera eken photo ekak</button>
+      <button type="button" data-quick="vision">Photo ekak balanna</button>
+      <button type="button" data-quick="todo">Wada list eka</button>
+      <button type="button" data-quick="myweather">Mage thana weather</button>
+      <button type="button" data-quick="business">Business idea ekak</button>
       <button type="button" data-quick="sinhala">Sinhala walin kiyanna</button>
+      <button type="button" data-quick="memory">Mage gana mokakda danne?</button>
+      <button type="button" class="export-chat">Chat eka download</button>
     </div>
 
     <button class="mode-toggle" id="modeToggle" type="button" aria-expanded="false">Mode: JAVES — wenas karanna</button>
@@ -373,6 +443,12 @@
     <div class="messages" id="messages" aria-live="polite"></div>
 
     <div class="chips" id="chips" aria-label="Try karanna idea"></div>
+
+    <div class="file-preview" id="filePreview">
+      <span class="file-chip" id="fileChip"></span>
+      <span class="lbl" style="font-size:.85rem;color:var(--muted)">Prashnaya type karanna, nathnam Yawanna obanna — mama summarize karannam.</span>
+      <button class="mini" id="fileRemove" type="button">Ain karanna</button>
+    </div>
 
     <div class="attach-preview" id="attachPreview">
       <img id="attachImg" alt="Yawanna hadana photo eka">
@@ -392,6 +468,8 @@
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
         </button>
         <input type="file" id="fileInput" accept="image/*" hidden>
+        <input type="file" id="docInput" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" hidden>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
         <label for="input" style="position:absolute;left:-9999px">Obage prashnaya</label>
         <textarea id="input" rows="2" maxlength="4000" placeholder="Type karanna..." autocomplete="off"></textarea>
         <button class="send" id="sendBtn" type="submit">
@@ -430,10 +508,10 @@
   ];
 
   var SUGGESTIONS = [
-    "Mata podi business idea ekak denna",
-    "English walin professional email ekak liyanna help karanna",
-    "Photosynthesis kiyanne mokakda? Saralawa explain karanna",
-    "Sathiyak study plan ekak hadala denna"
+    "Ada dawasa gana kiyanna",
+    "Colombo weather eka kohomada?",
+    "Internet eken hoyanna: Sri Lanka aluth puwath",
+    "Mata podi business idea ekak denna"
   ];
 
   var $ = function(id){ return document.getElementById(id); };
@@ -449,7 +527,12 @@
 
   var busy = false;
   var imageMode = false;
+  var researchMode = false;
   var attached = null; /* {dataUrl, base64} */
+  var attachedFile = null; /* {name, text} */
+  var TODOS_KEY = "javes-todos-v1";
+  var REMINDERS_KEY = "javes-reminders-v1";
+  var codeRegistry = [];
 
   function uid(){ return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
   function personaById(id){
@@ -543,8 +626,15 @@
   }
   function renderMarkdown(text){
     var blocks = [];
-    var src = String(text).replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, function(m, code){
-      blocks.push("<pre><code>" + esc(code.replace(/\n$/,"")) + "</code></pre>");
+    var src = String(text).replace(/```([a-zA-Z0-9]*)\n?([\s\S]*?)```/g, function(m, lang, code){
+      var clean = code.replace(/\n$/,"");
+      var html = "<pre><code>" + esc(clean) + "</code></pre>";
+      if (/^(js|javascript)$/i.test(lang || "")) {
+        codeRegistry.push(clean);
+        html = '<div class="code-wrap">' + html +
+          '<button type="button" class="run-btn" data-run="' + (codeRegistry.length-1) + '">Run karanna</button></div>';
+      }
+      blocks.push(html);
       return "\u0001" + (blocks.length-1) + "\u0001";
     });
     var lines = esc(src).split("\n");
@@ -659,6 +749,24 @@
       if (msg.img) body.style.marginTop = "10px";
       bubble.appendChild(body);
     }
+    if (msg.sources && msg.sources.length) {
+      var srcBox = document.createElement("div");
+      srcBox.className = "sources";
+      var srcHead = document.createElement("div");
+      srcHead.className = "src-head";
+      srcHead.textContent = "Sources (internet eken)";
+      srcBox.appendChild(srcHead);
+      msg.sources.forEach(function(src, idx){
+        if (!src || !/^https:\/\//i.test(String(src.url || ""))) return;
+        var a = document.createElement("a");
+        a.href = src.url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "[" + (idx+1) + "] " + (src.title || src.url);
+        srcBox.appendChild(a);
+      });
+      bubble.appendChild(srcBox);
+    }
     wrap.appendChild(bubble);
 
     if (msg.role !== "user" && !isError) {
@@ -703,9 +811,11 @@
   function welcomeText(){
     var p = personaById(activeChat().persona);
     return "Ayubowan Madusara. Mama **JAVES** — obage AI eka. Dan inne **" + p.label + "** mode eke.\n\n" +
-      "- Uda loku button eken mata ekka **katha karanna** puluwan\n" +
-      "- \"Welawa kiyada\", \"vinadi 5 timer ekak danna\", \"25*4 kiyada\", \"YouTube open karanna\" wage commands kelinma wada karanawa\n" +
-      "- Photo ekak dala e gana ahanna, image hadanna, code liyanna puluwan\n\n" +
+      "- **Ada dawasa** chip eken daily briefing eka: weather, wada list, reminders, battery\n" +
+      "- **Internet eken hoyanna** on karala prashna ahanna — sources ekkama uththara denawa\n" +
+      "- \"Kandy weather eka\", \"vinadi 10n mathak karanna beheth bonna\", \"wada list eka\" wage commands wada karanawa\n" +
+      "- File ekak (.txt/.md/.csv/.json) dala kiyawanna, camera photo balanna, image hadanna, JavaScript code run karanna puluwan\n" +
+      "- \"Mathaka thiyaganna mage ...\" kiwwoth mama eka mathaka thiyagannawa\n\n" +
       "Sinhala, Singlish ho English walin ahanna. API key ekak one na.";
   }
 
@@ -868,7 +978,7 @@
     return parts.join("\n");
   }
 
-  function askChat(){
+  function askChat(context, citeSources){
     var chat = activeChat();
     var p = personaById(chat.persona);
     var recent = chat.messages.filter(function(m){ return m.content; }).slice(-12).map(function(m){
@@ -876,9 +986,11 @@
     });
     var messages = [{
       role:"system",
-      content: p.instruction + " Always reply in the same language and script the user used: Singlish in, Singlish out; Sinhala script in, Sinhala out; English in, English out. Be concise and practical." + (voiceMode ? " Voice mode is on: keep the answer short and spoken-style, no markdown tables or long lists." : "")
+      content: p.instruction + " Always reply in the same language and script the user used: Singlish in, Singlish out; Sinhala script in, Sinhala out; English in, English out. Be concise and practical." + (citeSources ? " Answer using the reference material provided and cite sources like [1], [2]. If the material does not answer it, say so honestly." : "") + (voiceMode ? " Voice mode is on: keep the answer short and spoken-style, no markdown tables or long lists." : "")
     }].concat(recent);
-    return postJson("/chat", { messages:messages, memory:memoryPayload() }).then(function(data){
+    var payload = { messages:messages, memory:memoryPayload() };
+    if (context) payload.context = String(context).slice(0, 8000);
+    return postJson("/chat", payload).then(function(data){
       var reply = data && (data.reply || data.response || data.content || data.message);
       if (!reply || !String(reply).trim()) throw new Error("empty");
       return String(reply).trim();
@@ -900,6 +1012,47 @@
       img = String(img);
       return img.indexOf("data:") === 0 ? img : "data:image/jpeg;base64," + img;
     });
+  }
+
+  function askSearch(query){
+    return postJson("/search", { query:query }, 60000).then(function(data){
+      var results = (data && data.results) || [];
+      return results.filter(function(r){ return r && r.url; }).slice(0, 6);
+    });
+  }
+  function askWeather(payload){
+    return postJson("/weather", payload, 60000);
+  }
+  var WEATHER_SI = {
+    0:"ahasa pahadili (clear sky)", 1:"bohoma pahadili", 2:"walakulu tikak thiyenawa", 3:"walakulu walin wahila (overcast)",
+    45:"meeduma (fog)", 48:"meeduma (fog)",
+    51:"podi potta wassa (light drizzle)", 53:"pott a wassa (drizzle)", 55:"dadi potta wassa",
+    56:"podi potta wassa", 57:"pott a wassa",
+    61:"podi wassak", 63:"wassa", 65:"loku wassak (heavy rain)",
+    66:"wassa", 67:"loku wassa",
+    71:"hima", 73:"hima", 75:"loku hima", 77:"hima",
+    80:"podi wahi sahallu (showers)", 81:"wahi sahallu (showers)", 82:"loku wahi sahallu",
+    85:"hima sahallu", 86:"hima sahallu",
+    95:"guguranawa, wassa (thunderstorm)", 96:"guguranawa, wassa", 99:"loku guguru wassa"
+  };
+  function weatherCondition(code){
+    return WEATHER_SI[code] || "weather eka wenas wenna puluwan";
+  }
+  function formatWeather(data){
+    var cur = data.current || {};
+    var daily = data.daily || {};
+    var place = data.place || "Colombo";
+    var lines = [];
+    lines.push("**" + place + "** weather eka, Madusara:");
+    lines.push("- Dan temperature eka **" + Math.round(cur.temperature_2m) + "°C**, " + weatherCondition(cur.weather_code));
+    if (cur.relative_humidity_2m != null) lines.push("- Humidity eka " + Math.round(cur.relative_humidity_2m) + "%");
+    if (cur.wind_speed_10m != null) lines.push("- Sulanga " + Math.round(cur.wind_speed_10m) + " km/h");
+    var rain = daily.precipitation_probability_max || [];
+    var maxs = daily.temperature_2m_max || [], mins = daily.temperature_2m_min || [];
+    if (rain.length) lines.push("- Ada wassa chance eka **" + rain[0] + "%**" + (maxs.length ? " (max " + Math.round(maxs[0]) + "°C / min " + Math.round(mins[0]) + "°C)" : ""));
+    if (rain.length > 1) lines.push("- Heta wassa chance eka **" + rain[1] + "%**" + (maxs.length > 1 ? " (max " + Math.round(maxs[1]) + "°C / min " + Math.round(mins[1]) + "°C)" : ""));
+    if (rain.length && rain[0] >= 50) lines.push("Kudayak aran yanna, Madusara.");
+    return lines.join("\n");
   }
 
   /* Image eka podi karala save karanna (localStorage pirenna nathuwa) */
@@ -933,6 +1086,192 @@
     renderChips();
   }
 
+
+
+  /* ---------- v4: todos, reminders, memory, weather, briefing ---------- */
+  function loadList(key){
+    try { var v = JSON.parse(read(key) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; }
+  }
+  var todos = loadList(TODOS_KEY);
+  var reminders = loadList(REMINDERS_KEY);
+  function saveTodos(){ store(TODOS_KEY, JSON.stringify(todos)); }
+  function saveReminders(){ store(REMINDERS_KEY, JSON.stringify(reminders)); }
+
+  function renderTodos(){
+    var box = $("todoList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!todos.length) {
+      var e = document.createElement("p"); e.className = "empty-note";
+      e.textContent = "Wada list eka his. Wadak danna."; box.appendChild(e); return;
+    }
+    todos.forEach(function(t, idx){
+      var row = document.createElement("div");
+      row.className = "todo-item" + (t.done ? " done" : "");
+      var txt = document.createElement("span"); txt.className = "txt";
+      txt.textContent = (idx+1) + ". " + t.text;
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.textContent = t.done ? "Aye danna" : "Iwara";
+      btn.addEventListener("click", function(){ t.done = !t.done; saveTodos(); renderTodos(); });
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "Makanna";
+      del.setAttribute("aria-label", "Wada eka makanna");
+      del.addEventListener("click", function(){ todos.splice(idx,1); saveTodos(); renderTodos(); });
+      row.appendChild(txt); row.appendChild(btn); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  function renderReminders(){
+    var box = $("reminderList");
+    if (!box) return;
+    box.innerHTML = "";
+    var upcoming = reminders.slice().sort(function(a,b){ return a.at - b.at; });
+    if (!upcoming.length) {
+      var e = document.createElement("p"); e.className = "empty-note";
+      e.textContent = "Reminders na."; box.appendChild(e); return;
+    }
+    upcoming.forEach(function(r){
+      var row = document.createElement("div"); row.className = "reminder-item";
+      var txt = document.createElement("span"); txt.className = "txt";
+      txt.textContent = r.text + " — " + fmtClock(new Date(r.at));
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "Makanna";
+      del.addEventListener("click", function(){
+        reminders = reminders.filter(function(x){ return x.id !== r.id; });
+        saveReminders(); renderReminders();
+      });
+      row.appendChild(txt); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  function todoListText(){
+    if (!todos.length) return "Wada list eka his, Madusara. \"Wada list ekata ... danna\" kiyala wadak danna puluwan.";
+    var lines = ["**Wada list eka:**"];
+    todos.forEach(function(t, i){ lines.push((i+1) + ". " + t.text + (t.done ? " (iwara)" : "")); });
+    lines.push("");
+    lines.push("Iwara karanna: \"wada 1 iwara\" kiyanna.");
+    return lines.join("\n");
+  }
+  function checkReminders(){
+    var now = Date.now();
+    var due = reminders.filter(function(r){ return r.at <= now; });
+    if (!due.length) return;
+    reminders = reminders.filter(function(r){ return r.at > now; });
+    saveReminders(); renderReminders();
+    due.forEach(function(r){
+      beep(3);
+      if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+      var msg = { role:"assistant", content:"**Mathak karanawa, Madusara:** " + r.text };
+      pushMessage(msg); addMessageEl(msg);
+      speak("Mathak karanawa, Madusara. " + r.text);
+    });
+  }
+  function parseDuration(t){
+    var m = t.match(/(\d+(?:\.\d+)?)\s*(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)/) ||
+            t.match(/(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)\s*(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    var n, unit;
+    if (/^\d/.test(m[1])) { n = parseFloat(m[1]); unit = m[2]; }
+    else { unit = m[1]; n = parseFloat(m[2]); }
+    var secs;
+    if (/^(vinadi|min)/.test(unit)) secs = n * 60;
+    else if (/^(thathpara|sec)/.test(unit)) secs = n;
+    else secs = n * 3600;
+    return { seconds:Math.max(1, Math.round(secs)), n:n, unit:unit };
+  }
+  function addReminder(seconds, text, opts){
+    var at = Date.now() + seconds * 1000;
+    reminders.push({ id:uid(), text:text, at:at });
+    saveReminders(); renderReminders();
+    var mins = Math.round(seconds / 60);
+    var when = seconds < 90 ? "thathpara " + seconds + "n" : "vinadi " + mins + "n";
+    localReply("", "Hari Madusara, " + when + " mathak karannam: **" + text + "** (" + fmtClock(new Date(at)) + "). Page eka open karala thiyanna.", opts);
+  }
+
+  function extractPlace(text){
+    var t = " " + text.toLowerCase() + " ";
+    t = t.replace(/\b(weather|wahinawada|wahinawa|wassa|temperature|temp|eka|kohomada|kiyanna|balanna|ada|heta|dan|mage|thana|wala|gana|please|karanna|mokakda|kohoma|da|the|in|at|for|today|tomorrow|now)\b/g, " ");
+    t = t.replace(/[^a-z\s-]/g, " ").replace(/\s+/g, " ").trim();
+    if (!t || t.length < 2) return "";
+    return t.split(" ").map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(" ");
+  }
+  function doWeather(payload, opts){
+    setBusy(true, "Weather eka balanawa...");
+    addTyping();
+    askWeather(payload).then(function(data){
+      removeTyping();
+      var reply = formatWeather(data);
+      var botMsg = { role:"assistant", content:reply };
+      pushMessage(botMsg); addMessageEl(botMsg);
+      setStatus("Ready — prashnayak ahanna");
+      afterReply(reply, opts);
+    }).catch(function(){
+      removeTyping();
+      var text2 = "Samawenna Madusara, weather eka ganna bari una. Thanin nama hariyata liyala aye try karanna (udaharana: Kandy weather).";
+      addMessageEl({ role:"assistant", content:text2 }, true);
+      setStatus("Ready — prashnayak ahanna");
+      if (opts && opts.voice) afterReply(text2, opts);
+    }).then(function(){ setBusy(false); });
+  }
+  function geoWeather(opts){
+    if (!navigator.geolocation) { doWeather({ place:"Colombo" }, opts); return; }
+    setStatus("Obage thana hoyanawa...");
+    navigator.geolocation.getCurrentPosition(function(pos){
+      doWeather({ lat:pos.coords.latitude, lon:pos.coords.longitude }, opts);
+    }, function(){
+      doWeather({ place:"Colombo" }, opts);
+    }, { timeout:6000, maximumAge:600000 });
+  }
+
+  var pendingGeoBriefing = false;
+  function doBriefing(opts){
+    var useGeo = pendingGeoBriefing;
+    pendingGeoBriefing = false;
+    setBusy(true, "Ada dawasa hadanawa...");
+    addTyping();
+    function weatherPromise(){
+      if (useGeo && navigator.geolocation) {
+        return new Promise(function(resolve){
+          navigator.geolocation.getCurrentPosition(function(pos){
+            askWeather({ lat:pos.coords.latitude, lon:pos.coords.longitude }).then(resolve, function(){ resolve(null); });
+          }, function(){
+            askWeather({ place:"Colombo" }).then(resolve, function(){ resolve(null); });
+          }, { timeout:6000, maximumAge:600000 });
+        });
+      }
+      return askWeather({ place:"Colombo" }).then(function(d){ return d; }, function(){ return null; });
+    }
+    var batteryPromise = navigator.getBattery
+      ? navigator.getBattery().then(function(b){ return b; }, function(){ return null; })
+      : Promise.resolve(null);
+    Promise.all([weatherPromise(), batteryPromise]).then(function(res){
+      removeTyping();
+      var now = new Date();
+      var lines = ["**Ayubowan Madusara. Ada dawasa:** " + dateLine(now) + ", welawa " + fmtClock(now) + "."];
+      var w = res[0];
+      if (w && w.current) {
+        var rain = (w.daily && w.daily.precipitation_probability_max) || [];
+        lines.push("- **Weather (" + (w.place || "Colombo") + "):** " + Math.round(w.current.temperature_2m) + "°C, " +
+          weatherCondition(w.current.weather_code) + (rain.length ? ", ada wassa chance eka " + rain[0] + "%" : ""));
+      } else {
+        lines.push("- Weather eka danata ganna bari una.");
+      }
+      var pending = todos.filter(function(t){ return !t.done; });
+      lines.push(pending.length
+        ? "- **Wada list:** wadak " + pending.length + "k ithiriyi — " + pending.slice(0,3).map(function(t){ return t.text; }).join(", ")
+        : "- **Wada list:** iwara karanna wada na. Hondai!");
+      var upcoming = reminders.filter(function(r){ return r.at > Date.now(); }).sort(function(a,b){ return a.at-b.at; });
+      lines.push(upcoming.length
+        ? "- **Reminders:** " + upcoming.slice(0,3).map(function(r){ return r.text + " (" + fmtClock(new Date(r.at)) + ")"; }).join(", ")
+        : "- **Reminders:** na.");
+      if (res[1]) lines.push("- **Battery:** " + Math.round(res[1].level * 100) + "%" + (res[1].charging ? " (charge wenawa)" : ""));
+      lines.push("");
+      lines.push("Oyata mokakda ona, Madusara?");
+      var reply = lines.join("\n");
+      var botMsg = { role:"assistant", content:reply };
+      pushMessage(botMsg); addMessageEl(botMsg);
+      setStatus("Ready — prashnayak ahanna");
+      speak(reply, function(){ if (voiceMode) setTimeout(listenVoice, 350); });
+    }).then(function(){ setBusy(false); });
+  }
 
   /* ---------- Instant local commands (AI call ekak na) ---------- */
   var timerId = null, timerEndsAt = 0, timerLabel = "";
@@ -1026,6 +1365,99 @@
     var userMsg = { role:"user", content:text };
     function claim(){ pushMessage(userMsg); addMessageEl(userMsg); }
 
+    /* v4: auto-memory save */
+    var memSave = text.match(/mathaka thiyaganna(?: ona)?[:\s]+(.+)/i);
+    if (memSave && memSave[1].trim().length > 2) {
+      claim();
+      var fact = memSave[1].trim().replace(/\.$/, "");
+      var existing = memoryEl.value.trim();
+      if (existing.toLowerCase().indexOf(fact.toLowerCase()) === -1) {
+        memoryEl.value = (existing ? existing + "\n" : "") + fact;
+        store(MEMORY_KEY, memoryEl.value);
+      }
+      localReply(text, "Hari Madusara, mathaka thiyagaththa: **" + fact + "**", opts);
+      return true;
+    }
+    /* v4: memory list */
+    if (/(mage gana|mata gana|mage wisthara).*(dann|danne|mathaka)|mokakda danne|what do you know about me/.test(t)) {
+      claim();
+      var notes = memoryEl.value.trim();
+      localReply(text, notes
+        ? "Mama obe gana mathaka thiyagena inne mewa, Madusara:\n" + notes.split("\n").map(function(n){ return "- " + n; }).join("\n")
+        : "Thama obe gana wisthara mathaka na, Madusara. \"Mathaka thiyaganna mage ...\" kiyala kiyanna, mama mathaka thiyagannam.", opts);
+      return true;
+    }
+    /* v4: reminder list */
+    if (/(reminder|mathak karanna).*(list|monawada|thiyenne)/.test(t) || /^\s*reminders?\s*$/.test(t)) {
+      claim();
+      var up = reminders.filter(function(r){ return r.at > Date.now(); }).sort(function(a,b){ return a.at-b.at; });
+      localReply(text, up.length
+        ? "**Reminders:**\n" + up.map(function(r,i){ return (i+1) + ". " + r.text + " — " + fmtClock(new Date(r.at)); }).join("\n")
+        : "Reminders na, Madusara. \"Vinadi 10n mathak karanna beheth bonna\" wage kiyanna.", opts);
+      return true;
+    }
+    /* v4: reminder with text (timer ekata kalin) */
+    if (/mathak karanna/.test(t)) {
+      var rd = parseDuration(t);
+      if (rd) {
+        var rtext = text
+          .replace(/mathak karanna/gi, " ")
+          .replace(/\d+(?:\.\d+)?\s*(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)n?/gi, " ")
+          .replace(/(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)\s*\d+(?:\.\d+)?n?/gi, " ")
+          .replace(/\s+/g, " ").trim().replace(/^[-:,]\s*/, "");
+        if (rtext.length > 1) {
+          claim();
+          addReminder(rd.seconds, rtext, opts);
+          return true;
+        }
+      }
+    }
+    /* v4: todo add */
+    var todoAdd = text.match(/wada list ekata\s+(.+?)(?:\s+danna|\s+add karanna)?$/i) ||
+                  text.match(/^todo\s+(?:add\s+)?(.+)/i);
+    if (todoAdd && !/wada list eka\s*$/.test(t) && todoAdd[1].trim().length > 1 && !/^list/.test(todoAdd[1].trim().toLowerCase())) {
+      claim();
+      var todoText = todoAdd[1].trim().replace(/\s+(danna|add karanna)$/i, "");
+      todos.push({ text:todoText, done:false });
+      saveTodos(); renderTodos();
+      localReply(text, "Wada list ekata damma, Madusara: **" + todoText + "** (wada " + todos.filter(function(x){return !x.done;}).length + "k ithiriyi)", opts);
+      return true;
+    }
+    /* v4: todo done */
+    var todoDone = t.match(/wada\s*(\d+)\s*(iwara|done|complete)/) || t.match(/todo\s*(\d+)\s*(done|iwara)/);
+    if (todoDone) {
+      claim();
+      var di = parseInt(todoDone[1], 10) - 1;
+      if (todos[di]) {
+        todos[di].done = true; saveTodos(); renderTodos();
+        localReply(text, "Hondai Madusara, **" + todos[di].text + "** iwara kala.", opts);
+      } else {
+        localReply(text, "E number eke wadak na, Madusara. \"Wada list eka\" kiyala balanna.", opts);
+      }
+      return true;
+    }
+    /* v4: todo list */
+    if (/wada list/.test(t) || /^\s*todos?(\s+list)?\s*$/.test(t)) {
+      claim();
+      localReply(text, todoListText(), opts);
+      return true;
+    }
+    /* v4: daily briefing */
+    if (/(ada dawasa|daily briefing|briefing eka|ada wisthara|good morning|suba udasanak)/.test(t) && t.length < 60) {
+      claim();
+      doBriefing(opts);
+      return true;
+    }
+    /* v4: weather */
+    if (/(weather|wahinawada|wahinawa da|wassa thiyenawada|temperature eka)/.test(t)) {
+      claim();
+      if (/(mage thana|mage location|methana)/.test(t)) geoWeather(opts);
+      else {
+        var place = extractPlace(text);
+        doWeather({ place: place || "Colombo" }, opts);
+      }
+      return true;
+    }
     /* timer cancel */
     if (/timer/.test(t) && /(nawath|stop|cancel|ain karanna)/.test(t)) {
       claim();
@@ -1035,14 +1467,11 @@
     }
     /* timer start */
     if (/(timer|alarm|mathak karanna)/.test(t)) {
-      var tm = t.match(/(\d+(?:\.\d+)?)\s*(vinadi|minutes?|mins?|thathpara|seconds?|secs?|paya|hours?|hrs?)/);
-      if (tm) {
-        var n = parseFloat(tm[1]), unit = tm[2], secs, label;
-        if (/^(vinadi|min)/.test(unit)) { secs = n * 60; label = "vinadi " + n; }
-        else if (/^(thathpara|sec)/.test(unit)) { secs = n; label = "thathpara " + n; }
-        else { secs = n * 3600; label = "paya " + n; }
+      var td = parseDuration(t);
+      if (td) {
+        var label = (/^(vinadi|min)/.test(td.unit) ? "vinadi " : /^(thathpara|sec)/.test(td.unit) ? "thathpara " : "paya ") + td.n;
         claim();
-        startTimer(Math.max(1, Math.round(secs)), label, opts);
+        startTimer(td.seconds, label, opts);
         return true;
       }
     }
@@ -1122,7 +1551,28 @@
 
   function handleSend(text, opts){
     opts = opts || {};
-    if (!attached && !imageMode && text && tryLocalCommand(text, opts)) return;
+    if (!attached && !attachedFile && !imageMode && text && tryLocalCommand(text, opts)) return;
+    if (attachedFile && !attached) {
+      var file = attachedFile;
+      clearFile();
+      var fQuestion = text || "Me file eka kiyawala Singlish walin saralawa summarize karanna. Wadagath points tika kiyanna.";
+      var fUserMsg = { role:"user", content:fQuestion + "\n[File: " + file.name + "]" };
+      pushMessage(fUserMsg);
+      addMessageEl(fUserMsg);
+      setBusy(true, "Hithanawa... file eka kiyawanawa");
+      addTyping();
+      askChat("File name: " + file.name + "\n---\n" + file.text).then(function(reply){
+        removeTyping();
+        var botMsg = { role:"assistant", content:reply };
+        pushMessage(botMsg);
+        addMessageEl(botMsg);
+        setStatus("Ready — prashnayak ahanna");
+        afterReply(reply, opts);
+      }).catch(function(){
+        removeTyping(); failMessage(opts);
+      }).then(function(){ setBusy(false); if (!voiceMode) input.focus(); });
+      return;
+    }
     if (attached) {
       var photo = attached;
       clearAttach();
@@ -1173,15 +1623,32 @@
     var msg = { role:"user", content:text };
     pushMessage(msg);
     addMessageEl(msg);
-    setBusy(true, "Hithanawa...");
+    var wantResearch = researchMode || /\b(hoyanna|search|news|puwath|latest|aluth)\b/i.test(text);
+    setBusy(true, wantResearch ? "Internet eken hoyanawa..." : "Hithanawa...");
     addTyping();
-    askChat().then(function(reply){
-      removeTyping();
-      var botMsg = { role:"assistant", content:reply };
-      pushMessage(botMsg);
-      addMessageEl(botMsg);
-      setStatus("Ready — prashnayak ahanna");
-      afterReply(reply, opts);
+    var searchPromise = wantResearch
+      ? askSearch(text).then(function(r){ return r; }, function(){ return null; })
+      : Promise.resolve(null);
+    searchPromise.then(function(results){
+      var context = null, sources = null, note = "";
+      if (wantResearch && results && results.length) {
+        sources = results.map(function(r){ return { title:String(r.title || r.url).slice(0,120), url:String(r.url) }; });
+        context = results.map(function(r, i){
+          return "[" + (i+1) + "] " + (r.title || "") + "\n" + r.url + "\n" + (r.snippet || "");
+        }).join("\n\n");
+      } else if (wantResearch) {
+        note = "(Internet search eka danata wada kale na, Madusara — mama danna dewalin uththara denawa.)\n\n";
+      }
+      if (wantResearch) setStatus("Hithanawa... sources balala uththara denawa");
+      return askChat(context, !!sources).then(function(reply){
+        removeTyping();
+        var botMsg = { role:"assistant", content:note + reply };
+        if (sources) botMsg.sources = sources;
+        pushMessage(botMsg);
+        addMessageEl(botMsg);
+        setStatus("Ready — prashnayak ahanna");
+        afterReply(reply, opts);
+      });
     }).catch(function(){
       removeTyping(); failMessage(opts);
     }).then(function(){ setBusy(false); if (!voiceMode) input.focus(); });
@@ -1191,7 +1658,7 @@
     e.preventDefault();
     if (busy) return;
     var text = input.value.trim();
-    if (!text && !attached) return;
+    if (!text && !attached && !attachedFile) return;
     input.value = "";
     charCountEl.textContent = "0";
     autoGrow();
@@ -1223,8 +1690,7 @@
   }
   $("attachBtn").addEventListener("click", function(){ fileInput.click(); });
   $("attachRemove").addEventListener("click", clearAttach);
-  fileInput.addEventListener("change", function(){
-    var file = fileInput.files && fileInput.files[0];
+  function handlePhotoFile(file){
     if (!file) return;
     if (file.type.indexOf("image/") !== 0) { setStatus("Photo ekak witharak danna puluwan."); return; }
     var reader = new FileReader();
@@ -1242,9 +1708,59 @@
     };
     reader.onerror = function(){ setStatus("Photo eka ganna bari una. Aye try karanna."); };
     reader.readAsDataURL(file);
+  }
+  fileInput.addEventListener("change", function(){
+    handlePhotoFile(fileInput.files && fileInput.files[0]);
+  });
+  $("cameraInput").addEventListener("change", function(){
+    handlePhotoFile($("cameraInput").files && $("cameraInput").files[0]);
+    $("cameraInput").value = "";
+  });
+
+  /* ---------- Document file reading ---------- */
+  function clearFile(){
+    attachedFile = null;
+    $("filePreview").classList.remove("show");
+    $("docInput").value = "";
+    refreshModeHint();
+  }
+  $("fileRemove").addEventListener("click", clearFile);
+  $("docInput").addEventListener("change", function(){
+    var file = $("docInput").files && $("docInput").files[0];
+    if (!file) return;
+    if (!/\.(txt|md|csv|json)$/i.test(file.name)) {
+      setStatus(".txt, .md, .csv, .json file witharak kiyawanna puluwan.");
+      $("docInput").value = "";
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setStatus("File eka loku wadi (1MB walata adu wenna ona).");
+      $("docInput").value = "";
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var text = String(reader.result || "").slice(0, 6000);
+      if (!text.trim()) { setStatus("File eke text na."); return; }
+      attachedFile = { name:file.name, text:text };
+      $("fileChip").textContent = file.name + " (" + text.length + " akuru)";
+      $("filePreview").classList.add("show");
+      setImageMode(false);
+      refreshModeHint();
+      setStatus("File eka ready — prashnaya type karanna, nathnam Yawanna obanna");
+      input.focus();
+    };
+    reader.onerror = function(){ setStatus("File eka kiyawanna bari una. Aye try karanna."); };
+    reader.readAsText(file);
   });
 
   /* ---------- Image mode ---------- */
+  function refreshModeHint(){
+    if (imageMode) modeHint.textContent = "Image mode: type karana de image ekak wenawa";
+    else if (attachedFile) modeHint.textContent = "File mode: " + attachedFile.name + " gana ahanna";
+    else if (researchMode) modeHint.textContent = "Research mode: internet eken hoyala sources ekka uththara denawa";
+    else modeHint.textContent = "";
+  }
   function setImageMode(on){
     imageMode = on;
     imageBtn.classList.toggle("active", on);
@@ -1252,8 +1768,19 @@
     input.placeholder = on
       ? "Image eka describe karanna..."
       : "Type karanna...";
-    modeHint.textContent = on ? "Image mode: type karana de image ekak wenawa" : "";
+    refreshModeHint();
     if (on) input.focus();
+  }
+  function setResearchMode(on){
+    researchMode = on;
+    var btn = $("researchBtn");
+    if (btn) {
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "Internet hoyanawa: ON" : "Internet eken hoyanna";
+    }
+    refreshModeHint();
+    setStatus(on ? "Research mode ON" : "Research mode OFF");
   }
   imageBtn.addEventListener("click", function(){ setImageMode(!imageMode); });
 
@@ -1338,6 +1865,14 @@
     if (vb) vb.classList.remove("active");
     var vl = clone.querySelector("#voiceModeLabel");
     if (vl) vl.textContent = "JAVES ekka katha karanna";
+    var fp = clone.querySelector("#filePreview");
+    if (fp) fp.classList.remove("show");
+    var rb = clone.querySelector("#researchBtn");
+    if (rb) { rb.classList.remove("active"); rb.textContent = "Internet eken hoyanna"; }
+    ["#todoList", "#reminderList"].forEach(function(sel){
+      var el = clone.querySelector(sel);
+      if (el) el.innerHTML = "";
+    });
 
     var html = "<!doctype html>\n" + clone.outerHTML;
     var blob = new Blob([html], { type:"text/html;charset=utf-8" });
@@ -1473,18 +2008,121 @@
   document.querySelectorAll("[data-quick]").forEach(function(btn){
     btn.addEventListener("click", function(){
       var q = btn.getAttribute("data-quick");
-      if (q === "image") { setImageMode(true); setStatus("Hadanna ona image eka type karanna"); }
+      if (q === "briefing") { if (!busy) { pendingGeoBriefing = true; handleSend("Ada dawasa"); } }
+      else if (q === "weather") { if (!busy) handleSend("Colombo weather eka kohomada?"); }
+      else if (q === "myweather") { if (!busy) handleSend("Mage thana weather eka kohomada?"); }
+      else if (q === "research") { setResearchMode(!researchMode); if (researchMode) input.focus(); }
+      else if (q === "file") { $("docInput").click(); }
+      else if (q === "camera") { $("cameraInput").click(); }
+      else if (q === "todo") { if (!busy) handleSend("Wada list eka"); }
+      else if (q === "image") { setImageMode(true); setStatus("Hadanna ona image eka type karanna"); }
       else if (q === "vision") { fileInput.click(); }
       else if (q === "business") { if (!busy) handleSend("Mata podi business idea ekak denna"); }
-      else if (q === "code") {
-        input.value = "Mata code ekak liyanna help karanna: ";
-        charCountEl.textContent = String(input.value.length); autoGrow(); input.focus();
-      }
+      else if (q === "memory") { if (!busy) handleSend("Mage gana mokakda danne?"); }
       else if (q === "sinhala") {
         input.value = "Meeka Sinhala walin kiyanna: ";
         charCountEl.textContent = String(input.value.length); autoGrow(); input.focus();
       }
+      else if (q === "code") {
+        input.value = "Mata JavaScript code ekak liyanna help karanna: ";
+        charCountEl.textContent = String(input.value.length); autoGrow(); input.focus();
+      }
     });
+  });
+
+  /* ---------- Code runner (sandboxed iframe) ---------- */
+  messagesEl.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest(".run-btn") : null;
+    if (!btn) return;
+    var code = codeRegistry[parseInt(btn.getAttribute("data-run"), 10)];
+    if (code == null) return;
+    var wrap = btn.parentElement;
+    var old = wrap.querySelector(".run-output");
+    if (old) old.remove();
+    var out = document.createElement("div");
+    out.className = "run-output";
+    out.textContent = "Run wenawa...";
+    wrap.appendChild(out);
+    btn.disabled = true;
+    var lines = [];
+    var frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.style.display = "none";
+    frame.setAttribute("aria-hidden", "true");
+    var finished = false;
+    function finish(isErr){
+      if (finished) return;
+      finished = true;
+      window.removeEventListener("message", onMsg);
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      btn.disabled = false;
+      out.classList.toggle("err", !!isErr);
+      out.textContent = lines.length ? lines.join("\n") : "(output ekak na — console.log use karanna)";
+      scrollToBottom();
+    }
+    function onMsg(ev){
+      if (ev.source !== frame.contentWindow) return;
+      var d = ev.data || {};
+      if (d.javesRun !== true) return;
+      if (d.type === "log") lines.push(String(d.text));
+      else if (d.type === "error") { lines.push("Error: " + String(d.text)); finish(true); }
+      else if (d.type === "done") finish(false);
+    }
+    window.addEventListener("message", onMsg);
+    var safeCode = String(code).replace(/<\/script/gi, "<\\/script");
+    var runner = "<script>" +
+      "function send(t,x){parent.postMessage({javesRun:true,type:t,text:x},'*');}" +
+      "['log','info','warn','error'].forEach(function(k){console[k]=function(){send('log',Array.prototype.map.call(arguments,function(a){try{return typeof a==='object'?JSON.stringify(a):String(a);}catch(e){return String(a);}}).join(' '));};});" +
+      "window.onerror=function(m){send('error',String(m));};" +
+      "try{\n" + safeCode + "\n}catch(e){send('error',e&&e.message?e.message:String(e));}" +
+      "setTimeout(function(){send('done','');},400);" +
+      "<\/script>";
+    frame.srcdoc = "<!doctype html><html><body>" + runner + "</body></html>";
+    document.body.appendChild(frame);
+    setTimeout(function(){
+      if (!finished) { lines.push("(thathpara 5k giya — nawaththuwa)"); finish(true); }
+    }, 5000);
+  });
+
+  /* ---------- Export chat as .txt ---------- */
+  function exportChat(){
+    var chat = activeChat();
+    var lines = ["J.A.V.E.S. chat — " + (chat.title || "Chat ekak"), new Date().toLocaleString(), ""];
+    chat.messages.forEach(function(m){
+      lines.push((m.role === "user" ? "Oba" : "JAVES") + ":");
+      if (m.content) lines.push(m.content);
+      if (m.sources && m.sources.length) {
+        lines.push("Sources:");
+        m.sources.forEach(function(src, i){ lines.push("[" + (i+1) + "] " + (src.title || "") + " " + src.url); });
+      }
+      lines.push("");
+    });
+    var blob = new Blob([lines.join("\n")], { type:"text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "javes-chat.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    setStatus("Chat eka download una");
+  }
+  document.querySelectorAll(".export-chat").forEach(function(btn){
+    btn.addEventListener("click", exportChat);
+  });
+
+  /* ---------- Sidebar todo add ---------- */
+  function addTodoFromInput(){
+    var v = $("todoInput").value.trim();
+    if (!v) return;
+    todos.push({ text:v, done:false });
+    $("todoInput").value = "";
+    saveTodos(); renderTodos();
+  }
+  $("todoAddBtn").addEventListener("click", addTodoFromInput);
+  $("todoInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter") { e.preventDefault(); addTodoFromInput(); }
   });
 
   /* ---------- Init ---------- */
@@ -1492,6 +2130,10 @@
   renderChatList();
   renderPersonas();
   renderMessages();
+  renderTodos();
+  renderReminders();
+  checkReminders();
+  setInterval(checkReminders, 5000);
   if (greetingPending()) $("greetBar").classList.add("show");
   setStatus("Ready — prashnayak ahanna");
 })();
