@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Madusara AI Bot — API key ekak nathuwa, GitHub Pages walin run karanna puluwan free AI chat bot ekak.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b3b36'/%3E%3Ccircle cx='22' cy='28' r='5' fill='%23c8f169'/%3E%3Ccircle cx='42' cy='28' r='5' fill='%23c8f169'/%3E%3Crect x='20' y='42' width='24' height='5' rx='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
+<title>Madusara AI Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f1;
+    --surface:#ffffff;
+    --surface-2:#e3ede9;
+    --ink:#10201d;
+    --muted:#5a6d68;
+    --line:#cfddd8;
+    --brand:#0b3b36;
+    --brand-ink:#ffffff;
+    --accent:#c8f169;
+    --accent-ink:#21310a;
+    --user-bg:#0b3b36;
+    --user-ink:#ffffff;
+    --bot-bg:#f2f6f4;
+    --warn-bg:#fff4d6;
+    --warn-ink:#6b4e00;
+    --warn-line:#ecd28a;
+    --shadow:0 18px 45px rgba(11,59,54,.14);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1513;
+      --surface:#14201d;
+      --surface-2:#1b2b27;
+      --ink:#edf5f2;
+      --muted:#a7bab4;
+      --line:#2a3d38;
+      --brand:#c8f169;
+      --brand-ink:#16240a;
+      --accent:#c8f169;
+      --accent-ink:#21310a;
+      --user-bg:#c8f169;
+      --user-ink:#16240a;
+      --bot-bg:#1a2925;
+      --warn-bg:#332a10;
+      --warn-ink:#ffe29a;
+      --warn-line:#66551f;
+      --shadow:0 18px 45px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Plus Jakarta Sans","Noto Sans Sinhala",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+  .layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .side{padding:24px;position:sticky;top:20px}
+  .status{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:.82rem;font-weight:800;border-radius:999px;padding:6px 12px;
+  }
+  .status::before{content:"";width:8px;height:8px;border-radius:50%;background:#2e7d32;flex:none}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.12;margin:16px 0 10px;letter-spacing:-.02em}
+  .lede{color:var(--muted);margin:0 0 18px}
+  .facts{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
+  .facts li{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+  .facts svg{flex:none;margin-top:3px;color:var(--brand)}
+  @media (prefers-color-scheme:dark){.facts svg{color:var(--accent)}}
+  .note{
+    background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);
+    border-radius:14px;padding:12px 14px;font-size:.9rem;margin:0 0 20px;
+  }
+  .note strong{display:block;margin-bottom:2px}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .steps{margin:0 0 18px;padding-left:22px;color:var(--muted);font-size:.93rem;display:grid;gap:7px}
+  .steps code{
+    background:var(--surface-2);color:var(--ink);border-radius:6px;padding:1px 6px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;word-break:break-all;
+  }
+  .download{
+    width:100%;min-height:48px;border:0;border-radius:14px;
+    background:var(--brand);color:var(--brand-ink);font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 16px;
+  }
+  .download:hover{filter:brightness(1.08)}
+  .small{color:var(--muted);font-size:.85rem;margin:10px 0 0;text-align:center}
+  .worker{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+  .worker label{display:block;font-weight:700;font-size:.93rem;margin-bottom:8px}
+  .worker input{
+    width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;
+    background:var(--bot-bg);color:var(--ink);padding:11px 14px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem;
+  }
+  .worker input:focus{outline:2px solid var(--brand);outline-offset:1px}
+  @media (prefers-color-scheme:dark){.worker input:focus{outline-color:var(--accent)}}
+  .worker .hint{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+  #workerStatus{font-weight:700}
+
+  .chat{display:flex;flex-direction:column;overflow:hidden;min-height:min(760px,calc(100dvh - 40px))}
+  .chat-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:16px 18px;border-bottom:1px solid var(--line);
+  }
+  .chat-title{font-weight:800;font-size:1.02rem}
+  .chat-sub{color:var(--muted);font-size:.85rem}
+  .ghost{
+    min-height:40px;border:1px solid var(--line);background:transparent;color:var(--ink);
+    border-radius:12px;padding:8px 13px;font-weight:700;display:inline-flex;align-items:center;gap:7px;flex:none;
+  }
+  .ghost:hover{background:var(--surface-2)}
+  .messages{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px;max-height:62dvh}
+  .msg{max-width:86%;display:flex;flex-direction:column;gap:5px}
+  .msg.user{align-self:flex-end;align-items:flex-end}
+  .msg.bot{align-self:flex-start;align-items:flex-start}
+  .who{font-size:.75rem;font-weight:800;color:var(--muted);letter-spacing:.02em}
+  .bubble{
+    padding:12px 15px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;
+    font-size:.98rem;
+  }
+  .msg.user .bubble{background:var(--user-bg);color:var(--user-ink);border-bottom-right-radius:6px}
+  .msg.bot .bubble{background:var(--bot-bg);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .msg.error .bubble{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+  .copy{
+    border:0;background:transparent;color:var(--muted);font-size:.8rem;font-weight:700;
+    min-height:32px;padding:4px 8px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;
+  }
+  .copy:hover{background:var(--surface-2);color:var(--ink)}
+  .typing{display:inline-flex;gap:5px;align-items:center;padding:4px 2px}
+  .typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:blink 1.1s infinite}
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){
+    .typing span{animation:none}
+    html{scroll-behavior:auto}
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 14px}
+  .chip{
+    min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:8px 14px;font-size:.88rem;font-weight:600;text-align:left;
+  }
+  .chip:hover{background:var(--surface-2)}
+  .composer{border-top:1px solid var(--line);padding:14px 18px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .composer-row{display:flex;gap:10px;align-items:flex-end}
+  textarea{
+    flex:1;min-width:0;resize:none;min-height:52px;max-height:150px;
+    border:1px solid var(--line);border-radius:16px;background:var(--bot-bg);color:var(--ink);
+    padding:13px 15px;line-height:1.45;
+  }
+  textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+  @media (prefers-color-scheme:dark){textarea:focus{outline-color:var(--accent)}}
+  .send{
+    min-height:52px;min-width:52px;border:0;border-radius:16px;padding:0 18px;
+    background:var(--brand);color:var(--brand-ink);font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;
+  }
+  .send:hover:not(:disabled){filter:brightness(1.08)}
+  .meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.8rem;margin-top:9px;flex-wrap:wrap}
+  #cooldown{font-weight:700}
+  footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:22px}
+  footer a{color:inherit;font-weight:700}
+
+  @media (max-width:860px){
+    .wrap{padding:12px 10px 32px}
+    .layout{grid-template-columns:1fr}
+    .chat{order:-1;min-height:calc(100dvh - 24px)}
+    .messages{max-height:none}
+    .side{position:static;padding:20px}
+    .msg{max-width:92%}
+    .send span{display:none}
+    .send{padding:0;width:52px}
+    .chat-head,.messages,.chips,.composer{padding-left:14px;padding-right:14px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="layout">
+
+    <section class="panel side" aria-labelledby="page-title">
+      <span class="status">Free &middot; API key one na</span>
+      <h1 id="page-title">Obage wada walata help karana AI bot eka</h1>
+      <p class="lede">Sinhala, Singlish ho English walin ahanna. Bot eka oyage bhashawenma uththara denawa &mdash; liyanna, idea ganna, code explain karanna, plan karanna wage wada walata.</p>
+
+      <ul class="facts">
+        <li>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span><strong>Signup / API key one na.</strong> Page eka open karala kelinma chat karanna puluwan.</span>
+        </li>
+        <li>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Free nisa reply tikak slow wenna puluwan. Ekawara ekak, <strong>thathpara 45k</strong> wage athara paratharayak thiyenawa; dawasata <strong>100k</strong> wage limit ekakuth thiyenawa (IP ekakata).</span>
+        </li>
+        <li>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/></svg>
+          <span>Chat eka me browser eke save wenawa. &ldquo;Clear&rdquo; obala makanna puluwan.</span>
+        </li>
+      </ul>
+
+      <p class="note">
+        <strong>Poddak parissam wenna</strong>
+        Oya type karana de free third-party service ekakata yanawa. Password, bank details, private info danna epa.
+      </p>
+
+      <h2>GitHub eken run karanne kohomada?</h2>
+      <ol class="steps">
+        <li>Pahala button eken <code>index.html</code> file eka download karaganna.</li>
+        <li>GitHub eke aluth repository ekak hadala e file eka upload karanna.</li>
+        <li>Repo eke <strong>Settings &rarr; Pages</strong> gihin, <strong>Deploy from a branch</strong> thorala <code>main</code> branch eka saha <code>/ (root)</code> thorala Save karanna.</li>
+        <li>Tikak welawakin GitHub eken dena link eken bot eka live wenawa. Server ekak ho API key ekak one na.</li>
+      </ol>
+
+      <button class="download" id="downloadBtn" type="button">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        index.html download karanna
+      </button>
+      <p class="small">Me file eka ekama athi &mdash; wena files one na.</p>
+
+      <div class="worker">
+        <h2>Cloudflare version eka (optional)</h2>
+        <label for="workerUrl">Cloudflare version eka thiyenawanam Worker URL eka methana danna, nathnam hiswa thiyanna.</label>
+        <input id="workerUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="https://madusara-ai-bot.oba.workers.dev">
+        <p class="hint"><span id="workerStatus">Danata free widihata wada karanawa.</span>
+          Worker URL ekak dammoth bot eka mulinma eken uththara ganna try karanawa; bari unoth free widihata maru wenawa. Meeka API key ekak nemei.</p>
+      </div>
+    </section>
+
+    <section class="panel chat" aria-label="AI chat">
+      <div class="chat-head">
+        <div>
+          <div class="chat-title">Madusara AI Bot</div>
+          <div class="chat-sub" id="chatStatus">Ready &mdash; prashnayak ahanna</div>
+        </div>
+        <button class="ghost" id="clearBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+          Clear
+        </button>
+      </div>
+
+      <div class="messages" id="messages" aria-live="polite"></div>
+
+      <div class="chips" aria-label="Try karanna idea">
+        <button class="chip" type="button">Mata podi business idea ekak denna</button>
+        <button class="chip" type="button">English walin professional email ekak liyanna help karanna</button>
+        <button class="chip" type="button">Photosynthesis kiyanne mokakda? Saralawa explain karanna</button>
+        <button class="chip" type="button">Sathiyak study plan ekak hadala denna</button>
+      </div>
+
+      <form class="composer" id="composer">
+        <div class="composer-row">
+          <label class="sr-only" for="input" style="position:absolute;left:-9999px">Obage prashnaya</label>
+          <textarea id="input" rows="2" maxlength="4000" placeholder="Methana type karanna... (Sinhala / Singlish / English)" autocomplete="off"></textarea>
+          <button class="send" id="sendBtn" type="submit">
+            <span id="sendLabel">Yawanna</span>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+          </button>
+        </div>
+        <div class="meta">
+          <span id="cooldown"></span>
+          <span><span id="charCount">0</span>/4000 &middot; Enter = yawanna, Shift+Enter = aluth peliya</span>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <footer>Free text service eka: <a href="https://pollinations.ai" target="_blank" rel="noopener noreferrer">Pollinations</a> &middot; Uththara waradi wenna puluwan, wadagath dewal check karanna.</footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var SYSTEM_PROMPT =
+    "You are Madusara AI Bot, a friendly and practical assistant for Madusara. " +
+    "Always reply in the same language and script the user used: if they write Romanized Sinhala (Singlish), reply in Singlish; " +
+    "if they write Sinhala script, reply in Sinhala script; if English, reply in English. " +
+    "Be concise and practical. Use short paragraphs or simple lists when helpful. " +
+    "If a request is unclear, ask one short clarifying question. " +
+    "Never ask for passwords or private personal information.";
+
+  var WELCOME =
+    "Ayubowan Madusara! Mama obage AI bot eka.\n\n" +
+    "Mata me wage wada karanna puluwan:\n" +
+    "- Prashna walata uththara denna\n" +
+    "- Email, essay, post liyanna help karanna\n" +
+    "- Idea saha plan hadanna\n" +
+    "- Code explain karanna / liyanna help karanna\n\n" +
+    "Sinhala, Singlish ho English walin ahanna. API key ekak one na.";
+
+  var API_URL = "https://text.pollinations.ai/openai";
+  var GET_BASE = "https://text.pollinations.ai/";
+  var COOLDOWN_MS = 45000;
+  var HISTORY_KEY = "madusara-ai-bot-history-v1";
+  var LAST_API_KEY = "madusara-ai-bot-last-api-v1";
+  var WORKER_KEY = "madusara-ai-bot-worker-url-v1";
+
+  var messagesEl = document.getElementById("messages");
+  var form = document.getElementById("composer");
+  var input = document.getElementById("input");
+  var sendBtn = document.getElementById("sendBtn");
+  var sendLabel = document.getElementById("sendLabel");
+  var clearBtn = document.getElementById("clearBtn");
+  var statusEl = document.getElementById("chatStatus");
+  var cooldownEl = document.getElementById("cooldown");
+  var charCountEl = document.getElementById("charCount");
+  var workerInput = document.getElementById("workerUrl");
+  var workerStatusEl = document.getElementById("workerStatus");
+
+  var history = loadHistory();      // [{role:"user"|"assistant", content:"..."}]
+  var busy = false;
+  var cooldownUntil = 0;
+  var cooldownTimer = null;
+
+  try {
+    var last = parseInt(localStorage.getItem(LAST_API_KEY) || "0", 10);
+    if (last && Date.now() - last < COOLDOWN_MS) cooldownUntil = last + COOLDOWN_MS;
+  } catch (e) { /* storage unavailable */ }
+
+  function loadHistory(){
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function(m){
+        return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string";
+      }).slice(-40);
+    } catch (e) { return []; }
+  }
+
+  function saveHistory(){
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-40))); } catch (e) {}
+  }
+
+  /* ---------- Optional Cloudflare Worker URL (API key ekak nemei) ---------- */
+  function normalizeWorkerUrl(value){
+    var v = String(value || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try {
+      var u = new URL(v);
+      if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return null;
+      var path = u.pathname.replace(/\/+$/, "");
+      if (/\/chat$/i.test(path)) path = path.slice(0, -5);
+      return u.origin + path;
+    } catch (e) { return null; }
+  }
+
+  function workerUrl(){
+    return normalizeWorkerUrl(workerInput.value) || "";
+  }
+
+  function refreshWorkerStatus(){
+    var raw = workerInput.value.trim();
+    if (!raw) {
+      workerStatusEl.textContent = "Danata free widihata wada karanawa.";
+    } else if (normalizeWorkerUrl(raw)) {
+      workerStatusEl.textContent = "Cloudflare Worker eka save una.";
+    } else {
+      workerStatusEl.textContent = "Me URL eka hari na — check karanna. Danata free widihata wada karanawa.";
+    }
+  }
+
+  try { workerInput.value = localStorage.getItem(WORKER_KEY) || ""; } catch (e) {}
+  refreshWorkerStatus();
+  workerInput.addEventListener("input", function(){
+    var normalized = normalizeWorkerUrl(workerInput.value);
+    try {
+      if (normalized) localStorage.setItem(WORKER_KEY, normalized);
+      else localStorage.removeItem(WORKER_KEY);
+    } catch (e) {}
+    refreshWorkerStatus();
+    updateSendState();
+  });
+  workerInput.addEventListener("change", function(){
+    var normalized = normalizeWorkerUrl(workerInput.value);
+    if (normalized) workerInput.value = normalized;
+    refreshWorkerStatus();
+  });
+
+  function scrollToBottom(){
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function addMessage(role, text, isError){
+    var wrap = document.createElement("div");
+    wrap.className = "msg " + (role === "user" ? "user" : "bot") + (isError ? " error" : "");
+
+    var who = document.createElement("div");
+    who.className = "who";
+    who.textContent = role === "user" ? "Oba" : "Madusara AI Bot";
+    wrap.appendChild(who);
+
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    if (role !== "user" && !isError) {
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy";
+      copyBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> Copy';
+      copyBtn.addEventListener("click", function(){
+        var done = function(){
+          copyBtn.lastChild.textContent = " Copied";
+          setTimeout(function(){ copyBtn.lastChild.textContent = " Copy"; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function(){});
+        }
+      });
+      wrap.appendChild(copyBtn);
+    }
+
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+    return wrap;
+  }
+
+  function addTyping(){
+    var wrap = document.createElement("div");
+    wrap.className = "msg bot";
+    wrap.id = "typingMsg";
+    var who = document.createElement("div");
+    who.className = "who";
+    who.textContent = "Madusara AI Bot";
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerHTML = '<span class="typing" aria-label="Uththara liyanawa"><span></span><span></span><span></span></span>';
+    wrap.appendChild(who);
+    wrap.appendChild(bubble);
+    messagesEl.appendChild(wrap);
+    scrollToBottom();
+  }
+
+  function removeTyping(){
+    var el = document.getElementById("typingMsg");
+    if (el) el.remove();
+  }
+
+  function renderHistory(){
+    messagesEl.innerHTML = "";
+    if (!history.length) {
+      addMessage("assistant", WELCOME);
+      return;
+    }
+    history.forEach(function(m){ addMessage(m.role, m.content); });
+  }
+
+  /* ---------- Instant replies (free API eka use karanne na) ---------- */
+  function instantReply(text){
+    var t = text.trim().toLowerCase().replace(/[!?.\u3002]+$/g, "").replace(/\s+/g, " ");
+    if (/^(hi+|hello+|hey+|hii+|yo)$/.test(t)) {
+      return "Hi Madusara! Kohomada? Ada mata obata mona wageda help karanna puluwan?";
+    }
+    if (/^(ayubowan|aayubowan|\u0d86\u0dba\u0dd4\u0db6\u0ddd\u0dc0\u0db1\u0dca)$/.test(t)) {
+      return "Ayubowan Madusara! Obata kohomada? Mona wageda help ekak one?";
+    }
+    if (/^(kohomada|kohomadha|how are you|\u0d9a\u0ddd\u0dc4\u0ddd\u0db8\u0daf)$/.test(t)) {
+      return "Mama hondin innawa, sthuthi! Obata kohomada? Wadayak thiyenawada mata karanna?";
+    }
+    if (/^(good morning|suba udasanak)$/.test(t)) {
+      return "Suba udasanak Madusara! Ada dawasata monawada plan eka? Help ekak oneda?";
+    }
+    if (/^(good night|suba rathriyak)$/.test(t)) {
+      return "Suba rathriyak Madusara! Hondin nidaganna.";
+    }
+    if (/^(thanks|thank you|sthuthi|stuthi|bohoma sthuthi)$/.test(t)) {
+      return "Obata sthuthi! Thawa mona hari help ekak onenam ahanna.";
+    }
+    if (/^(bye|goodbye|gihin ennam)$/.test(t)) {
+      return "Hari Madusara, passe hamuwemu. Parissamin inna!";
+    }
+    if (/^(oya kawda|oya kauda|who are you|obage nama mokakda)$/.test(t)) {
+      return "Mama Madusara AI Bot — obage wada walata help karanna hadapu free AI bot eka. Sinhala, Singlish ho English walin ahanna puluwan.";
+    }
+    return null;
+  }
+
+  /* ---------- Cooldown (free tier: thathpara 45k athara) ---------- */
+  function cooldownLeftMs(){
+    return Math.max(0, cooldownUntil - Date.now());
+  }
+
+  function updateSendState(){
+    var left = cooldownLeftMs();
+    var text = input.value.trim();
+    var isInstant = text ? instantReply(text) !== null : false;
+    if (busy) {
+      sendBtn.disabled = true;
+      sendLabel.textContent = "Inna...";
+    } else if (left > 0 && !isInstant && !workerUrl()) {
+      sendBtn.disabled = true;
+      sendLabel.textContent = Math.ceil(left / 1000) + "s";
+    } else {
+      sendBtn.disabled = false;
+      sendLabel.textContent = "Yawanna";
+    }
+    cooldownEl.textContent = (!busy && left > 0 && !workerUrl())
+      ? "Free limit eka: ilaga prashnaya yawanna thathpara " + Math.ceil(left / 1000) + "k inna."
+      : "";
+  }
+
+  function startCooldown(ms){
+    cooldownUntil = Date.now() + ms;
+    try { localStorage.setItem(LAST_API_KEY, String(Date.now())); } catch (e) {}
+    if (cooldownTimer) clearInterval(cooldownTimer);
+    cooldownTimer = setInterval(function(){
+      updateSendState();
+      if (cooldownLeftMs() <= 0) {
+        clearInterval(cooldownTimer);
+        cooldownTimer = null;
+        statusEl.textContent = "Ready — prashnayak ahanna";
+        updateSendState();
+      }
+    }, 500);
+    updateSendState();
+  }
+
+  function retryAfterMs(res){
+    var header = res.headers.get("Retry-After");
+    if (header) {
+      var secs = parseInt(header, 10);
+      if (!isNaN(secs) && secs > 0) return Math.min(secs * 1000, 10 * 60 * 1000);
+      var when = Date.parse(header);
+      if (!isNaN(when)) return Math.min(Math.max(0, when - Date.now()), 10 * 60 * 1000);
+    }
+    return COOLDOWN_MS;
+  }
+
+  /* ---------- API calls ---------- */
+  function buildMessages(){
+    var recent = history.slice(-10).map(function(m){
+      return { role: m.role, content: m.content.slice(0, 2000) };
+    });
+    return [{ role: "system", content: SYSTEM_PROMPT }].concat(recent);
+  }
+
+  function fetchWithTimeout(url, options, ms){
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = null;
+    if (controller) {
+      options.signal = controller.signal;
+      timer = setTimeout(function(){ controller.abort(); }, ms);
+    }
+    return fetch(url, options).then(function(res){
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function(err){
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function rateLimitError(res){
+    var wait = retryAfterMs(res);
+    var err = new Error("rate-limit");
+    err.rateLimited = true;
+    err.waitMs = wait;
+    return err;
+  }
+
+  function askViaPost(){
+    return fetchWithTimeout(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "openai", messages: buildMessages(), temperature: 0.7 })
+    }, 90000).then(function(res){
+      if (res.status === 402 || res.status === 429) throw rateLimitError(res);
+      if (!res.ok) throw new Error("http-" + res.status);
+      return res.json();
+    }).then(function(data){
+      var content = data && data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content : "";
+      if (!content || !String(content).trim()) throw new Error("empty");
+      return String(content).trim();
+    });
+  }
+
+  function askViaGet(){
+    var recent = history.slice(-6).map(function(m){
+      return (m.role === "user" ? "User: " : "Assistant: ") + m.content.slice(0, 800);
+    }).join("\n");
+    var prompt = recent + "\nAssistant:";
+    var url = GET_BASE + encodeURIComponent(prompt) + "?system=" + encodeURIComponent(SYSTEM_PROMPT);
+    return fetchWithTimeout(url, { method: "GET" }, 90000).then(function(res){
+      if (res.status === 402 || res.status === 429) throw rateLimitError(res);
+      if (!res.ok) throw new Error("http-" + res.status);
+      return res.text();
+    }).then(function(text){
+      if (!text || !text.trim()) throw new Error("empty");
+      return text.trim();
+    });
+  }
+
+  function askViaWorker(base){
+    return fetchWithTimeout(base + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: buildMessages() })
+    }, 90000).then(function(res){
+      if (!res.ok) throw new Error("worker-http-" + res.status);
+      return res.json();
+    }).then(function(data){
+      var reply = data && (data.reply || data.response || data.content || data.message);
+      if (!reply || !String(reply).trim()) throw new Error("worker-empty");
+      return String(reply).trim();
+    });
+  }
+
+  function askBot(){
+    var base = workerUrl();
+    var freePath = function(){
+      return askViaPost().catch(function(err){
+        if (err && err.rateLimited) throw err;
+        /* POST eka fail unoth GET widihata try karanawa */
+        return askViaGet();
+      }).then(function(text){ return { text: text, viaWorker: false }; });
+    };
+    if (!base) return freePath();
+    return askViaWorker(base).then(function(text){
+      return { text: text, viaWorker: true };
+    }).catch(function(){
+      /* Worker eka bari unoth free widihata maru wenawa.
+         Free cooldown eka thama thiyenawanam eka iwara wenakan inna kiyanawa. */
+      if (cooldownLeftMs() > 0) {
+        var err = new Error("rate-limit");
+        err.rateLimited = true;
+        err.waitMs = cooldownLeftMs();
+        throw err;
+      }
+      return freePath();
+    });
+  }
+
+  /* ---------- Send flow ---------- */
+  function handleSend(text){
+    history.push({ role: "user", content: text });
+    saveHistory();
+    addMessage("user", text);
+
+    var instant = instantReply(text);
+    if (instant) {
+      history.push({ role: "assistant", content: instant });
+      saveHistory();
+      setTimeout(function(){ addMessage("assistant", instant); }, 250);
+      return;
+    }
+
+    busy = true;
+    statusEl.textContent = workerUrl()
+      ? "Cloudflare Worker eken uththara gannawa..."
+      : "Uththara liyanawa... free nisa tikak wela yanna puluwan";
+    updateSendState();
+    addTyping();
+
+    askBot().then(function(result){
+      removeTyping();
+      history.push({ role: "assistant", content: result.text });
+      saveHistory();
+      addMessage("assistant", result.text);
+      statusEl.textContent = result.viaWorker
+        ? "Cloudflare Worker eken uththara labuna"
+        : "Ready — prashnayak ahanna";
+      /* Thathpara 45 cooldown eka free service ekata witharai */
+      if (!result.viaWorker) startCooldown(COOLDOWN_MS);
+    }).catch(function(err){
+      removeTyping();
+      if (err && err.rateLimited) {
+        var secs = Math.max(1, Math.ceil((err.waitMs || COOLDOWN_MS) / 1000));
+        addMessage("assistant",
+          "Free limit ekata awilla thiyenne. Thathpara " + secs + "k wage indala aye try karanna.\n" +
+          "(Free service eke ekawara ekak witharai, thathpara 45k athara paratharayak one. Dawasata 100k wage limit ekakuth thiyenawa.)",
+          true);
+        statusEl.textContent = "Free limit eka — tikak inna";
+        startCooldown(err.waitMs || COOLDOWN_MS);
+      } else {
+        addMessage("assistant",
+          "Samawenna, danata uththara ganna bari una. Internet connection eka check karala, tikak welawakin aye try karanna.",
+          true);
+        statusEl.textContent = "Ready — prashnayak ahanna";
+        startCooldown(COOLDOWN_MS);
+      }
+    }).then(function(){
+      busy = false;
+      updateSendState();
+      input.focus();
+    });
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text || busy) return;
+    if (cooldownLeftMs() > 0 && instantReply(text) === null && !workerUrl()) {
+      updateSendState();
+      return;
+    }
+    input.value = "";
+    charCountEl.textContent = "0";
+    autoGrow();
+    handleSend(text);
+    updateSendState();
+  });
+
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+  });
+
+  function autoGrow(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 150) + "px";
+  }
+  input.addEventListener("input", function(){
+    charCountEl.textContent = String(input.value.length);
+    autoGrow();
+    updateSendState();
+  });
+
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      input.value = chip.textContent.trim();
+      charCountEl.textContent = String(input.value.length);
+      autoGrow();
+      updateSendState();
+      input.focus();
+    });
+  });
+
+  clearBtn.addEventListener("click", function(){
+    history = [];
+    saveHistory();
+    renderHistory();
+    statusEl.textContent = "Ready — prashnayak ahanna";
+    input.focus();
+  });
+
+  /* ---------- GitHub walata download karanna ---------- */
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    var msgs = clone.querySelector("#messages");
+    if (msgs) msgs.innerHTML = "";
+    var ta = clone.querySelector("#input");
+    if (ta) { ta.value = ""; ta.removeAttribute("style"); }
+    var cd = clone.querySelector("#cooldown");
+    if (cd) cd.textContent = "";
+    var cc = clone.querySelector("#charCount");
+    if (cc) cc.textContent = "0";
+    var st = clone.querySelector("#chatStatus");
+    if (st) st.textContent = "Ready — prashnayak ahanna";
+    var sb = clone.querySelector("#sendBtn");
+    if (sb) sb.removeAttribute("disabled");
+    var sl = clone.querySelector("#sendLabel");
+    if (sl) sl.textContent = "Yawanna";
+    var wi = clone.querySelector("#workerUrl");
+    if (wi) { wi.value = ""; wi.removeAttribute("value"); }
+    var ws = clone.querySelector("#workerStatus");
+    if (ws) ws.textContent = "Danata free widihata wada karanawa.";
+
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  });
+
+  renderHistory();
+  if (cooldownLeftMs() > 0) startCooldown(cooldownLeftMs());
+  updateSendState();
+})();
+</script>
+</body>
+</html>
