@@ -2,7 +2,7 @@
    Only the first column of values is secret-free: all of these are PUBLIC values.
    Never put API secrets (Brave, Google API key, Gemini, Safe Browsing) here: use Cloudflare Secrets. ===== */
 window.RS_CONFIG = {
-  workerUrl:       "PASTE_WORKER_URL_HERE",                        // https://xxxx.workers.dev
+  workerUrl:       "https://research.amindamadusara93.workers.dev", // https://xxxx.workers.dev
   googleCxId:      "74cfd5fe20a2245ec",                            // Programmable Search cx
   wishlistCsvUrl: "",   // Google Sheet → File → Share → Publish to web → CSV link (leave empty to show setup help)
   googleClientId:  "930980341937-5ec79oagqaq7a4anf1b7ujgotvu6h6aa.apps.googleusercontent.com",    // Gmail login (Web application)
@@ -14,7 +14,7 @@ window.RS_CONFIG = {
   // Ads: your AdSense publisher id (ca-pub-...). Empty = no ads shown.
   adsenseClient:   "",
   // Posts (monthly subscription). postsApi = your Worker route for posts (empty = posts not connected yet)
-  postsApi:        "",
+  postsApi:        "https://research.amindamadusara93.workers.dev",
   subscriptionLKR: 800,
   // Manual payment until a payment gateway is connected. Fill these in with your own details.
   payment: {
@@ -29,7 +29,7 @@ window.RS_CONFIG = {
   moderation: {
     hideAfterReports: 2,        // a post is hidden for everyone after this many reports
     reviewFirstPosts: 3,        // a new account's first posts wait for admin approval
-    blockedWords: ["rape", "murder", "ahmadinejad", "mamdani", "ghazni"]   // suggestions AND posts containing these are hidden/blocked (lowercase)            // add banned words/phrases here (lowercase)
+    blockedWords: ["rape", "murder", "ahmadinejad", "mamdani", "ghazni"]   // suggestions AND posts containing these are hidden/blocked (lowercase)
   }
 };
 
