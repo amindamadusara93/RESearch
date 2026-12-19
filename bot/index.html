@@ -310,6 +310,27 @@
   .todo-add-row button{flex:none;min-height:44px;border:0;border-radius:12px;padding:0 15px;font-weight:800;
     background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e}
   .empty-note{color:var(--muted);font-size:.84rem;margin:4px 0}
+  /* ---------- Internet search toggle (composer eka langa, lokui) ---------- */
+  .search-bar{padding:12px 18px 0}
+  .search-toggle{width:100%;min-height:58px;border:1px solid var(--line);background:var(--panel2);
+    border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:left}
+  .search-toggle .st-text{flex:1;min-width:0}
+  .search-toggle .st-title{display:block;font-weight:800;font-size:1.02rem;line-height:1.25}
+  .search-toggle .st-sub{display:block;color:var(--muted);font-size:.82rem;line-height:1.35;margin-top:2px}
+  .search-toggle .st-pill{flex:none;min-width:58px;text-align:center;border-radius:999px;padding:7px 12px;
+    font-weight:800;font-size:.86rem;border:1px solid var(--line);color:var(--muted);background:var(--bot-bg)}
+  .search-toggle.on{border-color:var(--cyan);background:rgba(34,211,238,.13);
+    box-shadow:0 0 18px rgba(34,211,238,.22)}
+  .search-toggle.on .st-pill{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#03222e;border-color:transparent}
+  .search-toggle:hover{border-color:var(--cyan)}
+  .search-toggle:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .sources a .src-name{color:var(--muted)}
+  @media (max-width:860px){
+    .search-bar{padding:10px 12px 0}
+    .search-toggle{min-height:56px;padding:9px 12px;border-radius:14px}
+    .search-toggle .st-title{font-size:.98rem}
+    .search-toggle .st-sub{font-size:.78rem}
+  }
   @media (max-width:860px){
     .tools-row{padding:6px 12px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
     .tools-row button{min-height:40px;padding:5px 3px;font-size:.7rem;line-height:1.2;border-radius:12px}
@@ -421,7 +442,7 @@
     <div class="quick" aria-label="Quick actions">
       <button type="button" data-quick="briefing">Ada dawasa</button>
       <button type="button" data-quick="weather">Weather eka</button>
-      <button type="button" data-quick="research" id="researchBtn" aria-pressed="false">Internet eken hoyanna</button>
+      <button type="button" data-quick="research" id="researchBtn" aria-pressed="true">🔍 Internet eken hoyanna</button>
       <button type="button" data-quick="file">File ekak kiyawanna</button>
       <button type="button" data-quick="image">Photo ekak hadanna</button>
       <button type="button" data-quick="code">Code ekak liyanna</button>
@@ -454,6 +475,17 @@
       <img id="attachImg" alt="Yawanna hadana photo eka">
       <span class="lbl">Photo eka ready. Prashnaya type karala Yawanna obanna.</span>
       <button class="mini" id="attachRemove" type="button">Ain karanna</button>
+    </div>
+
+    <div class="search-bar">
+      <button class="search-toggle on" id="searchToggle" type="button" aria-pressed="true"
+              aria-label="Internet search on ho off karanna">
+        <span class="st-text">
+          <span class="st-title">🌐 Internet search</span>
+          <span class="st-sub" id="searchSub">Prashnayak ahuwaama internet eken hoyala, sources ekka uththara denawa</span>
+        </span>
+        <span class="st-pill" id="searchState">ON</span>
+      </button>
     </div>
 
     <form class="composer" id="composer">
@@ -527,7 +559,9 @@
 
   var busy = false;
   var imageMode = false;
-  var researchMode = false;
+  var SEARCH_KEY = "javes-internet-search-v1";
+  /* Internet search default ON — user OFF kaloth witharak off wenne */
+  var searchOn = read(SEARCH_KEY) !== "0";
   var attached = null; /* {dataUrl, base64} */
   var attachedFile = null; /* {name, text} */
   var TODOS_KEY = "javes-todos-v1";
@@ -763,6 +797,14 @@
         a.target = "_blank";
         a.rel = "noopener";
         a.textContent = "[" + (idx+1) + "] " + (src.title || src.url);
+        var srcName = src.source || "";
+        if (!srcName) { try { srcName = new URL(src.url).hostname.replace(/^www\./, ""); } catch(e){} }
+        if (srcName) {
+          var sn = document.createElement("span");
+          sn.className = "src-name";
+          sn.textContent = " — " + srcName;
+          a.appendChild(sn);
+        }
         srcBox.appendChild(a);
       });
       bubble.appendChild(srcBox);
@@ -812,7 +854,7 @@
     var p = personaById(activeChat().persona);
     return "Ayubowan Madusara. Mama **JAVES** — obage AI eka. Dan inne **" + p.label + "** mode eke.\n\n" +
       "- **Ada dawasa** chip eken daily briefing eka: weather, wada list, reminders, battery\n" +
-      "- **Internet eken hoyanna** on karala prashna ahanna — sources ekkama uththara denawa\n" +
+      "- **🌐 Internet search** dan ON — prashnayak ahuwaama mama internet eken hoyala sources ekkama uththara denawa\n" +
       "- \"Kandy weather eka\", \"vinadi 10n mathak karanna beheth bonna\", \"wada list eka\" wage commands wada karanawa\n" +
       "- File ekak (.txt/.md/.csv/.json) dala kiyawanna, camera photo balanna, image hadanna, JavaScript code run karanna puluwan\n" +
       "- \"Mathaka thiyaganna mage ...\" kiwwoth mama eka mathaka thiyagannawa\n\n" +
@@ -929,11 +971,26 @@
   scrim.addEventListener("click", closeSidebar);
 
   /* ---------- Typing indicator ---------- */
-  function addTyping(){
+  function addTyping(label){
     var wrap = document.createElement("div");
     wrap.className = "msg bot"; wrap.id = "typingMsg";
-    wrap.innerHTML = '<div class="who">JAVES</div>' +
-      '<div class="bubble"><span class="typing" aria-label="Uththara liyanawa"><span></span><span></span><span></span></span></div>';
+    var who = document.createElement("div");
+    who.className = "who"; who.textContent = "JAVES";
+    var bubble = document.createElement("div");
+    bubble.className = "bubble";
+    if (label) {
+      var lbl = document.createElement("div");
+      lbl.style.cssText = "font-weight:700;color:var(--cyan);margin-bottom:4px";
+      lbl.textContent = label;
+      bubble.appendChild(lbl);
+    }
+    var dots = document.createElement("span");
+    dots.className = "typing";
+    dots.setAttribute("aria-label", "Uththara liyanawa");
+    dots.innerHTML = "<span></span><span></span><span></span>";
+    bubble.appendChild(dots);
+    wrap.appendChild(who);
+    wrap.appendChild(bubble);
     messagesEl.appendChild(wrap);
     scrollToBottom();
   }
@@ -1019,6 +1076,48 @@
       var results = (data && data.results) || [];
       return results.filter(function(r){ return r && r.url; }).slice(0, 6);
     });
+  }
+  /* Singlish filler ain karala English keywords witharak search ekata yawanna */
+  var SEARCH_FILLER = /\b(mokakda|mokadda|monawada|kiyada|kiyadda|kawda|koheda|kohomada|kohoma|karanne|karanna|karala|karannako|puluwanda|puluwan|mata|apita|oyata|kiyanna|kiyannako|kiyanne|denna|balanna|gana|me|meka|meeka|mehema|ehenam|ethakota|wage|widihata|eka|ekak|eke|wala|walin|internet|eken|hoyanna|hoyala|search|please|karunakarala|thiyenawada|thiyenne|wenawada|wenne|hadanne|liyanne|dan|ne|neda|da|the|a|an|is|are|what|who|where|when|why|how|much|many|tell|me|about|please)\b/gi;
+  function cleanSearchQuery(text){
+    var q = String(text || "")
+      .replace(/https?:\/\/\S+/g, " ")
+      .replace(SEARCH_FILLER, " ")
+      .replace(/[?!.,:;"'()\[\]{}]/g, " ")
+      .replace(/\s+/g, " ").trim();
+    if (q.length < 2) q = String(text || "").replace(/\s+/g, " ").trim();
+    return q.slice(0, 120);
+  }
+  /* Search karanna ona nathi dewal: greeting, local command, creative/code/image, memory/todo */
+  function isSearchSkippable(text){
+    var t = " " + String(text || "").toLowerCase().trim() + " ";
+    if (t.trim().length < 3) return true;
+    /* greetings / small talk (kuda wachana witharak nam) */
+    if (t.trim().length <= 42 && /^\s*(ayubowan|hello|hi+|hey|kohomada( oyata)?|kohoma da|suba (udasanak|dawasak|raathriyak)|good (morning|afternoon|evening|night)|sthuthi|bohoma sthuthi|thank(s| you)|hari|ow|na|ok|okay|bye|hondai|niyamai|supiri|ela|kohomada madusara|oya kawda|oba kawda|oyage nama mokakda|who are you|mage nama mokakda)[\s!.?]*$/.test(t)) return true;
+    /* kalin uththara gana follow-up */
+    if (/^\s*(thawa|aye|saralawa|pahadili karanna|explain( karanna)?|example ekak|udaharanayak|eeka|eka) (kiyanna|denna|karanna)?[\s!.?]*$/.test(t)) return true;
+    /* memory / todo / reminder commands */
+    if (/(mathaka thiyaganna|wada list|reminder|todo|mathak karanna|mage gana|mata gana)/.test(t)) return true;
+    /* local commands (time/date/timer/calc/battery/weather/open) */
+    if (/(welawa|welaawa|what time|timer|alarm|battery|battari|weather|wahinawada|ada dawasa|dawasa mokakda|date eka)/.test(t)) return true;
+    if (/(youtube|whatsapp|google|research).*(open|yanna)/.test(t) || /(open karanna|open karannako)/.test(t)) return true;
+    if (/^\s*[-+*/().\d\s×÷x=]+(kiyada|kiiyada)?\s*\??\s*$/.test(t) && /\d/.test(t)) return true;
+    /* creative writing / translate / idea */
+    if (/(kaviya|kavi|poem|kathawa|story|sinduwa|song|script ekak|essay|lipiya|email ekak liyanna|liyanna help|idea ekak denna|business idea|nama k tikak|names? (tikak|denna)|translate|parivarthanaya|sinhala walin kiyanna|english walin kiyanna|singlish walin kiyanna)/.test(t)) return true;
+    if (/(liyanna|write|hadanna|create).{0,30}(kathawa|kaviya|poem|story|essay|email|lipiya|sinduwa|song|script)/.test(t)) return true;
+    /* code requests */
+    if (/(code|program|script|function|app ekak|website ekak).{0,30}(liyanna|hadanna|write|create|help karanna|denna)/.test(t)) return true;
+    if (/(liyanna|hadanna|write|create).{0,30}(code|program|script|function)/.test(t)) return true;
+    /* image requests */
+    if (/(image|photo|picture|chithraya).{0,20}(hadanna|draw|create|denna)/.test(t)) return true;
+    if (/(hadanna|draw|create).{0,20}(image|photo|picture|chithraya)/.test(t)) return true;
+    return false;
+  }
+  function wantsInternetSearch(text){
+    /* User ma "hoyanna/search/news" kiwwoth toggle eka OFF unath search karanawa */
+    if (/\b(hoyanna|hoyala|search|news|puwath|latest|aluth puwath)\b/i.test(text)) return true;
+    if (!searchOn) return false;
+    return !isSearchSkippable(text);
   }
   function askWeather(payload){
     return postJson("/weather", payload, 60000);
@@ -1623,24 +1722,29 @@
     var msg = { role:"user", content:text };
     pushMessage(msg);
     addMessageEl(msg);
-    var wantResearch = researchMode || /\b(hoyanna|search|news|puwath|latest|aluth)\b/i.test(text);
-    setBusy(true, wantResearch ? "Internet eken hoyanawa..." : "Hithanawa...");
-    addTyping();
-    var searchPromise = wantResearch
-      ? askSearch(text).then(function(r){ return r; }, function(){ return null; })
+    var wantSearch = wantsInternetSearch(text);
+    setBusy(true, wantSearch ? "🌐 Internet eke hoyanawa..." : "Hithanawa...");
+    addTyping(wantSearch ? "🌐 Internet eke hoyanawa..." : "");
+    var searchPromise = wantSearch
+      ? askSearch(cleanSearchQuery(text)).then(function(r){ return r; }, function(){ return null; })
       : Promise.resolve(null);
     searchPromise.then(function(results){
       var context = null, sources = null, note = "";
-      if (wantResearch && results && results.length) {
-        sources = results.map(function(r){ return { title:String(r.title || r.url).slice(0,120), url:String(r.url) }; });
+      if (wantSearch && results && results.length) {
+        sources = results.map(function(r){
+          return { title:String(r.title || r.url).slice(0,120), url:String(r.url),
+                   source:String(r.source || "").slice(0,60) };
+        });
         context = results.map(function(r, i){
-          return "[" + (i+1) + "] " + (r.title || "") + "\n" + r.url + "\n" + (r.snippet || "");
+          return "[" + (i+1) + "] " + (r.title || "") + (r.source ? " (" + r.source + ")" : "") +
+                 "\n" + r.url + "\n" + (r.snippet || "");
         }).join("\n\n");
-      } else if (wantResearch) {
-        note = "(Internet search eka danata wada kale na, Madusara — mama danna dewalin uththara denawa.)\n\n";
+      } else if (wantSearch) {
+        note = "(Internet results hambune na, mage danumen uththara dunne.)\n\n";
       }
-      if (wantResearch) setStatus("Hithanawa... sources balala uththara denawa");
-      return askChat(context, !!sources).then(function(reply){
+      if (wantSearch && sources) setStatus("Hithanawa... sources balala uththara denawa");
+      /* Voice mode eke [1] [2] kiyawanna epa — sources text widiyata pennanawa */
+      return askChat(context, !!sources && !(opts && opts.voice)).then(function(reply){
         removeTyping();
         var botMsg = { role:"assistant", content:note + reply };
         if (sources) botMsg.sources = sources;
@@ -1755,11 +1859,16 @@
   });
 
   /* ---------- Image mode ---------- */
+  function defaultPlaceholder(){
+    return searchOn
+      ? "Prashnaya ahanna — internet eken hoyala uththara dennam..."
+      : "Type karanna...";
+  }
   function refreshModeHint(){
     if (imageMode) modeHint.textContent = "Image mode: type karana de image ekak wenawa";
     else if (attachedFile) modeHint.textContent = "File mode: " + attachedFile.name + " gana ahanna";
-    else if (researchMode) modeHint.textContent = "Research mode: internet eken hoyala sources ekka uththara denawa";
-    else modeHint.textContent = "";
+    else if (searchOn) modeHint.textContent = "🌐 Internet search ON — sources ekka uththara denawa";
+    else modeHint.textContent = "Internet search OFF — mage danumen uththara denawa";
   }
   function setImageMode(on){
     imageMode = on;
@@ -1767,21 +1876,38 @@
     imageBtn.setAttribute("aria-pressed", on ? "true" : "false");
     input.placeholder = on
       ? "Image eka describe karanna..."
-      : "Type karanna...";
+      : defaultPlaceholder();
     refreshModeHint();
     if (on) input.focus();
   }
-  function setResearchMode(on){
-    researchMode = on;
-    var btn = $("researchBtn");
-    if (btn) {
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.textContent = on ? "Internet hoyanawa: ON" : "Internet eken hoyanna";
+  function setSearchOn(on, silent){
+    searchOn = !!on;
+    store(SEARCH_KEY, searchOn ? "1" : "0");
+    var toggle = $("searchToggle");
+    if (toggle) {
+      toggle.classList.toggle("on", searchOn);
+      toggle.setAttribute("aria-pressed", searchOn ? "true" : "false");
     }
+    var state = $("searchState");
+    if (state) state.textContent = searchOn ? "ON" : "OFF";
+    var sub = $("searchSub");
+    if (sub) sub.textContent = searchOn
+      ? "Prashnayak ahuwaama internet eken hoyala, sources ekka uththara denawa"
+      : "Off karala thiyenne — obala ON karanna, ethakota internet eken hoyanawa";
+    var chip = $("researchBtn");
+    if (chip) {
+      chip.classList.toggle("active", searchOn);
+      chip.setAttribute("aria-pressed", searchOn ? "true" : "false");
+    }
+    if (!imageMode) input.placeholder = defaultPlaceholder();
     refreshModeHint();
-    setStatus(on ? "Research mode ON" : "Research mode OFF");
+    if (!silent) {
+      setStatus(searchOn
+        ? "🌐 Internet search ON — prashnayak ahanna, mama hoyala uththara dennam"
+        : "Internet search OFF — mage danumen uththara denawa");
+    }
   }
+  $("searchToggle").addEventListener("click", function(){ setSearchOn(!searchOn); });
   imageBtn.addEventListener("click", function(){ setImageMode(!imageMode); });
 
   /* ---------- Voice input ---------- */
@@ -1868,7 +1994,11 @@
     var fp = clone.querySelector("#filePreview");
     if (fp) fp.classList.remove("show");
     var rb = clone.querySelector("#researchBtn");
-    if (rb) { rb.classList.remove("active"); rb.textContent = "Internet eken hoyanna"; }
+    if (rb) { rb.classList.add("active"); rb.setAttribute("aria-pressed", "true"); rb.textContent = "🔍 Internet eken hoyanna"; }
+    var stg = clone.querySelector("#searchToggle");
+    if (stg) { stg.classList.add("on"); stg.setAttribute("aria-pressed", "true"); }
+    var sst = clone.querySelector("#searchState");
+    if (sst) sst.textContent = "ON";
     ["#todoList", "#reminderList"].forEach(function(sel){
       var el = clone.querySelector(sel);
       if (el) el.innerHTML = "";
@@ -2011,7 +2141,11 @@
       if (q === "briefing") { if (!busy) { pendingGeoBriefing = true; handleSend("Ada dawasa"); } }
       else if (q === "weather") { if (!busy) handleSend("Colombo weather eka kohomada?"); }
       else if (q === "myweather") { if (!busy) handleSend("Mage thana weather eka kohomada?"); }
-      else if (q === "research") { setResearchMode(!researchMode); if (researchMode) input.focus(); }
+      else if (q === "research") {
+        setSearchOn(true);
+        setStatus("🔍 Internet search ON — hoyanna ona de type karala Yawanna obanna");
+        input.focus();
+      }
       else if (q === "file") { $("docInput").click(); }
       else if (q === "camera") { $("cameraInput").click(); }
       else if (q === "todo") { if (!busy) handleSend("Wada list eka"); }
@@ -2134,6 +2268,7 @@
   renderReminders();
   checkReminders();
   setInterval(checkReminders, 5000);
+  setSearchOn(searchOn, true);
   if (greetingPending()) $("greetBar").classList.add("show");
   setStatus("Ready — prashnayak ahanna");
 })();
