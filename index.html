@@ -4551,6 +4551,16 @@ function svWorkerBase(){
   const u=(window.RS_CONFIG||{}).workerUrl||"";
   return u&&!u.includes("PASTE_")?u.replace(/\/+$/,""):"";
 }
+/* v167: versioned media URLs. Phones cached the pre-PR#12 invalid 206
+   media response (Cache-Control max-age=86400), so the same URL keeps
+   failing even though the server is fixed. ?mv=2 is a fresh cache key;
+   the worker serves versioned URLs immutable, unversioned revalidate. */
+function svMediaUrl(it){
+  const src=typeof it==="string"?it:((it&&it.src)||"");
+  const url=svWorkerBase()+src;
+  if(!url.includes("/shorts/media/")||/[?&]mv=/.test(url))return url;
+  return url+(url.includes("?")?"&":"?")+"mv=2";
+}
 async function svLoadShared(){
   if(window.SV_SHARED_LOADED)return;
   window.SV_SHARED_LOADED=true;
@@ -5300,7 +5310,7 @@ setTimeout(async()=>{
     const cc=(ttComments()[k]||[]).length;
     let media="";
     if(it.p==="up"){
-      const src=svWorkerBase()+(it.src||"");
+      const src=svMediaUrl(it);
       media=it.kind==="image"
         ?`<img class="tt-media contain" data-tt-media src="${esc(src)}" alt="Shared photo">`
         :`<video class="tt-media" data-tt-media src="${esc(src)}" loop playsinline preload="metadata" ${window.TT_MUTED?"muted":""}></video>`;
@@ -6315,8 +6325,8 @@ td,th{overflow-wrap:anywhere}
   function closeSheet(){const sh=document.querySelector("#svBox .tt-sheet2");if(sh)sh.classList.remove("open");}
   function thumbHTML(it){
     if(it.p==="yt")return `<img loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/hqdefault.jpg" alt="">`;
-    if(it.p==="up"&&it.kind!=="image")return `<video muted playsinline preload="metadata" src="${esc(svWorkerBase()+(it.src||""))}"></video>`;
-    if(it.p==="up")return `<img loading="lazy" src="${esc(svWorkerBase()+(it.src||""))}" alt="">`;
+    if(it.p==="up"&&it.kind!=="image")return `<video muted playsinline preload="metadata" src="${esc(svMediaUrl(it))}"></video>`;
+    if(it.p==="up")return `<img loading="lazy" src="${esc(svMediaUrl(it))}" alt="">`;
     return `<span class="tt-gplay">▶</span>`;
   }
   function gridHTML(list){
@@ -7477,6 +7487,260 @@ td,th{overflow-wrap:anywhere}
     window.addEventListener("load",checkUpdate);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
     setInterval(checkUpdate,30*60*1000);
+  }
+})();
+
+/* ===== v167: Shorts media cache-bust + playback error recovery =====
+   Existing phones may hold the old invalid-206 media response in HTTP
+   cache (max-age=86400) and/or a video element stuck in error state, so
+   Shorts still won't play for them although the server is fixed and a
+   fresh browser plays fine. Feed/grid srcs are built versioned (?mv=2,
+   see svMediaUrl); this layer also rewrites any other /shorts/media/
+   src that slips through unversioned, and retries a failed/stalled
+   active video once with a cache-busted URL before showing ▶. Tapping
+   ▶ on a broken video forces reload+play instead of play() on a dead
+   element. */
+(function(){
+  function bust(url){
+    if(!url||!url.includes("/shorts/media/"))return url;
+    let u=url;
+    if(!/[?&]mv=/.test(u))u+=(u.includes("?")?"&":"?")+"mv=2";
+    return u;
+  }
+  function rewriteSrcs(root){
+    (root||document).querySelectorAll("#svBox video[src],#svBox img[src]").forEach(el=>{
+      const src=el.getAttribute("src")||"";
+      if(src.includes("/shorts/media/")&&!/[?&]mv=/.test(src))el.setAttribute("src",bust(src));
+    });
+  }
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function isActive(v){
+    const sl=v.closest(".tt-slide");if(!sl)return false;
+    if(window.TT_ACTIVE_KEY)return sl.dataset.ttKey===window.TT_ACTIVE_KEY;
+    const box=document.getElementById("svBox");
+    const first=box&&[...box.querySelectorAll(".tt-slide")].find(x=>x.style.display!=="none");
+    return sl===first;
+  }
+  function showBtn(v,show){
+    const sl=v.closest(".tt-slide");const b=sl&&sl.querySelector(".tt-playbtn");
+    if(b)b.classList.toggle("show",!!show);
+  }
+  function retry(v,force){
+    if(!v||v.dataset.userPaused&&!force)return false;
+    if(!force&&v.dataset.mvRetry)return false;
+    v.dataset.mvRetry="1";
+    const cur=v.getAttribute("src")||v.currentSrc||"";
+    if(!cur.includes("/shorts/media/"))return false;
+    const base=bust(cur).replace(/([?&])r=\d+&?/,"$1").replace(/[?&]$/,"");
+    const fresh=base+(base.includes("?")?"&":"?")+"r="+Date.now();
+    const t=v.currentTime||0;
+    showBtn(v,false);
+    v.setAttribute("src",fresh);
+    try{v.load();}catch(e){}
+    if(t>1)v.addEventListener("loadedmetadata",()=>{try{v.currentTime=t;}catch(e){}},{once:true});
+    if(isActive(v)||force){
+      v.muted=window.TT_MUTED!==false?true:v.muted;
+      v.playsInline=true;
+      try{const p=v.play();if(p&&p.catch)p.catch(()=>showBtn(v,true));}catch(e){showBtn(v,true);}
+    }
+    return true;
+  }
+  // Error on a media element: one silent cache-busted retry first;
+  // ▶ only if that also fails. Capture phase: error doesn't bubble.
+  document.addEventListener("error",e=>{
+    const v=e.target;
+    if(!v||v.tagName!=="VIDEO"||!v.closest||!v.closest("#svBox"))return;
+    if(!v.dataset.mvRetry&&retry(v,false)){
+      // v163's own error listener shows ▶ after this capture handler;
+      // hide it again once that has run — retry is already in flight.
+      setTimeout(()=>{if(!v.dataset.mvFailed)showBtn(v,false);},0);
+      return;
+    }
+    v.dataset.mvFailed="1";
+    showBtn(v,true);
+  },true);
+  // Stalled with no data on the active slide: same one-time retry.
+  document.addEventListener("stalled",e=>{
+    const v=e.target;
+    if(!v||v.tagName!=="VIDEO"||!v.closest||!v.closest("#svBox"))return;
+    if(v.dataset.mvRetry||v.readyState>=2||!isActive(v))return;
+    setTimeout(()=>{if(v.readyState<2&&isActive(v)&&panelOpen())retry(v,false);},3000);
+  },true);
+  document.addEventListener("playing",e=>{
+    const v=e.target;
+    if(v&&v.tagName==="VIDEO"){delete v.dataset.mvRetry;delete v.dataset.mvFailed;showBtn(v,false);}
+  },true);
+  // Tap ▶ on a broken/empty video: force reload+play (v163's handler
+  // only calls play(), which does nothing on an errored element).
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest(".tt-playbtn");
+    if(!b)return;
+    const sl=b.closest(".tt-slide");const v=sl&&sl.querySelector("video[data-tt-media]");
+    if(!v)return;
+    if(v.error||v.readyState===0||v.networkState===3){
+      e.stopPropagation();e.preventDefault();
+      delete v.dataset.userPaused;
+      delete v.dataset.mvFailed;
+      retry(v,true);
+    }
+  },true);
+  const _renderSVMv=renderSV;
+  renderSV=function(msg){
+    _renderSVMv(msg);
+    rewriteSrcs(document);
+    // Active video already in error state from a previous open: retry now.
+    const box=document.getElementById("svBox");
+    const v=box&&[...box.querySelectorAll("video[data-tt-media]")].find(x=>isActive(x));
+    if(v&&(v.error||v.networkState===3))retry(v,false);
+  };
+  if("MutationObserver" in window){
+    let queued=false;
+    const mo=new MutationObserver(()=>{
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{queued=false;rewriteSrcs(document);});
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+  rewriteSrcs(document);
+})();
+
+/* ===== v168: TikTok-like sound (tap to unmute) =====
+   Autoplay must start muted (browser policy), and v163 hid the rail
+   mute button, so users had no obvious way to get sound. Now: a hint
+   shows while muted, the first tap/interaction anywhere in Shorts
+   unmutes (without pausing), the speaker button is visible and toggles
+   correctly, the preference persists (rs_shorts_muted), future slides
+   stay unmuted, and YouTube embeds get mute=0 after unmute. */
+(function(){
+  if(!document.getElementById("ttSoundStyle")){
+    const st=document.createElement("style");st.id="ttSoundStyle";
+    st.textContent=`
+#svBox .tt-rail .tt-act:has([data-tt="mute"]){display:flex!important}
+.tt-sound-hint{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.65);color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:99px;pointer-events:none;white-space:nowrap}
+`;
+    document.head.appendChild(st);
+  }
+  const pref=()=>{try{return localStorage.getItem("rs_shorts_muted");}catch(e){return null;}};
+  const savePref=()=>{try{localStorage.setItem("rs_shorts_muted",window.TT_MUTED?"1":"0");}catch(e){}};
+  if(window.TT_MUTED==null)window.TT_MUTED=true; // autoplay starts muted
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function activeVideo(){
+    const box=document.getElementById("svBox");if(!box)return null;
+    const slides=[...box.querySelectorAll(".tt-slide")].filter(sl=>sl.style.display!=="none");
+    const sl=slides.find(x=>x.dataset.ttKey===window.TT_ACTIVE_KEY)||slides[0];
+    return sl&&sl.querySelector("video[data-tt-media]");
+  }
+  function updateUI(){
+    document.querySelectorAll('#svBox [data-tt="mute"]').forEach(m=>{
+      m.textContent=window.TT_MUTED?"🔇":"🔊";
+      m.setAttribute("aria-pressed",window.TT_MUTED?"true":"false");
+      const lab=m.parentElement&&m.parentElement.querySelector("small");
+      if(lab)lab.textContent=window.TT_MUTED?"Muted":"Sound";
+      const act=m.closest(".tt-act");if(act)act.style.display="";
+    });
+    document.querySelectorAll('#svBox [data-opt="mute"]').forEach(m=>{
+      m.textContent=window.TT_MUTED?"🔇 Mute / unmute":"🔊 Sound on / mute";
+    });
+    const hint=document.querySelector("#svBox .tt-sound-hint");
+    if(hint)hint.style.display=window.TT_MUTED?"":"none";
+  }
+  function applySound(){
+    document.querySelectorAll("#svBox video[data-tt-media]").forEach(v=>{
+      v.muted=!!window.TT_MUTED;
+      v.volume=1;
+      if(window.TT_MUTED)v.setAttribute("muted","");else v.removeAttribute("muted");
+    });
+    // YouTube embeds: sound follows the same toggle (TikTok embed has
+    // no sound parameter).
+    document.querySelectorAll("#svBox iframe[data-tt-frame]").forEach(f=>{
+      const src=f.getAttribute("src")||"";
+      if(src.includes("youtube.com/embed/")){
+        const want=src.replace(/([?&])mute=[01]/,"$1mute="+(window.TT_MUTED?1:0));
+        if(want!==src)f.setAttribute("src",want);
+      }
+    });
+    updateUI();
+  }
+  function setMuted(muted,playActive){
+    window.TT_MUTED=!!muted;
+    savePref();
+    applySound();
+    if(!muted&&playActive!==false){
+      const v=activeVideo();
+      if(v&&v.paused&&!v.dataset.userPaused){
+        try{const p=v.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+      }
+    }
+  }
+  function ensureHint(){
+    const feed=document.querySelector("#svBox .tt-feed");if(!feed)return;
+    let hint=feed.querySelector(".tt-sound-hint");
+    if(!hint){
+      hint=document.createElement("div");
+      hint.className="tt-sound-hint";
+      hint.textContent="🔊 Sound on karanna tap karanna";
+      feed.appendChild(hint);
+    }
+    hint.style.display=window.TT_MUTED&&panelOpen()?"":"none";
+    if(window.TT_MUTED&&panelOpen()){
+      clearTimeout(hint._t);
+      hint._t=setTimeout(()=>{hint.style.display="none";},5000);
+    }
+  }
+  let justUnmutedAt=0;
+  // First interaction anywhere in Shorts unmutes.
+  document.addEventListener("pointerdown",e=>{
+    if(!window.TT_MUTED||!panelOpen())return;
+    if(!e.target.closest||!e.target.closest("#shortsPanel"))return;
+    if(e.target.closest('[data-tt="mute"],[data-opt="mute"]'))return; // toggle handles it
+    justUnmutedAt=Date.now();
+    setMuted(false);
+  },true);
+  // The tap that unmuted must not also tap-to-pause.
+  document.addEventListener("click",e=>{
+    if(!justUnmutedAt||Date.now()-justUnmutedAt>600)return;
+    const sl=e.target.closest&&e.target.closest(".tt-slide");
+    if(sl&&!e.target.closest(".tt-rail,.tt-cap,.tt-playbtn,.tt-nav,.tt-top,.tt-side,.tt-sheet,.tt-sheet2,.tt-overlay")){
+      e.stopPropagation();e.preventDefault();
+      justUnmutedAt=0;
+    }
+  },true);
+  // Speaker / options mute toggle (capture: stop the older handlers
+  // from toggling a second time).
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest('[data-tt="mute"],[data-opt="mute"]');
+    if(!b||!panelOpen())return;
+    e.stopPropagation();e.preventDefault();
+    setMuted(!window.TT_MUTED);
+  },true);
+  // Returning user who left sound on: try unmuted autoplay once; if the
+  // browser blocks it, fall back to muted + hint (first tap unmutes).
+  let prefTried=false;
+  function tryPref(){
+    if(prefTried||pref()!=="0"||!panelOpen())return;
+    const v=activeVideo();if(!v)return;
+    prefTried=true;
+    window.TT_MUTED=false;applySound();
+    try{
+      const p=v.play();
+      if(p&&p.catch)p.catch(()=>{window.TT_MUTED=true;applySound();ensureHint();
+        try{const q=v.play();if(q&&q.catch)q.catch(()=>{});}catch(e){}});
+    }catch(e){window.TT_MUTED=true;applySound();ensureHint();}
+  }
+  const _renderSVSound=renderSV;
+  renderSV=function(msg){
+    _renderSVSound(msg);
+    applySound();
+    ensureHint();
+    tryPref();
+  };
+  if("MutationObserver" in window){
+    let queued=false;
+    const mo=new MutationObserver(()=>{
+      if(queued)return;queued=true;
+      requestAnimationFrame(()=>{queued=false;updateUI();ensureHint();});
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
   }
 })();
 

@@ -860,7 +860,11 @@ async function handleShorts(request, env, url) {
       obj.writeHttpMetadata(headers);
       headers.set("etag", obj.httpEtag);
       headers.set("Accept-Ranges", "bytes");
-      headers.set("Cache-Control", "public, max-age=86400");
+      // Versioned media URLs (?mv=, v167) are immutable cache keys: cache
+      // hard. Unversioned URLs must revalidate so a bad cached response
+      // (the pre-PR#12 invalid 206) can never stick for a day again.
+      const versioned = new URL(request.url).searchParams.has("mv");
+      headers.set("Cache-Control", versioned ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate");
       headers.set("Access-Control-Allow-Origin", "*");
       return headers;
     };

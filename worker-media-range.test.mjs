@@ -124,3 +124,16 @@ test("HEAD unsatisfiable range -> 416", async () => {
   assert.equal(res.status, 416);
   assert.equal(res.headers.get("content-range"), "bytes */16");
 });
+
+test("unversioned media URL -> must-revalidate (bad cache can't stick)", async () => {
+  const res = await worker.fetch(mediaRequest(), env, {});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+});
+
+test("versioned media URL (?mv=2) -> immutable long cache", async () => {
+  const req = new Request(`https://research.example/shorts/media/${KEY}?mv=2`);
+  const res = await worker.fetch(req, env, {});
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "public, max-age=31536000, immutable");
+});
