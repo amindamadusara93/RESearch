@@ -68,7 +68,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     if (url.pathname === "/" || url.pathname === "/health") {
-      return json({ ok: true, service: "madusara-ai-bot", version: 4, model: MODEL, features: ["chat", "image", "vision", "search", "weather"] }, 200, origin);
+      return json({ ok: true, service: "madusara-ai-bot", version: 5, model: MODEL, features: ["chat", "image", "vision", "search", "weather"] }, 200, origin);
     }
     if (request.method !== "POST") return json({ error: "Use POST /chat, /image or /vision" }, 404, origin);
     if (!env.AI) return json({ error: "Workers AI binding 'AI' is missing." }, 500, origin);
@@ -132,15 +132,30 @@ export default {
       if (url.pathname === "/search") {
         const q = String(body.query || "").trim().slice(0, 300);
         if (!q) return json({ error: "Search karanna ona de danna." }, 400, origin);
-        const fetchRss = async query => (await fetch("https://www.bing.com/search?format=rss&q=" + encodeURIComponent(query), { headers: { "User-Agent": "Mozilla/5.0" } })).text();
-        let rss = await fetchRss(q);
-        const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 3);
-        if (words.length > 1 && !words.some(w => rss.toLowerCase().includes(w))) rss = await fetchRss('"' + q + '"');
-        const decode = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
-        const results = [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 6).map(m => {
-          const pick = tag => { const x = m[1].match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">")); return x ? decode(x[1]) : ""; };
-          return { title: pick("title"), url: pick("link"), snippet: pick("description") };
-        }).filter(r => r.title && r.url);
+        const decode = t => String(t || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
+        const stop = new Set(["how","what","when","where","who","why","the","and","for","eka","mokakda","kiyada","kawda","koheda","karanna","gana","karanne","kohomada","puluwanda","ona","mata","kiyanna","denna","thiyenne","wage","ahanna","balanna","hadanna","kiyala","nisa","ekak","ekata","awurudu"]);
+        const words = q.toLowerCase().split(/\W+/).filter(w => w.length > 2 && !stop.has(w));
+        const score = r => { const t = (r.title + " " + r.snippet).toLowerCase(); return words.filter(w => t.includes(w)).length + (r.source === "Wikipedia" ? 0.5 : 0); };
+        const jobs = [
+          fetch("https://www.bing.com/search?format=rss&q=" + encodeURIComponent(q), { headers: { "User-Agent": "Mozilla/5.0" } }).then(r => r.text()).then(rss =>
+            [...rss.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 8).map(m => {
+              const pick = tag => { const x = m[1].match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">")); return x ? decode(x[1]) : ""; };
+              return { title: pick("title"), url: pick("link"), snippet: pick("description"), source: "Web" };
+            })).catch(() => []),
+          fetch("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=400&format=json&gsrsearch=" + encodeURIComponent(q), { headers: { "User-Agent": "JAVES-bot/1.0" } }).then(r => r.json()).then(d =>
+            Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 9) - (b.index || 9)).map(pg => ({
+              title: pg.title, url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(pg.title.replace(/ /g, "_")),
+              snippet: decode(pg.extract).slice(0, 400), source: "Wikipedia"
+            }))).catch(() => [])
+        ];
+        const [web, wiki] = await Promise.all(jobs);
+        const seen = new Set(); const results = [];
+        for (const r of [...web, ...wiki].sort((a, b) => score(b) - score(a))) {
+          if (words.length > 1 && score(r) < 1.5) continue;
+          if (!r.title || !r.url || seen.has(r.url)) continue;
+          seen.add(r.url); results.push(r);
+          if (results.length >= 6) break;
+        }
         if (!results.length) return json({ error: "Search results hambune na. Wena widiyata ahanna." }, 502, origin);
         return json({ results }, 200, origin);
       }
