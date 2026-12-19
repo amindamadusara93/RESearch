@@ -26,7 +26,7 @@ const SYSTEM_PROMPT =
   "If the user asks you to draw/create an image, tell them to tap the image button and describe the picture, or just describe what you would draw.";
 
 function corsHeaders(origin) {
-  const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://rawanasearch.github.io";
+  const allowed = origin || "https://rawanasearch.github.io"; // public bot, no credentials: reflect any origin so GitHub Pages + app panel both work
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
