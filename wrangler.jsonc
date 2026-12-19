@@ -1,0 +1,32 @@
+{
+  // RESearch Cloudflare Worker. Secrets (API keys) are NOT stored here:
+  // add them in the dashboard (Settings -> Variables and Secrets) or with `wrangler secret put`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "research-worker",
+  "main": "worker.js",
+  "compatibility_date": "2024-09-23",
+
+  // Public, non-secret settings
+  "vars": {
+    "SEARCH_COUNTRY": "lk",
+    "SEARCH_RATE_PER_MIN": "60",
+    "SHORTS_MAX_MB": "50"
+  },
+
+  // Key-value storage. Create these namespaces first, then paste their IDs below.
+  //   npx wrangler kv namespace create POSTS_KV
+  //   npx wrangler kv namespace create RS_KV
+  "kv_namespaces": [
+    { "binding": "POSTS_KV", "id": "REPLACE_WITH_POSTS_KV_ID" },
+    { "binding": "RS_KV", "id": "REPLACE_WITH_RS_KV_ID" }
+  ],
+
+  // Object storage for Shorts uploads (video and photos). Create the bucket first:
+  //   npx wrangler r2 bucket create researh-shorts
+  "r2_buckets": [
+    { "binding": "SHORTS_BUCKET", "bucket_name": "researh-shorts" }
+  ],
+
+  // Workers AI (free fallback model when no Gemini key is set)
+  "ai": { "binding": "AI" }
+}
