@@ -10,7 +10,7 @@ Settings → Variables and Secrets:
 - `GOOGLE_API_KEY` (Secret) and `GOOGLE_CX` – optional
 - `SEARXNG_URL` – optional
 - `API_KEYS` (Secret) – for /v1/search customers
-- `ALLOWED_ORIGINS` (Text) – exact origin, no path and no trailing slash: `https://amindamadusara93.github.io`
+- `ALLOWED_ORIGINS` (Text) – exact origins, comma-separated, no path and no trailing slash: `https://rawanasearch.github.io,https://amindamadusara93.github.io`
 - `GOOGLE_CLIENT_ID` (Text) – must match `googleClientId` in config.js
 - Cookies: none are used; auth is the `x-id-token` header and the app must not send `credentials: "include"`. If a session cookie is added later, use `HttpOnly; Secure; SameSite=None; Path=/` with the exact origin above (never `*` with credentials).
 - `RATE_PER_MIN` (Text) – optional. Set it (e.g. 30) to turn on the per-IP rate limit. Needs `RS_KV`.
@@ -32,7 +32,7 @@ Each should return JSON with results.
 4. Test on a phone and send a screenshot.
 
 ## E. Still open (needs you)
-- Google login: config.js `googleClientId` must match the Worker `GOOGLE_CLIENT_ID`. In Google Cloud, Authorized JavaScript origin (no path, no trailing slash): `https://amindamadusara93.github.io`.
-- If Supabase is enabled later, allow the redirect URL exactly: `https://amindamadusara93.github.io/RESearch/`.
+- Google login: config.js `googleClientId` must match the Worker `GOOGLE_CLIENT_ID`. In Google Cloud, Authorized JavaScript origins (no path, no trailing slash): `https://rawanasearch.github.io` and `https://amindamadusara93.github.io`.
+- If Supabase is enabled later, allow the redirect URLs exactly: `https://rawanasearch.github.io/RESearch/` and `https://amindamadusara93.github.io/RESearch/`.
 - Privacy email and domain in privacy.html, terms.html.
 - Supabase sync: URL and anon key in login.js.

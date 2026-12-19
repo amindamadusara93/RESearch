@@ -106,7 +106,7 @@ function loginGis() {
     // If Google did not draw its button, explain why instead of showing an empty box.
     setTimeout(() => {
       if (holder && holder.childElementCount === 0) {
-        holder.innerHTML = '<p class="mu" role="alert" style="font-size:13px;line-height:1.6;text-align:center">Google login button එක load වුණේ නැහැ.<br>1) Google Cloud එකේ Authorized JavaScript origins වලට <b>https://amindamadusara93.github.io</b> එකතු කරලා තියෙනවාද බලන්න.<br>2) Ad blocker එක disable කරලා නැවත උත්සාහ කරන්න.<br>3) Ctrl+Shift+R දාන්න.</p>';
+        holder.innerHTML = '<p class="mu" role="alert" style="font-size:13px;line-height:1.6;text-align:center">Google login button එක load වුණේ නැහැ.<br>1) Google Cloud එකේ Authorized JavaScript origins වලට <b>https://rawanasearch.github.io</b> එකතු කරලා තියෙනවාද බලන්න.<br>2) Ad blocker එක disable කරලා නැවත උත්සාහ කරන්න.<br>3) Ctrl+Shift+R දාන්න.</p>';
       }
     }, 3000);
   }, () => alert("Google login load වුණේ නැහැ. Internet / ad blocker එක බලලා නැවත උත්සාහ කරන්න."));
@@ -296,7 +296,7 @@ function showGoogleSetupGuide() {
     "New project එකක් හදන්න (නම: RESearch).",
     "APIs & Services → OAuth consent screen: User type = External, App name = RESearch, support email දාන්න, Authorized domain = research.lk, Privacy = https://research.lk/privacy.html, Terms = https://research.lk/terms.html.",
     "APIs & Services → Credentials → Create credentials → OAuth client ID, Application type = Web application.",
-    "Authorized JavaScript origins: https://amindamadusara93.github.io (no path, no trailing slash).",
+    "Authorized JavaScript origins: https://rawanasearch.github.io and https://amindamadusara93.github.io (no path, no trailing slash).",
     "Create ගහලා Client ID එක copy කරන්න (xxxxx.apps.googleusercontent.com).",
     "config.js එකේ googleClientId එකට දාන්න, ඊට පස්සේ deploy කරන්න.",
     "Cloudflare Worker එකට Variable එකක් විදියට GOOGLE_CLIENT_ID දාලා redeploy කරන්න (posts සහ subscription verify වෙන්න)."
