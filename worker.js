@@ -371,12 +371,19 @@ function rateLimited(request, env) {
   if (RATE_WINDOWS.size > 5000) { for (const [k, v] of RATE_WINDOWS) if (now >= v.resetAt) RATE_WINDOWS.delete(k); }
   return w.n > limit;
 }
+function allowedOrigins(env) {
+  return (env.ALLOWED_ORIGINS || "").split(",").map((s) => {
+    const v = s.trim();
+    if (!v) return "";
+    try { return new URL(v).origin; } catch { return v.replace(/\/+$/, ""); }
+  }).filter(Boolean);
+}
 function originBlocked(request, url, env) {
-  const list = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const list = allowedOrigins(env);
   if (!list.length) return false;
   const origin = request.headers.get("Origin");
   if (!origin) return false; // server-to-server or same-origin tools without Origin header
-  const sensitive = request.method === "POST" || new URL(request.url).searchParams.get("type") === "ai";
+  const sensitive = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) || url.searchParams.get("type") === "ai";
   return sensitive && !list.includes(origin);
 }
 
@@ -390,7 +397,7 @@ function originBlocked(request, url, env) {
    NOTE: author identity is taken from the x-user-id header. Add Google token
    verification before launch (see MODERATION.md). */
 
-const PJSON = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, x-user-id, x-id-token, x-admin-token" };
+const PJSON = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-api-key, x-user-id, x-id-token, x-admin-token", "Vary": "Origin" };
 const pj = (status, body) => new Response(JSON.stringify(body), { status, headers: PJSON });
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -435,6 +442,8 @@ async function verifiedUid(request, env) {
     if (!r.ok) return null;
     const d = await r.json();
     if (d.aud !== env.GOOGLE_CLIENT_ID) return null;
+    if (!["accounts.google.com", "https://accounts.google.com"].includes(d.iss)) return null;
+    if (d.email_verified === false || d.email_verified === "false") return null;
     if (!d.exp || Number(d.exp) * 1000 < Date.now()) return null;
     return d.sub || null;
   } catch (e) { return null; }
@@ -999,11 +1008,26 @@ export default {
   async handle(request, env, ctx) {
     // Handle CORS preflight
     if (request.method === "OPTIONS") {
+      const origin = request.headers.get("Origin") || "";
+      const list = allowedOrigins(env);
+      const reqMethod = (request.headers.get("Access-Control-Request-Method") || "").toUpperCase();
+      if (origin && list.length && ["POST", "PUT", "PATCH", "DELETE"].includes(reqMethod) && !list.includes(origin)) {
+        return new Response(JSON.stringify({ error: "This origin is not allowed." }), { status: 403, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Vary": "Origin" } });
+      }
+      const corsOrigin = origin && (!list.length || list.includes(origin)) ? origin : "*";
       return new Response(null, {
+        status: 204,
         headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Allow-Origin": corsOrigin,
+          // Auth uses the x-id-token header, not cookies, so the app sends
+          // credentials: "omit". Allow-Credentials is only sent with an exact
+          // (non-*) origin; if a session cookie is ever added it must be
+          // HttpOnly; Secure; SameSite=None; Path=/ for this cross-site setup.
+          ...(corsOrigin !== "*" ? { "Access-Control-Allow-Credentials": "true" } : {}),
+          "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, x-api-key, x-user-id, x-id-token, x-admin-token",
+          "Access-Control-Max-Age": "86400",
+          "Vary": "Origin, Access-Control-Request-Headers, Access-Control-Request-Method",
         },
       });
     }

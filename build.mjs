@@ -1,7 +1,7 @@
 // Build: copies app.js and login.js into index.html (the only place they run from).
-// Run after editing app.js / login.js:  node scripts/build.mjs
+// Run after editing app.js / login.js:  node build.mjs
 import fs from "fs";
-const root = new URL("..", import.meta.url).pathname;
+const root = new URL(".", import.meta.url).pathname;
 const read = (f) => fs.readFileSync(root + f, "utf8").replace(/<\/script>/g, "<\\/script>");
 let html = fs.readFileSync(root + "index.html", "utf8");
 const app = read("app.js"), login = read("login.js");

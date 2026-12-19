@@ -17,31 +17,90 @@ function decodeJwt(token) {
   const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   return JSON.parse(decodeURIComponent(atob(p).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")));
 }
+function authRedirectUrl() {
+  let path = location.pathname.replace(/\/index\.html$/, "/");
+  if (!path.endsWith("/")) path += "/";
+  return location.origin + path;
+}
+function clearOAuthTransient() {
+  // Clear GIS nonce/state and any Supabase PKCE verifier left by a failed,
+  // cancelled or completed OAuth round-trip. Never clear the saved session.
+  try { sessionStorage.removeItem("rs_gis_nonce"); sessionStorage.removeItem("rs_oauth_state"); } catch (e) {}
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.includes("code-verifier") || k.endsWith("-pkce-code-verifier"))
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+}
+function showAuthUrlError() {
+  const q = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const error = q.get("error") || h.get("error");
+  if (!error) return false;
+  clearOAuthTransient();
+  const detail = q.get("error_description") || h.get("error_description") || error;
+  const msg = error === "access_denied" ? "Login was cancelled. Please try again." : "Login failed: " + detail;
+  if (typeof openM === "function") openM("👤 Login", `<p class="mu" role="alert">${typeof esc==="function"?esc(msg):msg}</p>`);
+  else alert(msg);
+  q.delete("error"); q.delete("error_description"); q.delete("error_code");
+  history.replaceState({}, "", location.pathname + (q.toString() ? "?" + q : ""));
+  return true;
+}
+function sessionExpired(u) {
+  if (!u || !u.idToken) return true;
+  let exp = Number(u.exp || 0);
+  if (exp && exp < 1e12) exp *= 1000;
+  if (!exp && String(u.idToken).split(".").length === 3) {
+    try { exp = Number(decodeJwt(u.idToken).exp || 0) * 1000; } catch (e) { return true; }
+  }
+  return !!exp && exp <= Date.now() + 30000;
+}
+function loadLocalUser() {
+  try {
+    const u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    if (!u || sessionExpired(u)) { localStorage.removeItem(USER_KEY); return null; }
+    return u;
+  } catch (e) { return null; }
+}
 function setLocalUser(u) {
   me = u;
-  if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
-  else localStorage.removeItem(USER_KEY);
+  try {
+    if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+    else localStorage.removeItem(USER_KEY);
+  } catch (e) { /* private mode / storage full: keep in-memory session */ }
 }
-function loadGis(cb) {
+function loadGis(cb, onError) {
   if (window.google?.accounts?.id) return cb();
   const s = document.createElement("script");
-  s.src = GIS_SRC; s.async = true; s.onload = cb;
-  s.onerror = () => alert("Google login script load කරන්න බැරි වුණා. Internet connection එක බලන්න.");
+  let done = false;
+  const fail = () => { if (!done) { done = true; (onError || (() => alert("Google login script load කරන්න බැරි වුණා. Internet connection එක බලන්න.")))(); } };
+  s.src = GIS_SRC; s.async = true;
+  s.onload = () => { if (!done) { done = true; cb(); } };
+  s.onerror = fail;
+  setTimeout(fail, 10000);
   document.head.appendChild(s);
 }
 function onGisCredential(resp) {
   try {
+    if (!resp || !resp.credential) throw new Error("Google did not return a credential. Login may have been cancelled.");
     const p = decodeJwt(resp.credential);
-    setLocalUser({ id: p.sub, email: p.email, idToken: resp.credential, user_metadata: { full_name: p.name, avatar_url: p.picture } });
+    if (p.aud !== GOOGLE_CLIENT_ID) throw new Error("Google token audience mismatch.");
+    const expectedNonce = (() => { try { return sessionStorage.getItem("rs_gis_nonce"); } catch (e) { return null; } })();
+    if (expectedNonce && p.nonce !== expectedNonce) throw new Error("Google login state (nonce) mismatch. Please try again.");
+    if (!p.exp || p.exp * 1000 <= Date.now()) throw new Error("Google token has expired. Please log in again.");
+    setLocalUser({ id: p.sub, email: p.email, idToken: resp.credential, exp: p.exp * 1000, user_metadata: { full_name: p.name, avatar_url: p.picture } });
     if (typeof closeM === "function") closeM();
     refreshAccountUI();
   } catch (e) { alert((typeof tx==="function"?tx("login_fail"):"Login failed")+": " + e.message); }
+  finally { clearOAuthTransient(); }
 }
 function loginGis() {
   if (!gisConfigured()) return (window.RS_DEBUG ? showGoogleSetupGuide() : (typeof openM==="function" ? openM("👤 Login","<p class=\"mu\">Login දැනට ලබාගත නොහැකියි. පසුව නැවත උත්සාහ කරන්න.</p>") : alert("Login is not available right now.")));
   openM("👤 Login", `<p class="mu">Gmail account එකෙන් login වෙන්න:</p><div id="gisBtn" style="display:flex;justify-content:center;margin-top:12px"></div>`);
+  const nonce = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+  try { sessionStorage.setItem("rs_gis_nonce", nonce); } catch (e) {}
   loadGis(() => {
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGisCredential });
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGisCredential, auto_select: false, cancel_on_tap_outside: true, nonce });
     const holder = document.getElementById("gisBtn");
     google.accounts.id.renderButton(holder, { theme: "outline", size: "large", text: "continue_with", width: 260 });
     // If Google did not draw its button, explain why instead of showing an empty box.
@@ -50,32 +109,35 @@ function loginGis() {
         holder.innerHTML = '<p class="mu" role="alert" style="font-size:13px;line-height:1.6;text-align:center">Google login button එක load වුණේ නැහැ.<br>1) Google Cloud එකේ Authorized JavaScript origins වලට <b>https://rawanasearch.github.io</b> එකතු කරලා තියෙනවාද බලන්න.<br>2) Ad blocker එක disable කරලා නැවත උත්සාහ කරන්න.<br>3) Ctrl+Shift+R දාන්න.</p>';
       }
     }, 3000);
-  });
+  }, () => alert("Google login load වුණේ නැහැ. Internet / ad blocker එක බලලා නැවත උත්සාහ කරන්න."));
 }
 
 function sbClient() {
   if (sb) return sb;
   if (!window.supabase || SUPA_URL.includes("YOUR-PROJECT-REF")) return null;
   sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
   });
   return sb;
 }
 
 async function initAuth() {
+  showAuthUrlError();
   const c = sbClient();
   if (!c) {
-    try { me = JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch (e) { me = null; }
+    me = loadLocalUser();
     refreshAccountUI();
     return;
   }
-  const { data } = await c.auth.getSession();
-  me = data.session?.user || null;
   c.auth.onAuthStateChange((_event, session) => {
-    me = session?.user || null;
+    if (session?.user) me = session.user;
+    else if (!loadLocalUser()) me = null;
     if (me) pullAndMerge();
     refreshAccountUI();
   });
+  const { data, error } = await c.auth.getSession();
+  if (error) rsLog("Supabase session restore failed", error);
+  me = data.session?.user || loadLocalUser();
   if (me) pullAndMerge();
   refreshAccountUI();
 }
@@ -83,15 +145,20 @@ async function initAuth() {
 async function loginGoogle() {
   const c = sbClient();
   if (!c) return loginGis();
-  const { error } = await c.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } }
-  });
-  if (error) alert((typeof tx==="function"?tx("login_err"):"Login error")+": " + error.message);
+  try {
+    const { error } = await c.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: authRedirectUrl(), queryParams: { prompt: "select_account" } }
+    });
+    if (error) alert((typeof tx==="function"?tx("login_err"):"Login error")+": " + error.message);
+  } catch (e) {
+    alert((typeof tx==="function"?tx("login_err"):"Login error")+": " + e.message);
+  }
 }
 
 async function logout() {
-  await sbClient()?.auth.signOut();
+  try { await sbClient()?.auth.signOut(); } catch (e) { rsLog("Sign out failed", e); }
+  try { window.google?.accounts?.id?.disableAutoSelect(); window.google?.accounts?.id?.cancel(); } catch (e) {}
   setLocalUser(null);
   refreshAccountUI();
 }
@@ -229,7 +296,7 @@ function showGoogleSetupGuide() {
     "New project එකක් හදන්න (නම: RESearch).",
     "APIs & Services → OAuth consent screen: User type = External, App name = RESearch, support email දාන්න, Authorized domain = research.lk, Privacy = https://research.lk/privacy.html, Terms = https://research.lk/terms.html.",
     "APIs & Services → Credentials → Create credentials → OAuth client ID, Application type = Web application.",
-    "Authorized JavaScript origins: https://research.lk (test කරන්න localhost ඕන නම් ඒකත් දාන්න).",
+    "Authorized JavaScript origins: https://rawanasearch.github.io and https://amindamadusara93.github.io (no path, no trailing slash).",
     "Create ගහලා Client ID එක copy කරන්න (xxxxx.apps.googleusercontent.com).",
     "config.js එකේ googleClientId එකට දාන්න, ඊට පස්සේ deploy කරන්න.",
     "Cloudflare Worker එකට Variable එකක් විදියට GOOGLE_CLIENT_ID දාලා redeploy කරන්න (posts සහ subscription verify වෙන්න)."
