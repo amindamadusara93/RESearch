@@ -5205,7 +5205,7 @@ setTimeout(async()=>{
     const st=document.createElement("style");st.id="ttStyle";
     st.textContent=`
 #shortsPanel{background:#000!important;padding:0!important;overflow:hidden!important}
-#shortsPanel>div:first-child{display:none!important}
+#shortsPanel>div:first-child:not(#shortsSlot){display:none!important}
 #shortsPanel .shorts-wrap{display:none!important}
 #shortsSlot{margin:0!important;height:100%}
 #svBox{margin:0!important;height:100%}
@@ -7344,6 +7344,25 @@ td,th{overflow-wrap:anywhere}
     }
     if(act==="foryou"){resetStale();renderSV();return;}
   },true);
+})();
+
+
+/* ===== v165: Shorts slot must be VISIBLE (the real black-screen cause) =====
+   v157 hid "#shortsPanel>div:first-child" (the old header div). Since v162
+   the panel's only child is #shortsSlot, so that rule hid the ENTIRE feed:
+   panel painted, dialog present, but slot computed display:none = solid
+   black in a real browser, while textContent-based jsdom checks passed.
+   The v157 rule is fixed above; this layer also pins slot/box visibility
+   so no future layer can hide the feed again. */
+(function(){
+  if(!document.getElementById("ttVisibleStyle")){
+    const st=document.createElement("style");st.id="ttVisibleStyle";
+    st.textContent=`
+#shortsPanel>#shortsSlot{display:block!important;height:100%}
+#shortsSlot>#svBox{display:flex!important;height:100%}
+`;
+    document.head.appendChild(st);
+  }
 })();
 
 </script>
