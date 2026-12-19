@@ -587,11 +587,13 @@ async function handleMy(request, env, url) {
     const body = await request.arrayBuffer();
     if (body.byteLength === 0) return pj(400, { error: "Empty file" });
     if (body.byteLength > maxBytes) return pj(413, { error: "File is too large" });
+    let caption = "";
+    try { caption = decodeURIComponent(request.headers.get("x-caption") || "").trim().slice(0, 300); } catch { caption = ""; }
     const key = `user/${uid}/${now.toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`;
     await bucket.put(key, body, { httpMetadata: { contentType: ctype } });
     const item = {
       p: "up", id: key, key, src: `/shorts/media/${key}`, owner: uid,
-      kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now,
+      kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now, caption, title: caption,
     };
     const status = await shortsPublish(kv, env, item);
     const mine = (await kv.get(`uploads:${uid}`, "json")) || [];
@@ -611,6 +613,131 @@ async function handleMy(request, env, url) {
     return pj(200, { items });
   }
 
+  return pj(404, { error: "Not found" });
+}
+
+
+/* ---------- Follow creators (login required, x-id-token) ---------- */
+const FOLLOWS_MAX = 500;
+async function handleFollow(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "User storage is not connected" });
+  if (request.method === "GET" && url.pathname === "/followers") {
+    const owner = String(url.searchParams.get("owner") || "").trim().replace(/^@/, "");
+    if (!/^[\p{L}\p{N} _.\-]{1,80}$/u.test(owner)) return pj(400, { error: "Invalid owner" });
+    const v = await kv.get(`followers:${owner}`, "json");
+    return pj(200, { owner, count: Array.isArray(v) ? v.length : 0 });
+  }
+  const uid = await verifiedUid(request, env);
+  if (!uid) return pj(401, { error: "Login required" });
+  const key = `follows:${uid}`;
+  const read = async () => {
+    const v = await kv.get(key, "json");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  };
+  if (request.method === "GET" && url.pathname === "/follows") {
+    return pj(200, { follows: await read() });
+  }
+  if (request.method === "POST" && url.pathname === "/follow") {
+    let body = null;
+    try { body = await request.json(); } catch { return pj(400, { error: "Send JSON: {owner}" }); }
+    const owner = String((body && body.owner) || "").trim().replace(/^@/, "");
+    if (!/^[\p{L}\p{N} _.\-]{1,80}$/u.test(owner)) return pj(400, { error: "Invalid owner" });
+    let username = "";
+    const tok = (request.headers.get("x-id-token") || "").trim();
+    if (tok.startsWith("rs1.")) {
+      const sess = await kv.get("auth:sess:" + (await authSha256(tok)), "json");
+      username = (sess && sess.username) || "";
+    }
+    if (owner === uid || (username && owner.toLowerCase() === username.toLowerCase())) {
+      return pj(400, { error: "You cannot follow yourself" });
+    }
+    const list = await read();
+    const has = list.includes(owner);
+    const want = typeof (body && body.following) === "boolean" ? body.following : !has;
+    let next = list;
+    if (want && !has) {
+      if (list.length >= FOLLOWS_MAX) return pj(400, { error: "Follow limit reached" });
+      next = [owner, ...list];
+    } else if (!want && has) {
+      next = list.filter((x) => x !== owner);
+    }
+    if (next !== list) {
+      await kv.put(key, JSON.stringify(next.slice(0, FOLLOWS_MAX)));
+      const fkey = `followers:${owner}`;
+      const fv = await kv.get(fkey, "json");
+      const flist = Array.isArray(fv) ? fv.filter((x) => typeof x === "string") : [];
+      const fnext = want ? [...new Set([uid, ...flist])].slice(0, 5000) : flist.filter((x) => x !== uid);
+      await kv.put(fkey, JSON.stringify(fnext));
+    }
+    return pj(200, { owner, following: want, follows: next });
+  }
+  return pj(404, { error: "Not found" });
+}
+
+
+/* ---------- Shorts comments (shared across users, KV comments:<videoKey>) ---------- */
+const COMMENTS_RATE = new Map();
+async function handleShortsComments(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "Comments are not connected" });
+  const cleanKey = (k) => String(k || "").trim().slice(0, 200);
+  const validKey = (k) => /^[A-Za-z0-9:_\/.\-]{1,200}$/.test(k);
+  const read = async (k) => {
+    const v = await kv.get(`comments:${k}`, "json");
+    return Array.isArray(v) ? v : [];
+  };
+  if (request.method === "GET" && url.pathname === "/shorts/comments") {
+    const key = cleanKey(url.searchParams.get("key"));
+    if (!validKey(key)) return pj(400, { error: "Invalid key" });
+    return pj(200, { comments: await read(key) });
+  }
+  if (request.method === "POST" && url.pathname === "/shorts/comments") {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const now = Date.now();
+    let win = COMMENTS_RATE.get(ip);
+    if (!win || now >= win.resetAt) { win = { n: 0, resetAt: now + 60000 }; COMMENTS_RATE.set(ip, win); }
+    win.n++;
+    if (win.n > 20) return pj(429, { error: "Too many comments. Try again in a minute." });
+    let body = null;
+    try { body = await request.json(); } catch { return pj(400, { error: "Send JSON" }); }
+    const key = cleanKey(body && body.key);
+    const text = String((body && body.text) || "").trim().slice(0, 300);
+    if (!validKey(key) || !text) return pj(400, { error: "key and text required" });
+    let name = String((body && body.name) || "").trim().replace(/^@/, "").slice(0, 40);
+    const uid = await verifiedUid(request, env);
+    if (uid) {
+      const tok = (request.headers.get("x-id-token") || "").trim();
+      if (tok.startsWith("rs1.")) {
+        const sess = await kv.get("auth:sess:" + (await authSha256(tok)), "json");
+        if (sess && sess.username) name = sess.username;
+      }
+      if (!name) name = uid;
+    }
+    if (!/^[\p{L}\p{N} _.\-]{1,40}$/u.test(name)) name = "guest";
+    const parent = cleanKey(body && body.parent) || null;
+    const comment = {
+      id: now.toString(36) + Math.random().toString(36).slice(2, 8),
+      key, name, text, parent, likes: 0, at: now,
+    };
+    const list = await read(key);
+    const next = [...list, comment].slice(-200);
+    await kv.put(`comments:${key}`, JSON.stringify(next));
+    return pj(201, { comment, comments: next });
+  }
+  if (request.method === "POST" && url.pathname === "/shorts/comments/like") {
+    let body = null;
+    try { body = await request.json(); } catch { return pj(400, { error: "Send JSON" }); }
+    const key = cleanKey(body && body.key);
+    const id = cleanKey(body && body.id);
+    if (!validKey(key) || !id) return pj(400, { error: "key and id required" });
+    const list = await read(key);
+    const hit = list.find((c) => c.id === id);
+    if (!hit) return pj(404, { error: "Comment not found" });
+    hit.likes = (hit.likes || 0) + 1;
+    await kv.put(`comments:${key}`, JSON.stringify(list));
+    return pj(200, { id, likes: hit.likes });
+  }
   return pj(404, { error: "Not found" });
 }
 
@@ -733,15 +860,17 @@ async function handleShorts(request, env, url) {
     if (body.byteLength === 0) return pj(400, { error: "Empty file" });
     if (body.byteLength > maxBytes) return pj(413, { error: "File is too large" });
 
+    let caption = "";
+    try { caption = decodeURIComponent(request.headers.get("x-caption") || "").trim().slice(0, 300); } catch { caption = ""; }
     const rand = Math.random().toString(36).slice(2, 10);
     const key = `up/${now.toString(36)}${rand}.${ext}`;
     await bucket.put(key, body, { httpMetadata: { contentType: ctype } });
     const item = {
       p: "up", id: key, key, src: `/shorts/media/${key}`,
-      kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now,
+      kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now, caption, title: caption,
     };
     const status = await shortsPublish(kv, env, item);
-    return pj(201, { status });
+    return pj(201, { status, key });
   }
 
   // Admin only
@@ -1075,7 +1204,17 @@ export default {
       return handleMy(request, env, reqUrl);
     }
 
-    /* Shared shorts: anyone can submit, admin approves before others see it */
+    /* Follow creators (login required) */
+    if (reqUrl.pathname === "/follow" || reqUrl.pathname === "/follows" || reqUrl.pathname === "/followers") {
+      return handleFollow(request, env, reqUrl);
+    }
+
+    /* Shorts comments (shared) */
+    if (reqUrl.pathname.startsWith("/shorts/comments")) {
+      return handleShortsComments(request, env, reqUrl);
+    }
+
+    /* Shared shorts: anyone can submit, auto-approved when SHORTS_AUTO_APPROVE=1 */
     if (reqUrl.pathname.startsWith("/shorts")) {
       return handleShorts(request, env, reqUrl);
     }

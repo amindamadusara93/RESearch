@@ -578,3 +578,21 @@ html.rs-hc a{color:#ffff00}
 
 /* v142: Posts and Shorts hidden from Discover */
 .posts-wrap,.shorts-wrap{display:none!important}
+
+/* ===== v161: fit the phone screen (no iOS focus zoom, no horizontal overflow) ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+body{overflow-wrap:break-word}
+a{overflow-wrap:anywhere}
+img,video,iframe,canvas,svg{max-width:100%}
+pre{max-width:100%;overflow-x:auto}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere}
+.modal,#ov>div{width:min(560px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important}
+#shortsPanel{width:100vw;width:100dvw;height:100vh;height:100dvh;max-width:100dvw;max-height:100dvh}
+.tt-feed{width:100%;max-width:min(430px,100dvw)}
+.tt-side{max-width:82vw}
+.sbox,#home,#res,#feed{max-width:100%}
+@media(max-width:768px){
+  input,textarea,select{font-size:16px!important}
+}
