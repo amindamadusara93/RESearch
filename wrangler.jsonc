@@ -1,19 +1,13 @@
 {
-  // RESearch Cloudflare Worker. Secrets (API keys) are NOT stored here:
-  // add them in the dashboard (Settings -> Variables and Secrets) or with `wrangler secret put`.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "research",
   "main": "worker.js",
   "compatibility_date": "2026-12-16",
-
-  // Public, non-secret settings
   "vars": {
     "SEARCH_COUNTRY": "lk",
     "SEARCH_RATE_PER_MIN": "60",
     "SHORTS_MAX_MB": "50"
   },
-
-  // Key-value storage
   "kv_namespaces": [
     { "binding": "POSTS_KV", "id": "23838703d6724da2bc266c9a2418e2d4" }
   ]
