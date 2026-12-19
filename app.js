@@ -4061,6 +4061,7 @@ function openShortsAI(){
     <div class="row" style="margin-top:6px"><button type="button" class="btn pri" id="aiAsk">පිළිතුර ලබාගන්න</button></div>
     <div id="aiOut" role="status" style="margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-wrap"></div>`,
   ()=>{
+    const mbd=document.getElementById("mbd");if(!mbd)return;
     let aiReqSeq = 0;
 
 mbd.onclick = async (e) => {
@@ -4121,6 +4122,8 @@ mbd.onclick = async (e) => {
     if (reqId === aiReqSeq) askBtn.disabled = false;
   }
 };
+  });
+}
 document.addEventListener("click",e=>{
   if(!e.target.closest('[data-ig="ai"]'))return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -4459,15 +4462,21 @@ function openAuthModal(mode){
         const username=(document.getElementById("authU").value||"").trim().toLowerCase();
         const password=document.getElementById("authP").value||"";
         authSetMsg("සම්බන්ධ වෙමින්…");
+        go.disabled=true;
         try{
           const r=await fetch(base+(go.dataset.mode==="register"?"/auth/register":"/auth/login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
           const d=await r.json().catch(()=>({}));
-          if(!r.ok){authSetMsg(d.error||"Login වුණේ නැහැ.");return;}
+          if(!r.ok){
+            authSetMsg(r.status===403?"Login blocked: "+location.origin+" is not in the Worker's ALLOWED_ORIGINS.":r.status===429?"Too many attempts. Wait a minute and try again.":r.status===503?"Login is not connected on the Worker yet (POSTS_KV).":(d.error||"Login වුණේ නැහැ."));
+            return;
+          }
+          if(!d.token)throw new Error("Worker did not return a session token.");
           setLocalUser({id:d.uid,email:"",user_metadata:{full_name:d.username},idToken:d.token,exp:d.exp});
           refreshAccountUI();
           authSetMsg("Login වුණා ✓");
-          setTimeout(()=>{const m=document.getElementById("mt");},50);
-        }catch(err){authSetMsg("සම්බන්ධ වුණේ නැහැ (internet).");}
+          setTimeout(()=>{if(typeof closeM==="function")closeM();},350);
+        }catch(err){authSetMsg("සම්බන්ධ වුණේ නැහැ. Internet, Worker URL සහ CORS බලන්න.");}
+        finally{go.disabled=false;}
       };
       setTimeout(()=>{const u=document.getElementById("authU");if(u)u.focus();},50);
     });
@@ -4487,9 +4496,11 @@ window.addEventListener("load",()=>{
 setTimeout(async()=>{
   const t=me&&me.idToken;
   const base=svWorkerBase();
-  if(!t||!String(t).startsWith("rs1.")||!base)return;
+  if(!t||!base)return;
+  if(typeof sessionExpired==="function"&&sessionExpired(me)){setLocalUser(null);refreshAccountUI();return;}
+  if(!String(t).startsWith("rs1."))return;
   try{
     const r=await fetch(base+"/auth/me",{headers:{"x-id-token":t}});
     if(r.status===401){setLocalUser(null);refreshAccountUI();}
-  }catch(e){}
+  }catch(e){/* offline: keep the saved session until its expiry */}
 },1500);
