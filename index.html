@@ -5198,6 +5198,382 @@ setTimeout(async()=>{
   }catch(e){/* offline: keep the saved session until its expiry */}
 },1500);
 
+
+/* ===== v157: TikTok-style Shorts feed (full-screen vertical scroll-snap, right rail, comments) ===== */
+(function(){
+  if(!document.getElementById("ttStyle")){
+    const st=document.createElement("style");st.id="ttStyle";
+    st.textContent=`
+#shortsPanel{background:#000!important;padding:0!important;overflow:hidden!important}
+#shortsPanel>div:first-child{display:none!important}
+#shortsPanel .shorts-wrap{display:none!important}
+#shortsSlot{margin:0!important;height:100%}
+#svBox{margin:0!important;height:100%}
+.tt-feed{position:relative;height:100vh;height:100dvh;max-width:430px;margin:0 auto;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;font-family:inherit}
+.tt-scroll{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.tt-scroll::-webkit-scrollbar{display:none}
+.tt-slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}
+.tt-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;border:0}
+.tt-media.contain{object-fit:contain}
+.tt-top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) 14px 22px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+.tt-top button{pointer-events:auto;background:none;border:0;color:rgba(255,255,255,.75);font-size:16px;font-weight:600;cursor:pointer;padding:4px 2px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.tt-top button.on{color:#fff;border-bottom:3px solid #fff}
+.tt-top .tt-sp{flex:1}
+.tt-top .tt-ic{font-size:21px}
+.tt-addbar{position:absolute;top:calc(56px + env(safe-area-inset-top));left:10px;right:10px;z-index:7;display:none;gap:6px;background:rgba(20,20,20,.92);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px}
+.tt-addbar.open{display:flex;flex-wrap:wrap}
+.tt-addbar input{flex:1;min-width:150px;background:#222;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:9px 10px;font-size:14px}
+.tt-addbar button{background:#fe2c55;color:#fff;border:0;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}
+.tt-addbar button.alt{background:#333}
+.tt-msg{position:absolute;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;max-width:88%;background:rgba(0,0,0,.78);color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;text-align:center;pointer-events:none}
+.tt-addbar.open~.tt-msg{top:calc(126px + env(safe-area-inset-top))}
+.tt-rail{position:absolute;right:8px;bottom:22px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:16px}
+.tt-rail .tt-act{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tt-rail button{background:none;border:0;color:#fff;font-size:32px;line-height:1;cursor:pointer;padding:0;filter:drop-shadow(0 1px 3px rgba(0,0,0,.9))}
+.tt-rail small{font-size:12px;font-weight:600;text-shadow:0 1px 3px #000}
+.tt-ava{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(135deg,#25f4ee,#fe2c55);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.tt-ava i{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:#fe2c55;color:#fff;font-size:14px;font-style:normal;display:flex;align-items:center;justify-content:center;line-height:1}
+.tt-cap{position:absolute;left:12px;right:84px;bottom:20px;z-index:5;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.95)}
+.tt-cap .tt-user{font-size:17px;font-weight:800;margin-bottom:6px}
+.tt-cap .tt-user span{font-weight:500;font-size:13px;opacity:.85}
+.tt-cap .tt-title{font-size:14px;line-height:1.45;margin-bottom:7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tt-cap .tt-music{font-size:13px;white-space:nowrap;overflow:hidden}
+.tt-cap .tt-music b{display:inline-block;padding-left:100%;animation:ttMarq 9s linear infinite;font-weight:500}
+@keyframes ttMarq{to{transform:translateX(-100%)}}
+.tt-prog{position:absolute;left:0;right:0;bottom:0;height:14px;z-index:6;cursor:pointer}
+.tt-prog i{display:block;height:3px;margin-top:11px;background:#fe2c55;width:0}
+.tt-flash{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;font-size:84px;color:rgba(255,255,255,.92);pointer-events:none;opacity:0;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+.tt-flash.go{animation:ttFlash .55s ease}
+@keyframes ttFlash{0%{opacity:0;transform:scale(.7)}30%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+.tt-heart{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;font-size:110px;pointer-events:none;opacity:0;filter:drop-shadow(0 4px 16px rgba(0,0,0,.6))}
+.tt-heart.go{animation:ttHeart .8s ease}
+@keyframes ttHeart{0%{opacity:0;transform:scale(.4) rotate(-10deg)}35%{opacity:1;transform:scale(1.15) rotate(4deg)}60%{transform:scale(1)}100%{opacity:0;transform:scale(1.05) translateY(-26px)}}
+.tt-nav{flex:none;display:flex;background:#000;border-top:1px solid rgba(255,255,255,.14);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tt-nav button{flex:1;background:none;border:0;color:rgba(255,255,255,.75);font-size:11px;padding:7px 0 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tt-nav button b{font-size:21px;line-height:1;font-weight:400}
+.tt-nav button.on{color:#fff}
+.tt-plus{position:relative;width:44px;height:30px}
+.tt-plus:before,.tt-plus:after{content:"";position:absolute;top:0;width:34px;height:30px;border-radius:9px}
+.tt-plus:before{left:0;background:#25f4ee}
+.tt-plus:after{right:0;background:#fe2c55}
+.tt-plus span{position:absolute;inset:0;margin:auto;width:34px;height:30px;background:#fff;color:#000;border-radius:9px;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:1}
+.tt-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px;scroll-snap-align:start}
+.tt-empty .tt-big{font-size:72px}
+.tt-empty p{margin:0;font-size:15px;line-height:1.6;color:rgba(255,255,255,.88)}
+.tt-empty button{background:#fe2c55;color:#fff;border:0;border-radius:999px;padding:12px 26px;font-size:15px;font-weight:800;cursor:pointer}
+.tt-empty button.alt{background:#262626}
+.tt-sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:#161616;color:#fff;border-radius:18px 18px 0 0;max-height:62%;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.tt-sheet.open{display:flex}
+.tt-sheet h4{margin:0;padding:14px 16px 8px;font-size:14px;text-align:center}
+.tt-sheet .tt-clist{overflow-y:auto;padding:4px 16px;min-height:70px}
+.tt-sheet .tt-c{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.45}
+.tt-sheet .tt-c b{color:#25f4ee}
+.tt-sheet .tt-crow{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.12)}
+.tt-sheet input{flex:1;background:#262626;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-size:14px}
+.tt-sheet .tt-post{background:#fe2c55;color:#fff;border:0;border-radius:999px;padding:0 18px;font-weight:800;cursor:pointer}
+.tt-sheet .tt-x{position:absolute;right:10px;top:8px;background:none;border:0;color:#fff;font-size:19px;cursor:pointer}
+.tt-del{pointer-events:auto;background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;margin-top:6px}
+@media(min-width:700px){.tt-feed{border-left:1px solid #222;border-right:1px solid #222}}
+`;
+    document.head.appendChild(st);
+  }
+  window.TT_TAB=window.TT_TAB||"foryou";
+  if(window.TT_MUTED==null)window.TT_MUTED=true;
+  let ttObs=null,ttList=[],ttActive=0,ttTapTimer=null,ttAutoSeq=0;
+  const ttComments=()=>{try{const v=JSON.parse(localStorage.getItem("rs_shorts_comments")||"{}");return v&&typeof v==="object"?v:{};}catch(e){return{};}};
+  const ttSaveComments=o=>{try{localStorage.setItem("rs_shorts_comments",JSON.stringify(o));}catch(e){}};
+  const ttLabel=it=>it.p==="yt"?"YouTube Shorts":it.p==="tt"?"TikTok":"RESearch";
+  const ttUser=it=>String(it.owner||it.channel||it.user||(it.p==="yt"?"youtube":it.p==="tt"?"tiktok":"research")).replace(/^@/,"");
+  const ttTitle=it=>String(it.title||it.caption||it.text||(it.p==="up"?(it.kind==="image"?"RESearch photo":"RESearch upload"):ttLabel(it)+" · RESearch Shorts"));
+  function ttFeedList(){
+    const all=svLoad();
+    if(window.TT_TAB!=="following")return all;
+    const saved=igSet("rs_shorts_saved"),liked=igSet("rs_shorts_likes");
+    return all.filter(it=>saved.has(igKey(it))||liked.has(igKey(it)));
+  }
+  function ttEmbedSrc(it,active){
+    if(it.p==="yt")return "https://www.youtube.com/embed/"+encodeURIComponent(it.id)+"?playsinline=1&rel=0"+(active?"&autoplay=1&mute=1":"");
+    return "https://www.tiktok.com/embed/v2/"+encodeURIComponent(it.id);
+  }
+  function ttSlide(it,i){
+    const k=igKey(it),liked=igSet("rs_shorts_likes").has(k),saved=igSet("rs_shorts_saved").has(k);
+    const cc=(ttComments()[k]||[]).length;
+    let media="";
+    if(it.p==="up"){
+      const src=svWorkerBase()+(it.src||"");
+      media=it.kind==="image"
+        ?`<img class="tt-media contain" data-tt-media src="${esc(src)}" alt="Shared photo">`
+        :`<video class="tt-media" data-tt-media src="${esc(src)}" loop playsinline preload="metadata" ${window.TT_MUTED?"muted":""}></video>`;
+    }else{
+      media=`<iframe class="tt-media" data-tt-frame title="${esc(ttLabel(it))} ${i+1}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    }
+    return `<section class="tt-slide" data-tt-i="${i}" data-tt-key="${esc(k)}" aria-label="Short ${i+1}">
+      ${media}
+      <div class="tt-flash" data-tt-flash>▶</div><div class="tt-heart" data-tt-heart>❤️</div>
+      <div class="tt-cap"><div class="tt-user">@${esc(ttUser(it))} <span>· ${esc(ttLabel(it))}</span></div>
+        <div class="tt-title">${esc(ttTitle(it))}</div>
+        <div class="tt-music">♫ <b>original sound · ${esc(ttUser(it))} · RESearch Shorts&nbsp;&nbsp;&nbsp;</b></div>
+        ${it.shared?"":`<button type="button" class="tt-del" data-tt="del">🗑 Remove</button>`}
+      </div>
+      <div class="tt-rail">
+        <div class="tt-act"><div class="tt-ava">${esc(ttUser(it).slice(0,1).toUpperCase()||"R")}<i>+</i></div></div>
+        <div class="tt-act"><button type="button" data-tt="like" aria-label="Like" aria-pressed="${liked}">${liked?"❤️":"🤍"}</button><small data-tt-likec>${liked?1:0}</small></div>
+        <div class="tt-act"><button type="button" data-tt="comment" aria-label="Comments">💬</button><small data-tt-cc>${cc}</small></div>
+        <div class="tt-act"><button type="button" data-tt="save" aria-label="Save" aria-pressed="${saved}">${saved?"🔖":"🏷️"}</button><small>${saved?"Saved":"Save"}</small></div>
+        <div class="tt-act"><button type="button" data-tt="share" aria-label="Share">📤</button><small>Share</small></div>
+        ${it.p==="up"&&it.kind!=="image"?`<div class="tt-act"><button type="button" data-tt="mute" aria-label="Mute or unmute">${window.TT_MUTED?"🔇":"🔊"}</button><small>${window.TT_MUTED?"Muted":"Sound"}</small></div>`:""}
+        <div class="tt-act"><button type="button" data-ig="ai" aria-label="Ask AI about this topic">🤖</button><small>AI</small></div>
+      </div>
+      ${it.p==="up"&&it.kind!=="image"?`<div class="tt-prog" data-tt-prog><i></i></div>`:""}
+    </section>`;
+  }
+  function ttSetActive(idx,scroll){
+    const box=document.getElementById("svBox");if(!box||!ttList.length)return;
+    if(scroll==="smooth")ttAutoSeq++;
+    ttActive=Math.max(0,Math.min(idx,ttList.length-1));
+    const cur=ttList[ttActive];
+    window.SV_I=Math.max(0,svLoad().findIndex(x=>igKey(x)===igKey(cur)));
+    window.TT_ACTIVE_KEY=igKey(cur);
+    box.querySelectorAll(".tt-slide").forEach((sl,i)=>{
+      const v=sl.querySelector("video[data-tt-media]"),f=sl.querySelector("iframe[data-tt-frame]");
+      if(v){
+        v.muted=!!window.TT_MUTED;
+        if(i===ttActive){const p=v.play();if(p&&p.catch)p.catch(()=>{});}
+        else v.pause();
+      }
+      if(f){
+        const it=ttList[i],near=Math.abs(i-ttActive)<=1;
+        if(near&&(it.p==="yt"||i===ttActive)){
+          const want=ttEmbedSrc(it,i===ttActive);
+          if(f.getAttribute("src")!==want)f.setAttribute("src",want);
+        }else if(f.getAttribute("src"))f.removeAttribute("src");
+      }
+    });
+    if(scroll){
+      const sl=box.querySelector(`.tt-slide[data-tt-i="${ttActive}"]`);
+      if(sl)sl.scrollIntoView({behavior:scroll==="smooth"?"smooth":"auto",block:"start"});
+    }
+  }
+  function ttTogglePlay(sl){
+    const v=sl&&sl.querySelector("video[data-tt-media]");if(!v)return;
+    const fl=sl.querySelector("[data-tt-flash]");
+    if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{});if(fl)fl.textContent="▶";}
+    else{v.pause();if(fl)fl.textContent="⏸";}
+    if(fl){fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");}
+  }
+  function ttLike(sl,it,force){
+    const k=igKey(it),set=igSet("rs_shorts_likes");
+    const on=force?true:!set.has(k);
+    if(on)set.add(k);else set.delete(k);
+    igPut("rs_shorts_likes",set);
+    const b=sl.querySelector('[data-tt="like"]'),c=sl.querySelector("[data-tt-likec]");
+    if(b){b.textContent=on?"❤️":"🤍";b.setAttribute("aria-pressed",on);}
+    if(c)c.textContent=on?1:0;
+    return on;
+  }
+  async function ttShare(it){
+    if(it.p!=="up"){igShare(it);return;}
+    const url=svWorkerBase()+(it.src||"")||location.href;
+    try{
+      if(navigator.share){await navigator.share({title:"RESearch Shorts",url});return;}
+      if(navigator.clipboard){await navigator.clipboard.writeText(url);renderSV("Link copy කළා ✓");return;}
+    }catch(e){return;}
+    renderSV(url);
+  }
+  function ttOpenComments(it){
+    const box=document.getElementById("svBox");if(!box)return;
+    const sheet=box.querySelector(".tt-sheet");if(!sheet)return;
+    window.TT_COMMENT_KEY=igKey(it);
+    const list=ttComments()[window.TT_COMMENT_KEY]||[];
+    sheet.querySelector("h4").textContent=list.length+" comments";
+    sheet.querySelector(".tt-clist").innerHTML=list.length
+      ?list.map(c=>`<div class="tt-c"><b>@you</b> ${esc(c.t)}</div>`).join("")
+      :`<div class="tt-c" style="color:#aaa">තවම comments නැහැ. පළමුවැන්න ලියන්න.</div>`;
+    sheet.classList.add("open");
+    const inp=sheet.querySelector("input");if(inp)inp.focus();
+  }
+  const _closeShortsPanelTT=closeShortsPanel;
+  closeShortsPanel=function(){
+    document.querySelectorAll("#svBox video[data-tt-media]").forEach(v=>v.pause());
+    document.querySelectorAll("#svBox iframe[data-tt-frame]").forEach(f=>f.removeAttribute("src"));
+    _closeShortsPanelTT();
+  };
+  renderSV=function(msg){
+    const slot=document.getElementById("shortsSlot");if(!slot)return;
+    let box=document.getElementById("svBox");
+    if(!box){box=document.createElement("div");box.id="svBox";slot.insertBefore(box,slot.firstChild);}
+    ttList=ttFeedList();
+    let start=ttList.findIndex(x=>igKey(x)===window.TT_ACTIVE_KEY);
+    if(start<0)start=Math.min(window.SV_I||0,Math.max(0,ttList.length-1));
+    const following=window.TT_TAB==="following";
+    const slides=ttList.length?ttList.map(ttSlide).join("")
+      :`<div class="tt-empty"><div class="tt-big">🎬</div>
+          <p>${following?"Following එකේ තවම shorts නැහැ.<br>Video එකක් ❤️ like හෝ 🔖 save කළාම මෙතන පෙනේ.":"තවම shorts නැහැ.<br>ඔයාගේ පළමු video එක upload කරන්න, නැත්නම් YouTube Shorts / TikTok link එකක් එකතු කරන්න."}</p>
+          <button type="button" data-tt="upload">📤 Upload video</button>
+          <button type="button" class="alt" data-tt="addlink">🔗 Add link</button>
+        </div>`;
+    box.innerHTML=`<div class="tt-feed">
+      <div class="tt-top">
+        <button type="button" data-tt="tab-following" class="${following?"on":""}">Following</button>
+        <button type="button" data-tt="tab-foryou" class="${following?"":"on"}">For You</button>
+        <span class="tt-sp"></span>
+        <button type="button" class="tt-ic" data-tt="search" aria-label="Add a shorts link">🔍</button>
+        <button type="button" class="tt-ic" data-tt="close" aria-label="Close shorts">✕</button>
+      </div>
+      <div class="tt-addbar ${window.TT_ADD_OPEN?"open":""}">
+        <input id="svIn" type="url" placeholder="YouTube Shorts හෝ TikTok link" aria-label="Shorts link">
+        <button type="button" id="svAdd">+ Add</button>
+        <button type="button" class="alt" id="svShare">🌍 Share</button>
+        <button type="button" class="alt" id="svUpload">📤 Upload</button>
+      </div>
+      ${msg?`<div class="tt-msg" role="status">${esc(msg)}</div>`:""}
+      <div class="tt-scroll" tabindex="0" aria-label="Shorts feed">${slides}</div>
+      <nav class="tt-nav" aria-label="Shorts navigation">
+        <button type="button" data-tt="nav-home" class="${following?"":"on"}"><b>🏠</b>Home</button>
+        <button type="button" data-tt="nav-discover"><b>🧭</b>Discover</button>
+        <button type="button" data-tt="upload" aria-label="Upload a video or photo"><span class="tt-plus"><span>+</span></span>Upload</button>
+        <button type="button" data-tt="nav-inbox"><b>💬</b>Inbox</button>
+        <button type="button" data-tt="nav-profile"><b>👤</b>Profile</button>
+      </nav>
+      <div class="tt-sheet" aria-label="Comments">
+        <button type="button" class="tt-x" data-tt="comments-close" aria-label="Close comments">✕</button>
+        <h4>0 comments</h4><div class="tt-clist"></div>
+        <div class="tt-crow"><input type="text" maxlength="300" placeholder="Add comment…" aria-label="Add comment"><button type="button" class="tt-post" data-tt="comment-post">Post</button></div>
+      </div>
+    </div>`;
+    const scroller=box.querySelector(".tt-scroll");
+    box.querySelectorAll("video[data-tt-media]").forEach(v=>{
+      v.addEventListener("timeupdate",()=>{
+        const bar=v.closest(".tt-slide").querySelector(".tt-prog i");
+        if(bar&&v.duration)bar.style.width=(v.currentTime/v.duration*100)+"%";
+      });
+    });
+    if(ttObs)ttObs.disconnect();
+    if("IntersectionObserver" in window&&ttList.length){
+      ttObs=new IntersectionObserver(es=>{
+        es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>=0.6)ttSetActive(+en.target.dataset.ttI);});
+      },{root:scroller,threshold:[0.6]});
+      box.querySelectorAll(".tt-slide").forEach(sl=>ttObs.observe(sl));
+    }
+    if(ttList.length){const seq=++ttAutoSeq;requestAnimationFrame(()=>{if(seq===ttAutoSeq)ttSetActive(start,"auto");});}
+    svLoadShared();
+  };
+  document.addEventListener("click",e=>{
+    const box=document.getElementById("svBox");
+    if(!box||!box.contains(e.target))return;
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    const prog=e.target.closest("[data-tt-prog]");
+    if(prog){
+      const sl=prog.closest(".tt-slide"),v=sl.querySelector("video[data-tt-media]");
+      if(v&&v.duration){const r=prog.getBoundingClientRect();v.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*v.duration;}
+      return;
+    }
+    const b=e.target.closest("[data-tt],#svAdd,#svShare,#svUpload");
+    const sl=e.target.closest(".tt-slide");
+    if(!b){
+      if(sl&&sl.querySelector("video[data-tt-media]")&&!e.target.closest(".tt-rail,.tt-cap")){
+        const it=ttList[+sl.dataset.ttI];
+        if(ttTapTimer){
+          clearTimeout(ttTapTimer);ttTapTimer=null;
+          ttLike(sl,it,true);
+          const h=sl.querySelector("[data-tt-heart]");
+          if(h){h.classList.remove("go");void h.offsetWidth;h.classList.add("go");}
+        }else{
+          ttTapTimer=setTimeout(()=>{ttTapTimer=null;ttTogglePlay(sl);},270);
+        }
+      }
+      return;
+    }
+    const act=b.dataset.tt||b.id;
+    const it=sl?ttList[+sl.dataset.ttI]:ttList[ttActive];
+    if(act==="close"){closeShortsPanel();return;}
+    if(act==="tab-foryou"||act==="nav-home"){window.TT_TAB="foryou";window.TT_ACTIVE_KEY=null;renderSV();return;}
+    if(act==="tab-following"){window.TT_TAB="following";window.TT_ACTIVE_KEY=null;renderSV();return;}
+    if(act==="search"||act==="nav-discover"||act==="addlink"){
+      window.TT_ADD_OPEN=!window.TT_ADD_OPEN||act==="addlink";
+      const bar=box.querySelector(".tt-addbar");if(bar)bar.classList.toggle("open",!!window.TT_ADD_OPEN);
+      const inp=document.getElementById("svIn");if(inp&&window.TT_ADD_OPEN)inp.focus();
+      return;
+    }
+    if(act==="upload"||act==="svUpload"){svPickFile();return;}
+    if(act==="svShare"){svShare();return;}
+    if(act==="svAdd"){
+      const inp=document.getElementById("svIn"),nit=svParse(inp&&inp.value);
+      if(!nit){renderSV("link එක වලංගු නැහැ. YouTube Shorts හෝ tiktok.com/@user/video/... link එකක් දෙන්න.");return;}
+      const rest=svLoad().filter(x=>!(x.p===nit.p&&x.id===nit.id));
+      svSave([nit,...rest]);window.TT_TAB="foryou";window.TT_ACTIVE_KEY=igKey(nit);window.SV_I=0;
+      renderSV("එකතු කළා ✓");return;
+    }
+    if(act==="nav-inbox"){if(it)ttOpenComments(it);else renderSV("Comments බලන්න video එකක් ඕන.");return;}
+    if(act==="nav-profile"){
+      if(typeof myLoggedIn==="function"&&myLoggedIn())renderSV("Login වෙලා ඉන්නේ ✓");
+      else if(typeof openAuthModal==="function")openAuthModal("login");
+      return;
+    }
+    if(act==="comments-close"){const sh=box.querySelector(".tt-sheet");if(sh)sh.classList.remove("open");return;}
+    if(act==="comment-post"){
+      const inp=box.querySelector(".tt-sheet input"),txt=(inp&&inp.value||"").trim();
+      if(!txt||!window.TT_COMMENT_KEY)return;
+      const all=ttComments();all[window.TT_COMMENT_KEY]=[...(all[window.TT_COMMENT_KEY]||[]),{t:txt.slice(0,300),at:Date.now()}].slice(-200);
+      ttSaveComments(all);if(inp)inp.value="";
+      const cur=ttList.find(x=>igKey(x)===window.TT_COMMENT_KEY);
+      if(cur)ttOpenComments(cur);
+      box.querySelectorAll(".tt-slide").forEach(s2=>{
+        if(s2.dataset.ttKey===window.TT_COMMENT_KEY){const c=s2.querySelector("[data-tt-cc]");if(c)c.textContent=(all[window.TT_COMMENT_KEY]||[]).length;}
+      });
+      return;
+    }
+    if(!it||!sl)return;
+    if(act==="like"){ttLike(sl,it);return;}
+    if(act==="comment"){ttOpenComments(it);return;}
+    if(act==="save"){
+      const k=igKey(it),set=igSet("rs_shorts_saved"),on=!set.has(k);
+      if(on)set.add(k);else set.delete(k);
+      igPut("rs_shorts_saved",set);
+      b.textContent=on?"🔖":"🏷️";b.setAttribute("aria-pressed",on);
+      const lab=b.parentElement.querySelector("small");if(lab)lab.textContent=on?"Saved":"Save";
+      return;
+    }
+    if(act==="share"){ttShare(it);return;}
+    if(act==="mute"){
+      window.TT_MUTED=!window.TT_MUTED;
+      box.querySelectorAll("video[data-tt-media]").forEach(v=>{v.muted=!!window.TT_MUTED;});
+      box.querySelectorAll('[data-tt="mute"]').forEach(m=>{
+        m.textContent=window.TT_MUTED?"🔇":"🔊";
+        const lab=m.parentElement.querySelector("small");if(lab)lab.textContent=window.TT_MUTED?"Muted":"Sound";
+      });
+      return;
+    }
+    if(act==="del"){
+      svSave(svLoad().filter(x=>igKey(x)!==igKey(it)));
+      window.TT_ACTIVE_KEY=null;renderSV("ඉවත් කළා.");return;
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    if(e.key==="Escape"){
+      const sh=document.querySelector("#svBox .tt-sheet.open");
+      if(sh){sh.classList.remove("open");return;}
+      closeShortsPanel();return;
+    }
+    if(/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName||""))return;
+    if(e.key==="ArrowDown"||e.key==="j"){e.preventDefault();ttSetActive(ttActive+1,"smooth");}
+    else if(e.key==="ArrowUp"||e.key==="k"){e.preventDefault();ttSetActive(ttActive-1,"smooth");}
+    else if(e.key===" "){
+      e.preventDefault();
+      const sl=document.querySelector(`#svBox .tt-slide[data-tt-i="${ttActive}"]`);
+      if(sl)ttTogglePlay(sl);
+    }
+    else if(e.key==="m"){
+      window.TT_MUTED=!window.TT_MUTED;
+      document.querySelectorAll("#svBox video[data-tt-media]").forEach(v=>{v.muted=!!window.TT_MUTED;});
+      renderSV();
+    }
+  });
+})();
+
 </script>
 <script>
 /* ===== RESearch accounts (Supabase + Google login) =====
