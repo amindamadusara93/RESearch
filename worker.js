@@ -571,7 +571,7 @@ async function handleMy(request, env, url) {
     return pj(200, { status: "saved" });
   }
 
-  // Upload a photo or video owned by this user (pending until admin approves)
+  // Upload a photo or video owned by this user (approved immediately when SHORTS_AUTO_APPROVE=1, else pending admin approval)
   if (path === "/my/upload" && request.method === "POST") {
     const bucket = env.SHORTS_BUCKET;
     if (!bucket) return pj(503, { error: "Uploads are not connected yet" });
@@ -593,11 +593,10 @@ async function handleMy(request, env, url) {
       p: "up", id: key, key, src: `/shorts/media/${key}`, owner: uid,
       kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now,
     };
-    const pending = await shortsRead(kv, SHORTS_PENDING);
-    await kv.put(SHORTS_PENDING, JSON.stringify([item, ...pending].slice(0, 300)));
+    const status = await shortsPublish(kv, env, item);
     const mine = (await kv.get(`uploads:${uid}`, "json")) || [];
-    await kv.put(`uploads:${uid}`, JSON.stringify([{ key, kind: item.kind, at: now, status: "pending" }, ...mine].slice(0, 200)));
-    return pj(201, { status: "pending", key });
+    await kv.put(`uploads:${uid}`, JSON.stringify([{ key, kind: item.kind, at: now, status }, ...mine].slice(0, 200)));
+    return pj(201, { status, key });
   }
 
   // This user's uploads and their status
@@ -636,6 +635,21 @@ async function shortsRead(kv, key) {
     const v = await kv.get(key, "json");
     return Array.isArray(v) ? v : [];
   } catch { return []; }
+}
+
+// Publish an uploaded short: straight to the approved list (visible to everyone)
+// when SHORTS_AUTO_APPROVE=1, otherwise to the pending list for admin approval.
+async function shortsPublish(kv, env, item) {
+  if (env.SHORTS_AUTO_APPROVE === "1") {
+    const approved = await shortsRead(kv, SHORTS_APPROVED);
+    if (!approved.some((x) => x.key === item.key)) {
+      await kv.put(SHORTS_APPROVED, JSON.stringify([item, ...approved].slice(0, 500)));
+    }
+    return "approved";
+  }
+  const pending = await shortsRead(kv, SHORTS_PENDING);
+  await kv.put(SHORTS_PENDING, JSON.stringify([item, ...pending].slice(0, 300)));
+  return "pending";
 }
 
 async function handleShorts(request, env, url) {
@@ -698,7 +712,7 @@ async function handleShorts(request, env, url) {
     return new Response(obj.body, { status: obj.range ? 206 : 200, headers });
   }
 
-  // Public upload: video or photo, stored in R2, pending until admin approves
+  // Public upload: video or photo, stored in R2 (approved immediately when SHORTS_AUTO_APPROVE=1, else pending admin approval)
   if (request.method === "POST" && path === "/shorts/upload") {
     const bucket = env.SHORTS_BUCKET;
     if (!bucket) return pj(503, { error: "Uploads are not connected yet" });
@@ -726,9 +740,8 @@ async function handleShorts(request, env, url) {
       p: "up", id: key, key, src: `/shorts/media/${key}`,
       kind: ctype.startsWith("video/") ? "video" : "image", type: ctype, at: now,
     };
-    const pending = await shortsRead(kv, SHORTS_PENDING);
-    await kv.put(SHORTS_PENDING, JSON.stringify([item, ...pending].slice(0, 300)));
-    return pj(201, { status: "pending" });
+    const status = await shortsPublish(kv, env, item);
+    return pj(201, { status });
   }
 
   // Admin only
