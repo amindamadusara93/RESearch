@@ -5643,14 +5643,16 @@ setTimeout(async()=>{
     const box=document.getElementById("svBox");if(!box)return;
     const scroller=box.querySelector(".tt-scroll");if(!scroller)return;
     let slides=[...box.querySelectorAll(".tt-slide")];
+    const curOrder=[...scroller.querySelectorAll(".tt-slide")];
     if(S.mode==="explore"&&slides.length>1){
       const hash=k=>{let h=S.seed;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h;};
       slides.sort((a,b)=>hash(a.dataset.ttKey)-hash(b.dataset.ttKey));
-      slides.forEach(sl=>scroller.appendChild(sl));
     }else{
       slides.sort((a,b)=>(+a.dataset.ttI)-(+b.dataset.ttI));
-      slides.forEach(sl=>scroller.appendChild(sl));
     }
+    // Only touch DOM order when it actually changes: re-appending a slide
+    // moves its <video> node, which pauses/reloads playback in browsers.
+    if(slides.some((sl,i)=>curOrder[i]!==sl))slides.forEach(sl=>scroller.appendChild(sl));
     const q=S.q.trim().toLowerCase();
     let visible=0,first=null;
     slides.forEach(sl=>{
@@ -5955,7 +5957,7 @@ setTimeout(async()=>{
 .tt-suggest .tt-ava{width:44px;height:44px;font-size:18px;flex:none}
 .tt-suggest .tt-sname{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tt-suggest .tt-sname small{display:block;font-weight:500;color:rgba(255,255,255,.65);font-size:12px}
-.tt-profile-sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:#161616;color:#fff;border-radius:18px 18px 0 0;max-height:72%;display:none;flex-direction:column;padding:22px 18px calc(18px + env(safe-area-inset-bottom));align-items:center;text-align:center}
+.tt-profile-sheet{position:absolute;left:0;right:0;bottom:0;z-index:29;background:#161616;color:#fff;border-radius:18px 18px 0 0;max-height:72%;display:none;flex-direction:column;padding:22px 18px calc(18px + env(safe-area-inset-bottom));align-items:center;text-align:center}
 .tt-profile-sheet.open{display:flex}
 .tt-profile-sheet .tt-ava{width:84px;height:84px;font-size:34px}
 .tt-profile-sheet h4{margin:12px 0 2px;font-size:19px}
@@ -6204,7 +6206,7 @@ td,th{overflow-wrap:anywhere}
   if(!document.getElementById("ttFullStyle")){
     const st=document.createElement("style");st.id="ttFullStyle";
     st.textContent=`
-.tt-overlay{position:absolute;inset:0;z-index:12;background:#000;color:#fff;display:none;flex-direction:column;overflow:hidden}
+.tt-overlay{position:absolute;inset:0;z-index:30;background:#000;color:#fff;display:none;flex-direction:column;overflow:hidden}
 .tt-overlay.open{display:flex}
 .tt-ov-head{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px}
 .tt-ov-head b{font-size:18px;flex:1}
@@ -6221,7 +6223,7 @@ td,th{overflow-wrap:anywhere}
 .tt-searchrow{display:flex;gap:10px;align-items:center}
 .tt-searchrow input{flex:1;background:#262626;border:0;border-radius:8px;color:#fff;padding:11px 14px;font-size:16px;min-width:0}
 .tt-searchrow button{background:none;border:0;color:#fff;font-weight:600;cursor:pointer}
-.tt-sheet2{position:absolute;left:0;right:0;bottom:0;z-index:13;background:#161616;color:#fff;border-radius:18px 18px 0 0;max-height:78%;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.tt-sheet2{position:absolute;left:0;right:0;bottom:0;z-index:31;background:#161616;color:#fff;border-radius:18px 18px 0 0;max-height:78%;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 .tt-sheet2.open{display:flex}
 .tt-sheet2 h4{margin:0;padding:15px 16px 10px;font-size:15px;text-align:center}
 .tt-sheet2 .tt-x{position:absolute;right:12px;top:10px;background:none;border:0;color:#fff;font-size:19px;cursor:pointer}
@@ -6276,7 +6278,14 @@ td,th{overflow-wrap:anywhere}
     lsSet("rs_shorts_activity",list.slice(0,100));
     ttFullInject();
   }
-  function toast(msg){renderSV(msg);}
+  function toast(msg){
+    const feed=feedEl();
+    if(!feed){renderSV(msg);return;}
+    let m=feed.querySelector(".tt-msg");
+    if(!m){m=document.createElement("div");m.className="tt-msg";m.setAttribute("role","status");feed.appendChild(m);}
+    m.textContent=msg;m.style.display="";
+    clearTimeout(m._t);m._t=setTimeout(()=>{m.style.display="none";},2600);
+  }
   function feedEl(){const box=document.getElementById("svBox");return box&&box.querySelector(".tt-feed");}
   function overlay(){
     const feed=feedEl();if(!feed)return null;
@@ -6328,7 +6337,7 @@ td,th{overflow-wrap:anywhere}
   function searchResultsHTML(){
     const q=searchQ.trim().toLowerCase();
     const all=svLoad();
-    const videos=q?all.filter(it=>(itemTitle(it)+" "+(creator(it)||"")).toLowerCase().includes(q)):all;
+    const videos=q?all.filter(it=>(itemTitle(it)+" "+(it.caption||"")+" "+(it.title||"")+" "+(creator(it)||"")).toLowerCase().includes(q)):all;
     const users=[...new Map(all.map(it=>[creator(it),it]).filter(([c])=>c)).keys()]
       .filter(c=>!q||c.toLowerCase().includes(q));
     if(searchTab==="users"){
@@ -6483,7 +6492,9 @@ td,th{overflow-wrap:anywhere}
         const r=await fetch(base+"/shorts/comments",{method:"POST",
           headers:{"Content-Type":"application/json",...(typeof authHdr==="function"?authHdr():{})},
           body:JSON.stringify({key:commentKey,text,parent:commentParent,name:myName()||undefined})});
-        if(r.ok){commentList=(await r.json()).comments||commentList;posted=true;}
+        if(r.ok){const server=(await r.json()).comments||[];
+          commentList=server.some(c=>c.text===text)?server:[...server,{id:"local-new-"+Date.now(),key:commentKey,name:myName()||"you",text,parent:commentParent,likes:0,at:Date.now(),local:true}];
+          posted=true;}
       }catch(e){}
     }
     if(!posted){
@@ -6526,6 +6537,7 @@ td,th{overflow-wrap:anywhere}
           <input id="ttProfName" placeholder="Display name" value="${esc(prof.name||"")}" aria-label="Display name">
           <input id="ttProfBio" placeholder="Bio" value="${esc(prof.bio||"")}" aria-label="Bio">
           <button type="button" class="tt-greybtn" data-full="profile-save">Edit profile</button>
+          ${(typeof myLoggedIn==="function"&&myLoggedIn())?"":`<button type="button" class="tt-redbtn" data-full="profile-login">Log in</button>`}
         </div>
       </div>
       <div class="tt-tabs">${[["videos","Videos"],["liked","Liked"],["favorites","Favorites"]].map(([k,l])=>`<button type="button" data-profile-tab="${k}" class="${profileTab===k?"on":""}">${l}</button>`).join("")}</div>
@@ -6711,9 +6723,8 @@ td,th{overflow-wrap:anywhere}
     if(!panel||panel.style.display==="none")return;
     const box=document.getElementById("svBox");
     if(!box||!box.contains(e.target))return;
-    const jump=e.target.closest("[data-full-jump]");
-    if(jump){e.preventDefault();e.stopPropagation();jumpTo(jump.dataset.fullJump);return;}
-    function jumpTo(k){jump(k);}
+    const jumpEl=e.target.closest("[data-full-jump]");
+    if(jumpEl){e.preventDefault();e.stopPropagation();jump(jumpEl.dataset.fullJump);return;}
     const full=e.target.closest("[data-full]");
     if(full){
       const act=full.dataset.full;
@@ -6726,6 +6737,7 @@ td,th{overflow-wrap:anywhere}
         const prof={name:(document.getElementById("ttProfName")||{}).value||"",bio:(document.getElementById("ttProfBio")||{}).value||""};
         lsSet("rs_profile",prof);toast("Profile එක save කළා ✓");openProfile();return;
       }
+      if(act==="profile-login"){closeOverlay();if(typeof openAuthModal==="function")openAuthModal("login");return;}
       if(act==="inbox-messages"){toast("Messages දැනට නැහැ.");return;}
       if(act==="message"){toast("Messages දැනට නැහැ.");return;}
       if(act==="clearcache"){
@@ -6853,6 +6865,252 @@ td,th{overflow-wrap:anywhere}
     if(it)openOptions(it);
   });
   ttFullInject();
+})();
+
+
+/* ===== v163: reliable playback + profile opening + TikTok-identical polish ===== */
+(function(){
+  if(!document.getElementById("ttParityStyle")){
+    const st=document.createElement("style");st.id="ttParityStyle";
+    st.textContent=`
+#shortsPanel{background:#000!important}
+.tt-feed{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.tt-top{justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px 26px}
+.tt-top .tt-tabs-c{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:18px;align-items:center}
+.tt-top button{font-size:17px;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.tt-top button.on{color:#fff;border-bottom:3px solid #fff;padding-bottom:3px}
+.tt-top .tt-live{font-size:15px;font-weight:700;margin-right:auto}
+.tt-top .tt-ic svg{display:block}
+.tt-rail{right:6px;bottom:14px;gap:18px}
+.tt-rail button{font-size:0;filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
+.tt-rail button svg{display:block;width:36px;height:36px}
+.tt-rail small{font-size:12px;font-weight:600}
+.tt-rail .tt-ava{width:48px;height:48px}
+.tt-cap{left:12px;right:78px;bottom:16px}
+.tt-cap .tt-user{font-size:17px;font-weight:800;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.tt-cap .tt-title{font-size:15px}
+.tt-cap .tt-music{font-size:14px;display:flex;align-items:center;gap:6px}
+.tt-prog{height:16px}
+.tt-prog i{height:3px;margin-top:13px;background:#fe2c55}
+.tt-playbtn{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;background:none;border:0;cursor:pointer}
+.tt-playbtn.show{display:flex}
+.tt-playbtn span{width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.tt-nav{background:#000;border-top:1px solid rgba(255,255,255,.12);align-items:flex-end}
+.tt-nav button{color:rgba(255,255,255,.6);font-size:10px;gap:3px;padding:6px 0 calc(7px + env(safe-area-inset-bottom))}
+.tt-nav button.on{color:#fff}
+.tt-nav button svg{display:block;width:26px;height:26px}
+.tt-nav .tt-plus{margin-bottom:2px}
+.tt-sheet,.tt-sheet2,.tt-profile-sheet{background:#161616;border-radius:14px 14px 0 0}
+.tt-sheet:before,.tt-sheet2:before,.tt-profile-sheet:before{content:"";display:block;width:36px;height:4px;border-radius:99px;background:rgba(255,255,255,.3);margin:8px auto 2px;flex:none}
+.tt-overlay{background:#000}
+.tt-ov-head b{font-size:17px;text-align:center}
+.tt-grid{gap:2px}
+.tt-grid button{aspect-ratio:3/4;background:#1c1c1c}
+.tt-grid .tt-gt{font-size:11px}
+.tt-grid .tt-gplay{font-size:15px;align-items:flex-end;justify-content:flex-start;padding:6px;text-shadow:0 1px 3px #000}
+.tt-profile-head .tt-ava{width:96px;height:96px}
+.tt-stats b{font-size:18px}
+.tt-stats span{color:rgba(255,255,255,.6)}
+#shortsPanel button,#shortsPanel .tt-ava,#shortsPanel .tt-user{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tt-nav button{min-height:52px}
+.tt-rail button{padding:6px;min-width:44px;min-height:44px}
+.tt-cap .tt-user{pointer-events:auto;cursor:pointer}
+.tt-stats div{cursor:pointer;padding:6px 10px;min-height:44px}
+.tt-suggest .tt-ava,.tt-suggest .tt-sname{cursor:pointer}
+`;
+    document.head.appendChild(st);
+  }
+  const SVG={
+    heart:f=>`<svg viewBox="0 0 24 24" fill="${f?"#fe2c55":"#fff"}" aria-hidden="true"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>`,
+    comment:`<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.5 5.1 3.8 6.6-.2 1.2-.7 2.6-1.6 3.7 2-.3 4-1.2 5.3-2.2.8.2 1.6.3 2.5.3 5.5 0 10-3.9 10-8.7S17.5 3 12 3z"/></svg>`,
+    bookmark:f=>`<svg viewBox="0 0 24 24" fill="${f?"#face15":"#fff"}" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>`,
+    share:`<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13 5.5V3l8 7-8 7v-2.5c-5 0-8.5 1.6-11 5 1-6.5 4.5-11 11-11z" transform="scale(-1,1) translate(-24,0)"/></svg>`,
+    home:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6H11v6H7a1 1 0 0 1-1-1v-9H3z"/></svg>`,
+    compass:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16 8 13.5 13.5 8 16 10.5 10.5" fill="currentColor" stroke="none"/></svg>`,
+    inbox:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    profile:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1z"/></svg>`,
+    search:`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`,
+    play:`<svg width="34" height="34" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>`,
+    note:`<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M9 18V6l10-2v11.5a3.5 3.5 0 1 1-2-3.16V7L11 8.6V18a3.5 3.5 0 1 1-2-3.16z" transform="translate(0,1)"/></svg>`
+  };
+  function panelOpen(){const p=document.getElementById("shortsPanel");return p&&p.style.display!=="none";}
+  function activeSlide(){
+    const box=document.getElementById("svBox");if(!box)return null;
+    const slides=[...box.querySelectorAll(".tt-slide")].filter(sl=>sl.style.display!=="none");
+    return slides.find(sl=>sl.dataset.ttKey===window.TT_ACTIVE_KEY)||slides[0]||null;
+  }
+  function tryPlay(v){
+    if(!v)return;
+    v.muted=window.TT_MUTED!==false?true:v.muted;
+    if(window.TT_MUTED)v.muted=true;
+    v.playsInline=true;
+    try{const p=v.play();if(p&&p.catch)p.catch(()=>showPlayBtn(v));}catch(e){showPlayBtn(v);}
+  }
+  function showPlayBtn(v){
+    const sl=v.closest(".tt-slide");if(!sl)return;
+    const b=sl.querySelector(".tt-playbtn");if(b)b.classList.add("show");
+  }
+  function setupVideos(){
+    const box=document.getElementById("svBox");if(!box||!panelOpen())return;
+    const act=activeSlide();
+    box.querySelectorAll(".tt-slide").forEach(sl=>{
+      const v=sl.querySelector("video[data-tt-media]");
+      if(!v)return;
+      v.muted=!!window.TT_MUTED;
+      v.playsInline=true;
+      v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");
+      v.setAttribute("loop","");
+      if(window.TT_MUTED)v.setAttribute("muted","");
+      const isAct=sl===act;
+      v.preload=isAct?"auto":"metadata";
+      if(!sl.querySelector(".tt-playbtn")){
+        const b=document.createElement("button");
+        b.type="button";b.className="tt-playbtn";b.setAttribute("aria-label","Play video");
+        b.innerHTML=`<span>${SVG.play}</span>`;
+        b.addEventListener("click",e=>{
+          e.stopPropagation();
+          b.classList.remove("show");
+          v.muted=!!window.TT_MUTED;v.playsInline=true;
+          const p=v.play();if(p&&p.catch)p.catch(()=>b.classList.add("show"));
+        });
+        sl.appendChild(b);
+      }
+      if(!v.dataset.ttPlayBound){
+        v.dataset.ttPlayBound="1";
+        v.addEventListener("playing",()=>{const b=sl.querySelector(".tt-playbtn");if(b)b.classList.remove("show");});
+        v.addEventListener("pause",()=>{if(sl===activeSlide()&&panelOpen())showPlayBtn(v);});
+        v.addEventListener("canplay",()=>{if(sl===activeSlide()&&v.paused&&!v.dataset.userPaused)tryPlay(v);});
+        v.addEventListener("error",()=>showPlayBtn(v),true);
+      }
+      if(isAct){if(v.paused&&!v.dataset.userPaused)tryPlay(v);}
+      else if(!v.paused)v.pause();
+    });
+  }
+  let parityBusy=false;
+  function parity(){
+    if(parityBusy)return;parityBusy=true;
+    try{
+      const box=document.getElementById("svBox");if(!box)return;
+      // Rail: SVG icons, TikTok order, hide mute/AI (in options/More instead)
+      box.querySelectorAll(".tt-slide").forEach(sl=>{
+        const rail=sl.querySelector(".tt-rail");if(!rail)return;
+        const setIcon=(sel,html)=>{const b=rail.querySelector(sel);if(b&&!b.querySelector("svg"))b.innerHTML=html;};
+        const like=rail.querySelector('[data-tt="like"]');
+        if(like&&!like.querySelector("svg"))like.innerHTML=SVG.heart(like.getAttribute("aria-pressed")==="true");
+        setIcon('[data-tt="comment"]',SVG.comment);
+        const save=rail.querySelector('[data-tt="save"]');
+        if(save&&!save.querySelector("svg"))save.innerHTML=SVG.bookmark(save.getAttribute("aria-pressed")==="true");
+        setIcon('[data-tt="share"]',SVG.share);
+        rail.querySelectorAll('[data-tt="mute"],[data-ig="ai"]').forEach(b=>{const a=b.closest(".tt-act");if(a)a.style.display="none";});
+        const userRow=sl.querySelector(".tt-cap .tt-user");
+        if(userRow&&!userRow.dataset.profileTouch)userRow.dataset.profileTouch="1";
+        const music=sl.querySelector(".tt-music");
+        if(music&&!music.querySelector("svg"))music.insertAdjacentHTML("afterbegin",SVG.note);
+      });
+      // Bottom nav: TikTok icons/labels
+      const navIcons={"nav-home":SVG.home,"nav-discover":SVG.compass,"nav-inbox":SVG.inbox,"nav-profile":SVG.profile};
+      box.querySelectorAll(".tt-nav button").forEach(b=>{
+        const ic=navIcons[b.dataset.tt];
+        if(ic&&!b.querySelector("svg")){
+          const label=b.textContent.replace(/[^\x00-\x7F]/g,"").trim();
+          b.innerHTML=ic+`<span>${esc(label)}</span>`;
+        }
+        if(b.dataset.tt==="upload"){
+          [...b.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove();});
+        }
+      });
+      // Top bar: LIVE left, Following|For You centered, search right
+      const top=box.querySelector(".tt-top");
+      if(top&&!top.querySelector(".tt-tabs-c")){
+        const f=top.querySelector('[data-tt="tab-following"]'),y=top.querySelector('[data-tt="tab-foryou"]');
+        const wrap=document.createElement("span");wrap.className="tt-tabs-c";
+        if(f)wrap.appendChild(f);if(y)wrap.appendChild(y);
+        const live=document.createElement("button");
+        live.type="button";live.className="tt-live";live.dataset.side="live";live.textContent="LIVE";
+        const burger=top.querySelector(".tt-burger");
+        if(burger)burger.after(live);else top.insertBefore(live,top.firstChild);
+        top.appendChild(wrap);
+        const search=top.querySelector('[data-tt="search"]');
+        if(search&&!search.querySelector("svg"))search.innerHTML=SVG.search;
+      }
+    }finally{parityBusy=false;}
+  }
+  const _renderSVParity=renderSV;
+  renderSV=function(msg){
+    _renderSVParity(msg);
+    parity();
+    requestAnimationFrame(()=>{parity();setupVideos();});
+    setTimeout(setupVideos,350);
+  };
+  if("MutationObserver" in window){
+    const mo=new MutationObserver(()=>{parity();});
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+  // Track user pause so autoplay retry doesn't fight it; any tap retries play.
+  document.addEventListener("click",e=>{
+    if(!panelOpen())return;
+    const sl=e.target.closest&&e.target.closest(".tt-slide");
+    if(sl&&!e.target.closest(".tt-rail,.tt-cap,.tt-playbtn")){
+      const v=sl.querySelector("video[data-tt-media]");
+      if(v)setTimeout(()=>{if(v.paused)v.dataset.userPaused="1";else delete v.dataset.userPaused;},320);
+    }
+    // Profile touch targets: caption @username, search user row, stats.
+    const userRow=e.target.closest&&e.target.closest(".tt-cap .tt-user");
+    if(userRow&&!e.target.closest("[data-follow]")){
+      const sl2=userRow.closest(".tt-slide");
+      const ava=sl2&&sl2.querySelector("[data-follow-avatar]");
+      if(ava){ava.click();return;}
+    }
+    const srow=e.target.closest&&e.target.closest(".tt-suggest");
+    if(srow&&!e.target.closest("[data-follow]")){
+      const name=(srow.querySelector(".tt-sname")||{}).textContent||"";
+      const owner=name.replace(/^@/,"").split("\n")[0].trim();
+      const ava=[...document.querySelectorAll("[data-follow-avatar]")].find(a=>a.dataset.followAvatar===owner);
+      if(ava){ava.click();return;}
+    }
+    const stat=e.target.closest&&e.target.closest(".tt-stats div");
+    if(stat){
+      const label=(stat.querySelector("span")||{}).textContent||"";
+      if(label==="Following"||label==="Followers"){
+        const feed=document.querySelector("#svBox .tt-feed");
+        let sh=feed&&feed.querySelector(".tt-sheet2");
+        if(feed&&!sh){sh=document.createElement("div");sh.className="tt-sheet2";feed.appendChild(sh);}
+        if(sh){
+          let follows=[];try{follows=JSON.parse(localStorage.getItem("rs_follows")||"[]");}catch(err){}
+          const count=(document.getElementById("ttFollowersCount")||{}).textContent||"0";
+          sh.innerHTML=`<button type="button" class="tt-x" data-full="sheet-close" aria-label="Close">✕</button><h4>${label}</h4><div class="tt-clist2">${label==="Following"?(follows.length?follows.map(f=>`<div class="tt-c2"><b>@${esc(f)}</b></div>`).join(""):`<div class="tt-c2" style="color:#aaa">Not following anyone yet</div>`):`<div class="tt-c2"><b>${esc(count)}</b> followers</div>`}</div>`;
+          sh.classList.add("open");
+        }
+        return;
+      }
+    }
+    // Close sidebar drawer/backdrop whenever a surface opens over the feed,
+    // so Profile/Discover/Search are never hidden underneath it.
+    if(e.target.closest&&e.target.closest('[data-side="profile"],[data-side="explore"],[data-side="addlink"],[data-tt="nav-profile"],[data-tt="nav-discover"],[data-tt="nav-inbox"],[data-tt="search"]')){
+      if(window.TT_SIDE)window.TT_SIDE.drawer=false;
+      document.querySelectorAll("#svBox .tt-side.open,#svBox .tt-backdrop.open").forEach(el=>el.classList.remove("open"));
+    }
+  },true);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)setupVideos();});
+  // Swipe: play the slide that settles into view, pause the rest.
+  let io=null;
+  function observeSlides(){
+    const box=document.getElementById("svBox");if(!box||!("IntersectionObserver" in window))return;
+    const scroller=box.querySelector(".tt-scroll");if(!scroller)return;
+    if(io)io.disconnect();
+    io=new IntersectionObserver(es=>{
+      es.forEach(en=>{
+        if(en.isIntersecting&&en.intersectionRatio>=0.6){
+          window.TT_ACTIVE_KEY=en.target.dataset.ttKey;
+          setupVideos();
+        }
+      });
+    },{root:scroller,threshold:[0.6]});
+    box.querySelectorAll(".tt-slide").forEach(sl=>io.observe(sl));
+  }
+  const _renderSVObs=renderSV;
+  renderSV=function(msg){_renderSVObs(msg);requestAnimationFrame(observeSlides);};
+  parity();
 })();
 
 </script>
