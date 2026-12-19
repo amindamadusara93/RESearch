@@ -428,6 +428,7 @@ async function getJson(kv, key, fallback) {
 /* Verify the Google ID token sent by the app. Returns the verified Google user id (sub), or null. Needs the GOOGLE_CLIENT_ID variable. */
 async function verifiedUid(request, env) {
   const tok = (request.headers.get("x-id-token") || "").trim();
+  if (tok.startsWith("rs1.")) return sessionUid(tok, env);   // our own username/password session
   if (!tok || !env.GOOGLE_CLIENT_ID) return null;
   try {
     const r = await fetchT(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(tok)}`, {}, 5000);
@@ -439,6 +440,102 @@ async function verifiedUid(request, env) {
   } catch (e) { return null; }
 }
 
+
+
+/* ---------- Username + password accounts ---------- */
+const AUTH_ITER = 100000;          // PBKDF2 iterations (see README: needs a paid Workers plan for CPU time)
+const AUTH_SESSION_S = 60 * 60 * 24 * 30;
+const AUTH_RATE = new Map();
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function authSha256(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function pbkdf2(password, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, key, 256);
+}
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+async function sessionUid(token, env) {
+  if (!env.POSTS_KV) return null;
+  const s = await env.POSTS_KV.get("auth:sess:" + (await authSha256(token)), "json");
+  if (!s || !s.uid || Date.now() > s.exp) return null;
+  return s.uid;
+}
+async function issueSession(env, uid, username) {
+  const raw = new Uint8Array(32);
+  crypto.getRandomValues(raw);
+  const token = "rs1." + b64(raw).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" }[c]));
+  const exp = Date.now() + AUTH_SESSION_S * 1000;
+  await env.POSTS_KV.put("auth:sess:" + (await authSha256(token)), JSON.stringify({ uid, username, exp }), { expirationTtl: AUTH_SESSION_S });
+  return { token, exp };
+}
+async function handleAuth(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "Accounts are not connected yet" });
+  const path = url.pathname;
+
+  if (request.method === "GET" && path === "/auth/me") {
+    const uid = await verifiedUid(request, env);
+    if (!uid) return pj(401, { error: "Not logged in" });
+    const tok = (request.headers.get("x-id-token") || "").trim();
+    const s = await kv.get("auth:sess:" + (await authSha256(tok)), "json");
+    return pj(200, { uid, username: s ? s.username : "" });
+  }
+
+  if (request.method === "POST" && path === "/auth/logout") {
+    const tok = (request.headers.get("x-id-token") || "").trim();
+    if (tok.startsWith("rs1.")) await kv.delete("auth:sess:" + (await authSha256(tok)));
+    return pj(200, { status: "logged out" });
+  }
+
+  if (request.method !== "POST" || (path !== "/auth/register" && path !== "/auth/login")) {
+    return pj(404, { error: "Not found" });
+  }
+
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const now = Date.now();
+  let win = AUTH_RATE.get(ip);
+  if (!win || now >= win.resetAt) { win = { n: 0, resetAt: now + 60000 }; AUTH_RATE.set(ip, win); }
+  win.n++;
+  if (win.n > 10) return pj(429, { error: "Too many attempts. Wait a minute." });
+
+  let body = null;
+  try { body = await request.json(); } catch { return pj(400, { error: "Send JSON" }); }
+  const username = String((body && body.username) || "").trim().toLowerCase();
+  const password = String((body && body.password) || "");
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return pj(400, { error: "Username: 3-20 letters, numbers or _" });
+  if (password.length < 8 || password.length > 200) return pj(400, { error: "Password: 8 to 200 characters" });
+
+  const key = "auth:user:" + username;
+  const existing = await kv.get(key, "json");
+
+  if (path === "/auth/register") {
+    if (existing) return pj(409, { error: "This username is taken" });
+    const salt = new Uint8Array(16);
+    crypto.getRandomValues(salt);
+    const hash = new Uint8Array(await pbkdf2(password, salt, AUTH_ITER));
+    const uidRaw = new Uint8Array(12);
+    crypto.getRandomValues(uidRaw);
+    const uid = "u_" + [...uidRaw].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await kv.put(key, JSON.stringify({ uid, username, salt: b64(salt), hash: b64(hash), iter: AUTH_ITER, created: now }));
+    const s = await issueSession(env, uid, username);
+    return pj(201, { uid, username, token: s.token, exp: s.exp });
+  }
+
+  // login
+  if (!existing) return pj(401, { error: "Wrong username or password" });
+  const check = new Uint8Array(await pbkdf2(password, unb64(existing.salt), existing.iter || AUTH_ITER));
+  if (!sameBytes(check, unb64(existing.hash))) return pj(401, { error: "Wrong username or password" });
+  const s = await issueSession(env, existing.uid, username);
+  return pj(200, { uid: existing.uid, username, token: s.token, exp: s.exp });
+}
 
 /* ---------- Per-user data and uploads (login required) ---------- */
 const MY_DATA_MAX = 300 * 1024;
@@ -929,6 +1026,11 @@ export default {
       return new Response(JSON.stringify({ error: "This origin is not allowed." }), {
         status: 403, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
+    }
+
+    /* Username + password accounts (no Google needed). Tokens are sent in x-id-token. */
+    if (reqUrl.pathname.startsWith("/auth/")) {
+      return handleAuth(request, env, reqUrl);
     }
 
     /* Per-user data and uploads. Every call needs a verified Google login (x-id-token). */

@@ -4366,3 +4366,88 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-qa]");if(!b)return;
   if(b.dataset.qa==="aichat"){openAIChat();e.stopImmediatePropagation();}
 },true);
+
+
+/* ===== v155: login diagnostics (open the site with ?debug=1) ===== */
+(function(){
+  if(!window.RS_DEBUG)return;
+  const box=document.createElement("div");
+  box.id="loginDebug";
+  box.style.cssText="position:fixed;left:6px;bottom:70px;z-index:9999;max-width:330px;background:#111;color:#eee;font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;opacity:.95";
+  document.body.appendChild(box);
+  async function probe(){
+    const cid=(window.RS_CONFIG||{}).googleClientId||"";
+    const base=svWorkerBase();
+    let worker="not set";
+    if(base){
+      try{const r=await fetch(base+"/?type=web&q=test",{cache:"no-cache"});worker="HTTP "+r.status;}
+      catch(e){worker="unreachable ("+e.name+")";}
+    }
+    const gis=!!(window.google&&window.google.accounts&&window.google.accounts.id);
+    box.innerHTML=`<b>Login debug</b><br>
+      origin: <b>${esc(location.origin)}</b><br>
+      client id: ${cid?esc(cid.slice(0,14))+"…":"<b>NOT SET</b>"}<br>
+      google script loaded: <b>${gis?"yes":"no"}</b><br>
+      worker: ${esc(worker)}<br>
+      logged in: <b>${myLoggedIn()?"yes":"no"}</b><br>
+      <span style="color:#9cf">Authorized JavaScript origins must contain the origin above exactly (no path).</span>
+      <button type="button" id="loginDebugX" style="margin-top:4px;font:12px monospace">close</button>`;
+    document.getElementById("loginDebugX").onclick=()=>box.remove();
+  }
+  setTimeout(probe,1200);
+})();
+
+
+/* ===== v156: username and password login (replaces the Google button; Google code stays in place) ===== */
+function authSetMsg(t){const m=document.getElementById("authMsg");if(m)m.textContent=t;}
+function openAuthModal(mode){
+  const isReg=mode==="register";
+  openM(isReg?"👤 ගිණුම හදන්න":"👤 Login",`<p class="mu" style="font-size:12px">Username (3-20: a-z, 0-9, _) සහ password (අවම අක්ෂර 8). Google ඕන නැහැ.</p>
+    <input id="authU" placeholder="Username" autocomplete="username" aria-label="Username" maxlength="20" style="width:100%;margin:6px 0">
+    <input id="authP" type="password" placeholder="Password" autocomplete="${isReg?"new-password":"current-password"}" aria-label="Password" maxlength="200" style="width:100%;margin:6px 0">
+    <div class="row" style="margin-top:6px"><button type="button" class="btn pri" id="authGo" data-mode="${isReg?"register":"login"}">${isReg?"ගිණුම හදන්න":"Login"}</button>
+    <button type="button" class="btn" id="authSwitch">${isReg?"දැනටමත් ගිණුමක් තියෙනවාද? Login":"නව ගිණුමක්? ගිණුම හදන්න"}</button></div>
+    <div id="authMsg" role="status" class="mu" style="font-size:13px;margin-top:8px;min-height:18px"></div>`,()=>{
+      const mbd=document.getElementById("mbd");
+      mbd.onclick=async e=>{
+        if(e.target.closest("#authSwitch")){openAuthModal(isReg?"login":"register");return;}
+        const go=e.target.closest("#authGo");if(!go)return;
+        const base=svWorkerBase();
+        if(!base){authSetMsg("Login දැනට ලබාගත නොහැකියි (worker සැකසුම නැහැ).");return;}
+        const username=(document.getElementById("authU").value||"").trim().toLowerCase();
+        const password=document.getElementById("authP").value||"";
+        authSetMsg("සම්බන්ධ වෙමින්…");
+        try{
+          const r=await fetch(base+(go.dataset.mode==="register"?"/auth/register":"/auth/login"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+          const d=await r.json().catch(()=>({}));
+          if(!r.ok){authSetMsg(d.error||"Login වුණේ නැහැ.");return;}
+          setLocalUser({id:d.uid,email:"",user_metadata:{full_name:d.username},idToken:d.token,exp:d.exp});
+          refreshAccountUI();
+          authSetMsg("Login වුණා ✓");
+          setTimeout(()=>{const m=document.getElementById("mt");},50);
+        }catch(err){authSetMsg("සම්බන්ධ වුණේ නැහැ (internet).");}
+      };
+      setTimeout(()=>{const u=document.getElementById("authU");if(u)u.focus();},50);
+    });
+}
+// login.js is loaded after this script, so the overrides must wait for the page to finish loading.
+window.addEventListener("load",()=>{
+  loginGoogle=function(){openAuthModal("login");};
+  const _logoutAccount0=logout;
+  logout=function(){
+    const t=me&&me.idToken;
+    const base=svWorkerBase();
+    if(t&&String(t).startsWith("rs1.")&&base){fetch(base+"/auth/logout",{method:"POST",headers:{"x-id-token":t}}).catch(()=>{});}
+    return _logoutAccount0();
+  };
+});
+// On page load, a saved session is checked with the worker; an expired one is cleared
+setTimeout(async()=>{
+  const t=me&&me.idToken;
+  const base=svWorkerBase();
+  if(!t||!String(t).startsWith("rs1.")||!base)return;
+  try{
+    const r=await fetch(base+"/auth/me",{headers:{"x-id-token":t}});
+    if(r.status===401){setLocalUser(null);refreshAccountUI();}
+  }catch(e){}
+},1500);
