@@ -18,5 +18,10 @@
   // Key-value storage
   "kv_namespaces": [
     { "binding": "POSTS_KV", "id": "23838703d6724da2bc266c9a2418e2d4" }
+  ],
+
+  // Shorts video/photo uploads (R2)
+  "r2_buckets": [
+    { "binding": "SHORTS_BUCKET", "bucket_name": "research-shorts" }
   ]
 }
