@@ -1278,7 +1278,97 @@ async function queueRemove(kv, id) {
   await kv.put("queue", JSON.stringify(q));
 }
 
-import { searchEntireWeb } from "./searchEntireWeb.js";
+
+/* ===== In-app reader: open search results inside RESearch (SSRF-guarded fetch + extract) ===== */
+export function readerUrlAllowed(raw) {
+  let u; try { u = new URL(raw); } catch { return null; }
+  if (!["http:", "https:"].includes(u.protocol)) return null;
+  if (u.username || u.password) return null;
+  if (u.port && !["80", "443"].includes(u.port)) return null;
+  const h = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h === "metadata.google.internal") return null;
+  const ip4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ip4) {
+    const [a, b] = [+ip4[1], +ip4[2]];
+    if (a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224) return null;
+  }
+  if (h.includes(":")) { // IPv6 literal: only allow clearly public (not loopback/link-local/ULA)
+    if (/^::1$|^fe[89ab]|^f[cd]/i.test(h)) return null;
+  }
+  if (!h.includes(".") && !ip4) return null;
+  return u;
+}
+export function extractReadable(html, baseUrl) {
+  const abs = (href) => { try { return new URL(decodeEnt(href || ""), baseUrl).toString(); } catch { return ""; } };
+  let doc = String(html || "").slice(0, 1500000);
+  const title = decodeEnt((doc.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
+  const meta = (name) => decodeEnt((doc.match(new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']*)["']`, "i")) || doc.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:name|property)=["']${name}["']`, "i")) || [])[1] || "");
+  const description = meta("description") || meta("og:description");
+  const image = abs(meta("og:image"));
+  doc = doc.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(nav|header|footer|aside|form|noscript|svg|iframe|table)[\s\S]*?<\/\1>/gi, " ");
+  const candidates = [...doc.matchAll(/<article[\s\S]*?<\/article>/gi), ...doc.matchAll(/<main[\s\S]*?<\/main>/gi)].map((m) => m[0]);
+  const longest = candidates.sort((a, b) => b.length - a.length)[0];
+  const main = longest && longest.length > 2000 ? longest : ((doc.match(/<body[\s\S]*?<\/body>/i) || [doc])[0]);
+  const blocks = [], seen = new Set();
+  const marked = main
+    .replace(/<img[^>]+src=["']([^"']+)["'][^>]*>/gi, "\n\u0001IMG:$1\n")
+    .replace(/<(h1|h2|h3|p|li|blockquote)[^>]*>/gi, "\n\u0001$1:")
+    .replace(/<\/(h1|h2|h3|p|li|blockquote)>/gi, "\n");
+  for (const part of marked.split("\n")) {
+    if (blocks.length >= 120) break;
+    const m = part.match(/^\u0001(IMG|h1|h2|h3|p|li|blockquote):([\s\S]*)$/);
+    if (!m) continue;
+    if (m[1] === "IMG") { const src = abs(m[2].trim()); if (/^https?:/i.test(src) && !/\.svg($|\?)/i.test(src) && !seen.has(src)) { seen.add(src); blocks.push({ t: "img", src }); } continue; }
+    const text = decodeEnt(m[2]);
+    if (m[1] === "li" && (text.length > 300 || blocks.filter((b) => b.t === "li").length >= 25)) continue;
+    if (text.length < (m[1] === "p" ? 40 : 3) || seen.has(text)) continue;
+    seen.add(text);
+    blocks.push({ t: m[1].startsWith("h") ? "h" : m[1] === "li" ? "li" : "p", text: text.slice(0, 2000) });
+  }
+  const links = [], lseen = new Set();
+  for (const m of main.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const url = abs(m[1]), text = decodeEnt(m[2]);
+    if (!/^https?:/i.test(url) || !text || text.length < 3 || lseen.has(url) || url === baseUrl) continue;
+    lseen.add(url); links.push({ text: text.slice(0, 120), url });
+    if (links.length >= 30) break;
+  }
+  return { title: title || baseUrl, description, image, blocks, links };
+}
+async function readPage(rawUrl) {
+  let u = readerUrlAllowed(rawUrl);
+  if (!u) return { error: "This link cannot be opened in the reader.", status: 400 };
+  for (let hop = 0; hop <= 3; hop++) {
+    const r = await fetchT(u.toString(), { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; RESearchReader/1.0)", "Accept": "text/html,application/xhtml+xml" } }, 8000);
+    if ([301, 302, 303, 307, 308].includes(r.status)) {
+      const loc = r.headers.get("location"); if (!loc) break;
+      u = readerUrlAllowed(new URL(loc, u).toString());
+      if (!u) return { error: "Redirect blocked for safety.", status: 400 };
+      continue;
+    }
+    if (!r.ok) return { error: `Site returned HTTP ${r.status}.`, status: 502 };
+    const ct = r.headers.get("content-type") || "";
+    if (!/text\/html|application\/xhtml|text\/plain/i.test(ct)) return { error: "This link is not a readable web page.", status: 415 };
+    const html = (await r.text()).slice(0, 1500000);
+    const data = extractReadable(html, u.toString());
+    let site = ""; try { site = u.hostname.replace(/^www\./, ""); } catch {}
+    return { ...data, url: u.toString(), site };
+  }
+  return { error: "Too many redirects.", status: 502 };
+}
+async function suggestFor(q) {
+  try {
+    const r = await fetchT(`https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(q)}`, { headers: { "User-Agent": UA } }, 2500);
+    if (r.ok) { const d = await r.json(); if (Array.isArray(d?.[1]) && d[1].length) return d[1].slice(0, 8); }
+  } catch {}
+  try {
+    const r = await fetchT(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=8&format=json&origin=*`, { headers: { "User-Agent": UA } }, 2500);
+    if (r.ok) { const d = await r.json(); return (d?.[1] || []).slice(0, 8); }
+  } catch {}
+  return [];
+}
+
+import { searchEntireWeb, fetchBingImages, fetchBingVideos } from "./searchEntireWeb.js";
 import { kbSearch } from "./kb.js";
 
 export default {
@@ -1354,6 +1444,14 @@ export default {
       return new Response(JSON.stringify({ error: "This origin is not allowed." }), {
         status: 403, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
+    }
+    if (reqUrl.pathname === "/read" || reqUrl.searchParams.get("type") === "read") {
+      const data = await readPage(reqUrl.searchParams.get("url") || "");
+      return new Response(JSON.stringify(data), { status: data.error ? (data.status || 502) : 200, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=600" } });
+    }
+    if (reqUrl.searchParams.get("type") === "suggest") {
+      const suggestions = await suggestFor((reqUrl.searchParams.get("q") || "").slice(0, 100));
+      return new Response(JSON.stringify({ suggestions }), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" } });
     }
 
     /* Username + password accounts (no Google needed). Tokens are sent in x-id-token. */
@@ -1457,6 +1555,7 @@ export default {
             console.error("YouTube API error:", e);
           }
         }
+        if (!videos.length) videos = (await fetchBingVideos(query)).map((v) => ({ title: v.title, url: v.url, snippet: "", channel: "", thumb: "" }));
         return new Response(JSON.stringify({ videos }), {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
         });
@@ -1485,7 +1584,8 @@ export default {
             console.error("Brave images error:", e);
           }
         }
-                if (!env.BRAVE_API_KEY && !results.length) results = await commonsImages(query);
+                if (!results.length) results = await fetchBingImages(query);
+        if (!results.length) results = await commonsImages(query);
         return new Response(JSON.stringify({ results }), {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" },
         });
@@ -1560,10 +1660,15 @@ export default {
       }
 
       if (type === "web") {
-        const web = await searchEntireWeb(query, env, ctx);
-        let results = web.results.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet }));
-        if (!results.length) results = await freeWeb(query, env);
-        return new Response(JSON.stringify({ results }), {
+        const page = Math.min(10, Math.max(1, parseInt(new URL(request.url).searchParams.get("page") || "1", 10) || 1));
+        const web = await searchEntireWeb(query, env, ctx, page);
+        let results = web.results.map((r) => ({ title: r.title, url: r.url, snippet: r.snippet, source: r.source, date: r.date || "" }));
+        if (page === 1 && results.length < 5) {
+          const extra = await freeWeb(query, env);
+          const seen = new Set(results.map((r) => r.url.replace(/\/$/, "")));
+          results = [...results, ...extra.filter((r) => !seen.has((r.url || "").replace(/\/$/, "")))];
+        }
+        return new Response(JSON.stringify({ results, page, hasMore: !!web.hasMore }), {
           headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" },
         });
       }
