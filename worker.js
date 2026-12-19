@@ -676,6 +676,83 @@ async function handleFollow(request, env, url) {
 }
 
 
+/* ---------- Messages (login required, participants only) ---------- */
+const MSG_RATE = new Map();
+async function handleMessages(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "Messages are not connected" });
+  const uid = await verifiedUid(request, env);
+  if (!uid) return pj(401, { error: "Login required" });
+  let username = "";
+  const tok = (request.headers.get("x-id-token") || "").trim();
+  if (tok.startsWith("rs1.")) {
+    const sess = await kv.get("auth:sess:" + (await authSha256(tok)), "json");
+    username = (sess && sess.username) || "";
+  }
+  const myName = username || uid;
+  // Resolve a recipient given as username or uid to a uid.
+  const resolve = async (raw) => {
+    const to = String(raw || "").trim().replace(/^@/, "");
+    if (!/^[\p{L}\p{N} _.\-]{1,80}$/u.test(to)) return null;
+    if (/^[a-z0-9_]{3,20}$/.test(to.toLowerCase())) {
+      const rec = await kv.get("auth:user:" + to.toLowerCase(), "json");
+      if (rec && rec.uid) return { uid: rec.uid, name: to.toLowerCase() };
+    }
+    return { uid: to, name: to };
+  };
+  const threadKey = (other) => "msgs:" + [uid, other].sort().join(":");
+  const readThread = async (other) => {
+    const v = await kv.get(threadKey(other), "json");
+    return Array.isArray(v) ? v : [];
+  };
+  const readInbox = async (who) => {
+    const v = await kv.get("inbox:" + who, "json");
+    return Array.isArray(v) ? v : [];
+  };
+  const touchInbox = async (who, entry) => {
+    const list = (await readInbox(who)).filter((t) => t.with !== entry.with);
+    await kv.put("inbox:" + who, JSON.stringify([entry, ...list].slice(0, 100)));
+  };
+
+  if (request.method === "GET" && url.pathname === "/inbox") {
+    return pj(200, { threads: await readInbox(uid) });
+  }
+  if (request.method === "GET" && url.pathname === "/messages") {
+    const other = await resolve(url.searchParams.get("with"));
+    if (!other) return pj(400, { error: "Invalid user" });
+    if (other.uid === uid) return pj(400, { error: "You cannot message yourself" });
+    const messages = await readThread(other.uid);
+    // Mark read in my inbox index.
+    const inbox = await readInbox(uid);
+    const hit = inbox.find((t) => t.with === other.uid);
+    if (hit && hit.unread) { hit.unread = 0; await kv.put("inbox:" + uid, JSON.stringify(inbox)); }
+    return pj(200, { with: other.uid, name: other.name, messages });
+  }
+  if (request.method === "POST" && url.pathname === "/messages") {
+    const now = Date.now();
+    let win = MSG_RATE.get(uid);
+    if (!win || now >= win.resetAt) { win = { n: 0, resetAt: now + 60000 }; MSG_RATE.set(uid, win); }
+    win.n++;
+    if (win.n > 30) return pj(429, { error: "Too many messages. Try again in a minute." });
+    let body = null;
+    try { body = await request.json(); } catch { return pj(400, { error: "Send JSON: {to, text}" }); }
+    const other = await resolve(body && body.to);
+    if (!other) return pj(400, { error: "Invalid user" });
+    if (other.uid === uid) return pj(400, { error: "You cannot message yourself" });
+    const text = String((body && body.text) || "").trim().slice(0, 1000);
+    if (!text) return pj(400, { error: "Message text required" });
+    const msg = { id: now.toString(36) + Math.random().toString(36).slice(2, 8), from: uid, fromName: myName, text, at: now };
+    const messages = [...(await readThread(other.uid)), msg].slice(-500);
+    await kv.put(threadKey(other.uid), JSON.stringify(messages));
+    const mine = (await readInbox(uid)).find((t) => t.with === other.uid);
+    await touchInbox(uid, { with: other.uid, name: other.name, last: text.slice(0, 120), at: now, unread: 0 });
+    const theirs = (await readInbox(other.uid)).find((t) => t.with === uid);
+    await touchInbox(other.uid, { with: uid, name: myName, last: text.slice(0, 120), at: now, unread: ((theirs && theirs.unread) || 0) + 1 });
+    return pj(201, { message: msg, messages });
+  }
+  return pj(404, { error: "Not found" });
+}
+
 /* ---------- Shorts comments (shared across users, KV comments:<videoKey>) ---------- */
 const COMMENTS_RATE = new Map();
 async function handleShortsComments(request, env, url) {
@@ -1292,6 +1369,11 @@ export default {
     /* Follow creators (login required) */
     if (reqUrl.pathname === "/follow" || reqUrl.pathname === "/follows" || reqUrl.pathname === "/followers") {
       return handleFollow(request, env, reqUrl);
+    }
+
+    /* Messages (login required) */
+    if (reqUrl.pathname === "/messages" || reqUrl.pathname === "/inbox") {
+      return handleMessages(request, env, reqUrl);
     }
 
     /* Shorts comments (shared) */
