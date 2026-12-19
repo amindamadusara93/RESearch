@@ -614,6 +614,52 @@ async function handleMy(request, env, url) {
   return pj(404, { error: "Not found" });
 }
 
+
+/* ---------- Follow creators (login required, x-id-token) ---------- */
+const FOLLOWS_MAX = 500;
+async function handleFollow(request, env, url) {
+  const kv = env.POSTS_KV;
+  if (!kv) return pj(503, { error: "User storage is not connected" });
+  const uid = await verifiedUid(request, env);
+  if (!uid) return pj(401, { error: "Login required" });
+  const key = `follows:${uid}`;
+  const read = async () => {
+    const v = await kv.get(key, "json");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  };
+  if (request.method === "GET" && url.pathname === "/follows") {
+    return pj(200, { follows: await read() });
+  }
+  if (request.method === "POST" && url.pathname === "/follow") {
+    let body = null;
+    try { body = await request.json(); } catch { return pj(400, { error: "Send JSON: {owner}" }); }
+    const owner = String((body && body.owner) || "").trim().replace(/^@/, "");
+    if (!/^[\p{L}\p{N} _.\-]{1,80}$/u.test(owner)) return pj(400, { error: "Invalid owner" });
+    let username = "";
+    const tok = (request.headers.get("x-id-token") || "").trim();
+    if (tok.startsWith("rs1.")) {
+      const sess = await kv.get("auth:sess:" + (await authSha256(tok)), "json");
+      username = (sess && sess.username) || "";
+    }
+    if (owner === uid || (username && owner.toLowerCase() === username.toLowerCase())) {
+      return pj(400, { error: "You cannot follow yourself" });
+    }
+    const list = await read();
+    const has = list.includes(owner);
+    const want = typeof (body && body.following) === "boolean" ? body.following : !has;
+    let next = list;
+    if (want && !has) {
+      if (list.length >= FOLLOWS_MAX) return pj(400, { error: "Follow limit reached" });
+      next = [owner, ...list];
+    } else if (!want && has) {
+      next = list.filter((x) => x !== owner);
+    }
+    if (next !== list) await kv.put(key, JSON.stringify(next.slice(0, FOLLOWS_MAX)));
+    return pj(200, { owner, following: want, follows: next });
+  }
+  return pj(404, { error: "Not found" });
+}
+
 /* ---------- Shared shorts (uses POSTS_KV, key prefix "shorts:") ---------- */
 const SHORTS_APPROVED = "shorts:approved";
 const SHORTS_PENDING = "shorts:pending";
@@ -1073,6 +1119,11 @@ export default {
     /* Per-user data and uploads. Every call needs a verified Google login (x-id-token). */
     if (reqUrl.pathname.startsWith("/my/")) {
       return handleMy(request, env, reqUrl);
+    }
+
+    /* Follow creators (login required) */
+    if (reqUrl.pathname === "/follow" || reqUrl.pathname === "/follows") {
+      return handleFollow(request, env, reqUrl);
     }
 
     /* Shared shorts: anyone can submit, admin approves before others see it */
