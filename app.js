@@ -3961,7 +3961,7 @@ async function svLoadShared(){
   try{
     const r=await fetch(base+"/shorts",{cache:"no-cache"});
     const d=await r.json();
-    window.SV_SHARED=(d.items||[]).filter(x=>x&&x.p&&x.id).map(x=>({p:x.p,id:x.id,key:x.key,src:x.src,kind:x.kind,type:x.type}));
+    window.SV_SHARED=(d.items||[]).filter(x=>x&&x.p&&x.id).map(x=>({p:x.p,id:x.id,key:x.key,src:x.src,kind:x.kind,type:x.type,owner:x.owner,title:x.title,caption:x.caption,channel:x.channel}));
     renderSV();
   }catch(e){ window.SV_SHARED_LOADED=false; }
 }
@@ -4000,7 +4000,7 @@ async function svUploadFile(f){
     const d=await r.json().catch(()=>({}));
     if(r.status===429)return renderSV("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
     if(!r.ok)return renderSV(d.error||"Upload වුණේ නැහැ.");
-    renderSV("Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+    window.SV_SHARED_LOADED=false;renderSV(d.status==="approved"?"Upload කළා ✓ දැන් හැමෝටම පෙනේ.":"Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
   }catch(e){renderSV("Upload වුණේ නැහැ (internet).");}
 }
 function svPickFile(){
@@ -4342,7 +4342,7 @@ svUploadFile=async function(f){
     if(r.status===429)return renderSV("විනාඩියකට upload ගොඩක්. ටික වෙලාවකින් උත්සාහ කරන්න.");
     if(r.status===401)return renderSV("Upload කරන්න login වෙන්න.");
     if(!r.ok)return renderSV(d.error||"Upload වුණේ නැහැ.");
-    renderSV(myLoggedIn()?"Upload කළා ✓ ඔයාගේ uploads වල පෙනේ. Admin අනුමත කළ පසු හැමෝටම පෙනේ.":"Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ.");
+    window.SV_SHARED_LOADED=false;renderSV(d.status==="approved"?"Upload කළා ✓ දැන් හැමෝටම පෙනේ.":(myLoggedIn()?"Upload කළා ✓ ඔයාගේ uploads වල පෙනේ. Admin අනුමත කළ පසු හැමෝටම පෙනේ.":"Upload කළා ✓ Admin අනුමත කළ පසු හැමෝටම පෙනේ."));
   }catch(e){renderSV("Upload වුණේ නැහැ (internet).");}
 };
 
@@ -4879,4 +4879,212 @@ setTimeout(async()=>{
       renderSV();
     }
   });
+})();
+
+
+/* ===== v158: TikTok left sidebar inside Shorts (Search, For You, Explore, Following, Short dramas, LIVE, Upload, Profile, More) ===== */
+(function(){
+  if(!document.getElementById("ttSideStyle")){
+    const st=document.createElement("style");st.id="ttSideStyle";
+    st.textContent=`
+#svBox{display:flex}
+.tt-feed{flex:1;min-width:0}
+.tt-side{flex:none;width:220px;background:#000;color:#fff;display:flex;flex-direction:column;gap:4px;padding:18px 12px;overflow-y:auto;z-index:20;font-family:inherit}
+.tt-side-search{display:flex;align-items:center;gap:8px;background:#1f1f1f;border-radius:999px;padding:10px 14px;margin-bottom:16px}
+.tt-side-search svg{flex:none;opacity:.75}
+.tt-side-search input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:15px}
+.tt-side-search input::placeholder{color:rgba(255,255,255,.55)}
+.tt-side-item{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;color:#fff;font-size:17px;font-weight:600;text-align:left;padding:11px 14px;border-radius:10px;cursor:pointer;position:relative}
+.tt-side-item:hover{background:#1a1a1a}
+.tt-side-item.on{background:#232323}
+.tt-side-item svg{flex:none}
+.tt-side-item.red{color:#fe2c55}
+.tt-side-dot{position:absolute;left:34px;bottom:12px;width:8px;height:8px;border-radius:50%;background:#fe2c55}
+.tt-side-sub{display:none;flex-direction:column;gap:2px;margin:2px 0 6px 22px}
+.tt-side-sub.open{display:flex}
+.tt-side-sub button{background:none;border:0;color:rgba(255,255,255,.85);font-size:15px;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer}
+.tt-side-sub button:hover{background:#1a1a1a;color:#fff}
+.tt-burger{display:none!important}
+.tt-backdrop{display:none}
+.tt-side-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:28px;color:#fff;scroll-snap-align:start}
+.tt-side-empty .tt-big{font-size:64px}
+.tt-side-empty p{margin:0;font-size:15px;line-height:1.6;color:rgba(255,255,255,.88)}
+@media(max-width:899px){
+  .tt-side{position:fixed;left:0;top:0;bottom:0;width:min(280px,82vw);transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(0,0,0,.6);padding-top:calc(18px + env(safe-area-inset-top))}
+  .tt-side.open{transform:translateX(0)}
+  .tt-backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .tt-backdrop.open{opacity:1;pointer-events:auto}
+  .tt-burger{display:block!important}
+}
+`;
+    document.head.appendChild(st);
+  }
+  window.TT_SIDE=window.TT_SIDE||{mode:"foryou",q:"",seed:0,drawer:false,more:false};
+  const S=window.TT_SIDE;
+  const ic=p=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ICONS={
+    search:ic('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+    foryou:ic('<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    explore:ic('<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88" fill="currentColor" stroke="none"/>'),
+    following:ic('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+    dramas:ic('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/>'),
+    live:ic('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>'),
+    upload:ic('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+    profile:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>'),
+    more:ic('<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>')
+  };
+  const ITEMS=[
+    ["foryou","For You",""],["explore","Explore","red"],["following","Following",""],
+    ["dramas","Short dramas",""],["live","LIVE",""],["upload","Upload",""],
+    ["profile","Profile",""],["more","More",""]
+  ];
+  function ttSideProfileName(){
+    try{
+      if(typeof myLoggedIn==="function"&&myLoggedIn()&&typeof me!=="undefined"&&me){
+        return (me.user_metadata&&me.user_metadata.full_name)||me.username||"Profile";
+      }
+    }catch(e){}
+    return "Profile";
+  }
+  function ttSideApply(scrollFirst){
+    const box=document.getElementById("svBox");if(!box)return;
+    const scroller=box.querySelector(".tt-scroll");if(!scroller)return;
+    let slides=[...box.querySelectorAll(".tt-slide")];
+    if(S.mode==="explore"&&slides.length>1){
+      const hash=k=>{let h=S.seed;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;return h;};
+      slides.sort((a,b)=>hash(a.dataset.ttKey)-hash(b.dataset.ttKey));
+      slides.forEach(sl=>scroller.appendChild(sl));
+    }else{
+      slides.sort((a,b)=>(+a.dataset.ttI)-(+b.dataset.ttI));
+      slides.forEach(sl=>scroller.appendChild(sl));
+    }
+    const q=S.q.trim().toLowerCase();
+    let visible=0,first=null;
+    slides.forEach(sl=>{
+      let show=true;
+      if(S.mode==="live")show=false;
+      else if(S.mode==="dramas")show=!!sl.querySelector("video[data-tt-media]");
+      if(show&&q)show=(sl.textContent||"").toLowerCase().includes(q);
+      sl.style.display=show?"":"none";
+      if(!show){const v=sl.querySelector("video[data-tt-media]");if(v)v.pause();}
+      if(show){visible++;if(!first)first=sl;}
+    });
+    let empty=scroller.querySelector(".tt-side-empty");
+    if(!visible&&(slides.length||S.mode==="live")){
+      if(!empty){empty=document.createElement("div");empty.className="tt-side-empty";scroller.appendChild(empty);}
+      const msg=S.mode==="live"
+        ?["📺","LIVE දැනට නැහැ.<br>Live යන අය ආවම මෙතන පෙනේ."]
+        :S.mode==="dramas"
+        ?["🎞️","Short dramas තවම නැහැ.<br>Upload කරපු videos මෙතන පෙනේ. + ඔබලා video එකක් upload කරන්න."]
+        :q
+        ?["🔍","“"+esc(S.q)+"” ට ගැලපෙන shorts නැහැ."]
+        :["🎬","මෙතන තවම shorts නැහැ."];
+      empty.innerHTML=`<div class="tt-big">${msg[0]}</div><p>${msg[1]}</p>`;
+      empty.style.display="";
+    }else if(empty)empty.style.display="none";
+    if(scrollFirst&&first)scroller.scrollTop=first.offsetTop;
+    else if(scrollFirst&&empty)scroller.scrollTop=empty.offsetTop;
+  }
+  function ttSideSetMode(mode){
+    S.mode=mode;S.drawer=false;
+    if(mode==="explore")S.seed=(Date.now()%100000)+1;
+    if(mode==="following")window.TT_TAB="following";
+    else if(window.TT_TAB==="following")window.TT_TAB="foryou";
+    window.TT_ACTIVE_KEY=null;
+    renderSV(mode==="explore"?"Explore 🧭":undefined);
+    ttSideApply(true);
+  }
+  function ttSideInject(){
+    const box=document.getElementById("svBox");if(!box)return;
+    const feed=box.querySelector(".tt-feed");if(!feed)return;
+    const top=feed.querySelector(".tt-top");
+    if(top&&!top.querySelector(".tt-burger")){
+      const burger=document.createElement("button");
+      burger.type="button";burger.className="tt-ic tt-burger";burger.dataset.side="burger";
+      burger.setAttribute("aria-label","Open shorts menu");burger.textContent="☰";
+      top.insertBefore(burger,top.firstChild);
+    }
+    if(!box.querySelector(".tt-side")){
+      const side=document.createElement("aside");
+      side.className="tt-side"+(S.drawer?" open":"");
+      side.setAttribute("aria-label","Shorts menu");
+      side.innerHTML=`
+        <label class="tt-side-search">${ICONS.search}<input id="ttSideSearch" type="search" placeholder="Search" aria-label="Search shorts" value="${esc(S.q)}"></label>
+        ${ITEMS.map(([key,label,cls])=>{
+          const text=key==="profile"?ttSideProfileName():label;
+          const on=(S.mode===key)||(key==="foryou"&&S.mode==="foryou");
+          return `<button type="button" class="tt-side-item ${cls} ${on?"on":""}" data-side="${key}" aria-current="${on}">${ICONS[key]}<span>${esc(text)}</span>${key==="more"?'<i class="tt-side-dot"></i>':""}</button>`;
+        }).join("")}
+        <div class="tt-side-sub ${S.more?"open":""}">
+          <button type="button" data-side="addlink">🔗 Add link</button>
+          <button type="button" data-side="aichat">🤖 AI chat</button>
+          <button type="button" data-side="closeshorts">✕ Close Shorts</button>
+        </div>`;
+      box.insertBefore(side,feed);
+      const backdrop=document.createElement("div");
+      backdrop.className="tt-backdrop"+(S.drawer?" open":"");
+      backdrop.dataset.side="backdrop";
+      box.insertBefore(backdrop,feed);
+      const search=side.querySelector("#ttSideSearch");
+      let deb=null;
+      search.addEventListener("input",()=>{
+        clearTimeout(deb);
+        deb=setTimeout(()=>{S.q=search.value;ttSideApply(true);},250);
+      });
+      search.addEventListener("keydown",e=>{
+        if(e.key!=="Enter")return;
+        const val=search.value.trim();
+        if(typeof svParse==="function"&&svParse(val)){
+          S.q="";S.drawer=false;
+          const inp=document.getElementById("svIn"),add=document.getElementById("svAdd");
+          if(inp&&add){inp.value=val;add.click();}
+        }else{S.q=val;ttSideApply(true);}
+      });
+    }
+    ttSideApply(false);
+  }
+  const _renderSVSide=renderSV;
+  renderSV=function(msg){_renderSVSide(msg);ttSideInject();};
+  document.addEventListener("click",e=>{
+    const box=document.getElementById("svBox");
+    if(!box||!box.contains(e.target))return;
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    const b=e.target.closest("[data-side]");if(!b)return;
+    const act=b.dataset.side;
+    if(act==="burger"||act==="backdrop"){
+      S.drawer=act==="burger"?!S.drawer:false;
+      const side=box.querySelector(".tt-side"),bd=box.querySelector(".tt-backdrop");
+      if(side)side.classList.toggle("open",S.drawer);
+      if(bd)bd.classList.toggle("open",S.drawer);
+      return;
+    }
+    if(["foryou","explore","following","dramas","live"].includes(act)){ttSideSetMode(act);return;}
+    if(act==="upload"){S.drawer=false;renderSV();svPickFile();return;}
+    if(act==="profile"){
+      S.drawer=false;
+      if(typeof myLoggedIn==="function"&&myLoggedIn())renderSV("👤 "+ttSideProfileName()+" · Login වෙලා ඉන්නේ ✓");
+      else if(typeof openAuthModal==="function")openAuthModal("login");
+      return;
+    }
+    if(act==="more"){
+      S.more=!S.more;
+      const sub=box.querySelector(".tt-side-sub");
+      if(sub)sub.classList.toggle("open",S.more);
+      return;
+    }
+    if(act==="addlink"){S.drawer=false;window.TT_ADD_OPEN=true;renderSV();const inp=document.getElementById("svIn");if(inp)inp.focus();return;}
+    if(act==="aichat"){S.drawer=false;if(typeof openAIChat==="function")openAIChat();return;}
+    if(act==="closeshorts"){S.drawer=false;closeShortsPanel();return;}
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Escape"||!S.drawer)return;
+    const panel=document.getElementById("shortsPanel");
+    if(!panel||panel.style.display==="none")return;
+    e.stopPropagation();
+    S.drawer=false;
+    const side=document.querySelector("#svBox .tt-side"),bd=document.querySelector("#svBox .tt-backdrop");
+    if(side)side.classList.remove("open");
+    if(bd)bd.classList.remove("open");
+  },true);
 })();

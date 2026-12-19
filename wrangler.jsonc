@@ -11,6 +11,7 @@
     "SEARCH_COUNTRY": "lk",
     "SEARCH_RATE_PER_MIN": "60",
     "SHORTS_MAX_MB": "50",
+    "SHORTS_AUTO_APPROVE": "1",
     "ALLOWED_ORIGINS": "https://rawanasearch.github.io,https://amindamadusara93.github.io",
     "GOOGLE_CLIENT_ID": "930980341937-5ec79oagqaq7a4anf1b7ujgotvu6h6aa.apps.googleusercontent.com"
   },
