@@ -4061,24 +4061,66 @@ function openShortsAI(){
     <div class="row" style="margin-top:6px"><button type="button" class="btn pri" id="aiAsk">පිළිතුර ලබාගන්න</button></div>
     <div id="aiOut" role="status" style="margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-wrap"></div>`,
   ()=>{
-    const mbd=document.getElementById("mbd");if(!mbd)return;
-    mbd.onclick=async e=>{
-      const pr=e.target.closest("[data-ai-preset]");
-      if(pr){document.getElementById("aiQ").value=presets[+pr.dataset.aiPreset];return;}
-      if(!e.target.closest("#aiAsk"))return;
-      const q=(document.getElementById("aiQ").value||"").trim();
-      const out=document.getElementById("aiOut");
-      if(!q){out.textContent="ප්‍රශ්නයක් ලියන්න.";return;}
-      out.textContent="සොයමින්…";
-      const d=await svAskAI(q);
-      if(d.error){out.textContent=d.error;return;}
-      const ans=(d.answer||"").trim()||"දැනට පිළිතුරක් නැහැ. පහත sources බලන්න.";
-      const srcs=(d.results||[]).filter(r=>/^https?:\/\//i.test(r.url||"")).slice(0,5)
-        .map(r=>`<div style="margin-top:4px"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a></div>`).join("");
-      out.innerHTML=esc(ans)+(srcs?`<div class="mu" style="font-size:12px;margin-top:10px">මූලාශ්‍ර:</div>${srcs}`:"");
-    };
-  });
-}
+    let aiReqSeq = 0;
+
+mbd.onclick = async (e) => {
+  const pr = e.target.closest("[data-ai-preset]");
+  if (pr) {
+    const qInput = document.getElementById("aiQ");
+    if (qInput) qInput.value = presets[+pr.dataset.aiPreset] || "";
+    return;
+  }
+
+  const askBtn = e.target.closest("#aiAsk");
+  if (!askBtn) return;
+
+  const qInput = document.getElementById("aiQ");
+  const out = document.getElementById("aiOut");
+  if (!qInput || !out) return;
+
+  const q = (qInput.value || "").trim();
+  if (!q) {
+    out.textContent = "ප්‍රශ්නයක් ලියන්න.";
+    return;
+  }
+
+  const reqId = ++aiReqSeq;
+  askBtn.disabled = true;
+  out.textContent = "සොයමින්…";
+
+  try {
+    const d = await svAskAI(q);
+    if (reqId !== aiReqSeq) return;
+
+    if (!d || typeof d !== "object") {
+      out.textContent = "පිළිතුර ලබා ගැනීමට නොහැකි විය. නැවත උත්සාහ කරන්න.";
+      return;
+    }
+    if (d.error) {
+      out.textContent = String(d.error);
+      return;
+    }
+
+    const ans = String(d.answer || "").trim() || "දැනට පිළිතුරක් නැහැ. පහත sources බලන්න.";
+    const srcs = (Array.isArray(d.results) ? d.results : [])
+      .filter((r) => r && /^https?:\/\//i.test(String(r.url || "")))
+      .slice(0, 5)
+      .map(
+        (r) =>
+          `<div style="margin-top:4px"><a href="${esc(String(r.url))}" target="_blank" rel="noopener noreferrer">${esc(String(r.title || r.url))}</a></div>`
+      )
+      .join("");
+
+    out.innerHTML =
+      esc(ans) +
+      (srcs ? `<div class="mu" style="font-size:12px;margin-top:10px">මූලාශ්‍ර:</div>${srcs}` : "");
+  } catch (_) {
+    if (reqId !== aiReqSeq) return;
+    out.textContent = "ජාල දෝෂයකි. නැවත උත්සාහ කරන්න.";
+  } finally {
+    if (reqId === aiReqSeq) askBtn.disabled = false;
+  }
+};
 document.addEventListener("click",e=>{
   if(!e.target.closest('[data-ig="ai"]'))return;
   e.preventDefault();e.stopImmediatePropagation();
